@@ -149,7 +149,7 @@
   .btn { white-space: nowrap; }
   .btn.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); min-width: 112px; justify-content: center; }
   .btn:disabled { opacity: 0.4; cursor: default; }
-  .seg { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
   .seg button { border: 0; background: none; color: var(--dim); border-radius: 999px; height: 34px; padding: 0 2px;
                 font: 500 12.5px var(--body); cursor: pointer; }
   .seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
@@ -301,7 +301,7 @@
      the tab, with a rule above each one after the first, so the groups read at a glance.
      The controls under them are a step smaller (14 px). */
   .subhead { margin: 4px 0 -8px; font: 600 17px/1.2 var(--body); color: var(--ink); }
-  .subhead:not(:first-child) { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .subhead:not(:first-child), :not(:first-child) > .subhead:first-child { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
   .pane { font-size: 14px; }
   .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim);
           font: 13px var(--mono); }
@@ -3012,7 +3012,7 @@
   // around its place, like the static it shows (more with louder noise). The stars keep
   // their places when the level changes (the first `target` of a fixed list show); each
   // one moves to a new place when it has twinkled out. Sizes and speeds in CSS px.
-  const STARS = { count: 1600, level: 0.25, alpha: 0.5, life: [7, 1.6],
+  const STARS = { count: 1600, level: 0.25, alpha: 1, life: [7, 1.6],   // alpha: no glow adds to them now
                   drift: [3, 16],          // px/s at full level: dark .. bright Tone
                   turn: 0.8,               // radians per √second: how fast a heading drifts
                   shimmer: 0.7 };          // px of jitter each frame at full level
@@ -3023,7 +3023,7 @@
     const amount = Math.min(1, level / STARS.level);
     const max = Math.round(STARS.count * phoneAreas());
     while (stars.length < max) stars.push({ x: Math.random() * W, y: Math.random() * H, age: Math.random(),
-      life: 1, hue: Math.random() * 360, shine: shine(), size: 0.5 + Math.random() * Math.random(),
+      life: 1, hue: Math.random() * 360, shine: shine(), size: 0.8 + Math.random() * Math.random(),
       a: Math.random() * Math.PI * 2, pace: 0.4 + 0.6 * Math.random() });
     if (stars.length > max) stars.length = max;
     const target = Math.round(max * Math.sqrt(amount));
@@ -3091,9 +3091,20 @@
       } else draw(state.viz, 1);
       lg.globalAlpha = 1;
       if (state.viz !== 'flock' && !(vizFade && vizFade.from === 'flock')) birds.length = 0;   // start fresh next time
-      // Noise stars behind every shape.
-      if (state.display.particles && v && v.noise > 0.001) drawStars(lg, v.noise, dt, v.sweep);
+      // Noise stars behind every shape. They skip the glow: drawn on the screen after the
+      // glow pass, so a star stays a crisp point. (The glow is made at 1/6 and 1/24 size,
+      // so a star there was a soft blob that jumped from cell to cell as it drifted.) The
+      // Custom theme paints the whole picture on the GPU, so there stars still go in the layer.
+      const starsOn = state.display.particles && v && v.noise > 0.001;
+      const custom = phosphor && state.display.theme === 3;
+      if (starsOn && custom) drawStars(lg, v.noise, dt, v.sweep);
       composite(dt);
+      if (starsOn && !custom) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'lighter';
+        drawStars(g, v.noise, dt, v.sweep);
+        g.globalCompositeOperation = 'source-over';
+      }
     }
     requestAnimationFrame(frame);
   }
