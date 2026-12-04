@@ -297,9 +297,12 @@
   .panel.peek .peek-keep { background: color-mix(in srgb, var(--surface) 72%, transparent); border-radius: 12px;
                            box-shadow: 0 0 0 8px color-mix(in srgb, var(--surface) 72%, transparent); }
   @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
-  /* Small group headings inside a section (View: Shape, Color, Light). */
-  .subhead { margin: 6px 0 -4px; font: 500 12.5px var(--body); color: var(--dim); }
-  .subhead:first-child { margin-top: 0; }
+  /* Group headings inside a tab (Sound bed, Motifs, Shape, Color …): the largest text in
+     the tab, with a rule above each one after the first, so the groups read at a glance.
+     The controls under them are a step smaller (14 px). */
+  .subhead { margin: 4px 0 -8px; font: 600 17px/1.2 var(--body); color: var(--ink); }
+  .subhead:not(:first-child) { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .pane { font-size: 14px; }
   .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim);
           font: 13px var(--mono); }
   .small { height: 34px; font-size: 13px; padding: 0 14px; }
@@ -513,6 +516,7 @@
           <button type="button" role="radio" aria-checked="false" id="viz-traces">Lat</button>
           <button type="button" role="radio" aria-checked="false" id="viz-columns">Lon</button>
           <button type="button" role="radio" aria-checked="false" id="viz-weave">Mesh</button>
+          <button type="button" role="radio" aria-checked="false" id="viz-flock">Flock</button>
           <button type="button" role="radio" aria-checked="false" id="viz-none">None</button>
         </div>
         <p class="subhead">Color</p>
@@ -543,15 +547,9 @@
               <label class="custom" id="theme-glow" role="radio" title="Glow color">+<input type="color" aria-label="Glow color"></label></div></div>
         </div>
         <div class="adv adv-view">
-        <p class="subhead">Particles</p>
-        <div class="auto">
-          <span data-info="Particles that show the noise bed. Grain: drifting specks; brighter noise is finer and faster, and louder noise adds more. Flock: particles that flock on the noise bed's wind, are drawn into the lines and vanish into them; Noise Tone sets how fast they fly.">Particles</span>
-          <div class="seg bg" role="radiogroup" aria-label="Particles">
-            <button type="button" role="radio" id="particles-0" aria-checked="false">Off</button>
-            <button type="button" role="radio" id="particles-1" aria-checked="false">Grain</button>
-            <button type="button" role="radio" id="particles-2" aria-checked="true">Flock</button>
-          </div>
-        </div>
+        <p class="subhead">Background</p>
+        <label class="switch"><span data-info="Small stars behind the picture that show the noise bed: louder noise shows more and brighter stars, and brighter noise (Tone) makes them twinkle faster.">Noise stars</span>
+          <input type="checkbox" role="switch" id="particles-on"></label>
         <p class="subhead">Light</p>
         <div class="row">
           <div class="row-top"><label for="glow" data-info="How much the light blooms around each line.">Glow</label><output id="glow-out" for="glow"></output></div>
@@ -562,7 +560,7 @@
           <input type="range" id="burn" min="0" max="1.25" step="0.01">
         </div>
         </div>
-        <label class="switch"><span data-info="On: Regen and Auto regen also pick a new look (shape, theme, color, particles, glow and burn-in).">New look on Regen</span>
+        <label class="switch"><span data-info="On: Regen and Auto regen also pick a new look (shape, theme, color, noise stars, glow and burn-in).">New look on Regen</span>
           <input type="checkbox" role="switch" id="view-regen"></label>
       </div>
     </section>
@@ -754,12 +752,12 @@
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
   // View ids are their index here (0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None). Id 1 was Trail
   // (removed); it stays reserved, and settings that still have it open in Ring.
-  const VIEWS = ['shapes', null, 'traces', 'columns', 'weave', 'none'];
+  const VIEWS = ['shapes', null, 'traces', 'columns', 'weave', 'none', 'flock'];   // stored ids (1 reserved)
   const COLORS = [['White', '#ffffff'], ['Phosphor green', '#7dffa8'], ['Amber', '#ffbe6b'], ['Cyan', '#8fe4ff'], ['Violet', '#c9a8ff']];
   // rainbow: each node gets its own random hue. cycle: hues drift around the wheel,
   // one turn every cycleSeconds (10 s … 10 min).
-  // Particles ids: 0 Off, 1 Grain, 2 Flock. Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom.
-  const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 2, rainbow: false, colorCycle: false,
+  // Particles (Noise stars) ids: 0 Off, 1 On (2, the old Flock, opens as 1). Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom.
+  const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 1, rainbow: false, colorCycle: false,
                              colorCycleSeconds: 120, theme: 0, themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines' };
   // View settings saved before the names changed: burn, cycle, cycleSeconds, background,
   // themeBg, and noise (on/off) + noiseStyle (0 Grain, 1 Flock). The new name wins.
@@ -1193,14 +1191,14 @@
     soundChanged();
   }
 
-  // View: a random shape (not None), particles, theme (not Custom) and a preset color or Rainbow.
+  // View: a random shape (not None), noise stars on or off, theme (not Custom) and a preset color or Rainbow.
   function randomizeView() {
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    setViz(VIEWS[pick([0, 2, 3, 4])]);
+    setViz(VIEWS[pick([0, 2, 3, 4, 6])]);
     const theme = pick([0, 1, 2]);
     const color = pick([...COLORS.map(([, hex]) => hex), ...(theme === 2 ? [] : ['rainbow'])]);
     const amount = () => Math.round(100 * (0.3 + 0.7 * Math.random())) / 100;   // Glow and Burn-in: 0.3 … 1
-    setDisplay({ theme, particles: pick([0, 1, 2]), rainbow: color === 'rainbow', ...(color === 'rainbow' ? {} : { color }),
+    setDisplay({ theme, particles: pick([0, 1]), rainbow: color === 'rainbow', ...(color === 'rainbow' ? {} : { color }),
                  glow: amount(), burnIn: amount() });
   }
 
@@ -1240,7 +1238,7 @@
     padOctaveLow: 'Sound bed octaves', padOctaveHigh: 'Sound bed octaves', padTransition: 'Transition', noiseSweep: 'Sweep',
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
-    shape: 'Shape', particles: 'Particles', theme: 'Theme', color: 'Color', rainbow: 'Color', colorCycle: 'Auto cycle',
+    shape: 'Shape', particles: 'Noise stars', theme: 'Theme', color: 'Color', rainbow: 'Color', colorCycle: 'Auto cycle',
     colorCycleSeconds: 'Cycle speed', glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors',
     key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', motifSounds: 'Motif sounds',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
@@ -1372,7 +1370,7 @@
     store.set(VIZ_STORE, String(VIEWS.indexOf(mode)));
     noteChange();
     $('viz-shapes').setAttribute('aria-checked', String(mode === 'shapes'));
-    for (const m of ['traces', 'columns', 'weave', 'none']) $(`viz-${m}`).setAttribute('aria-checked', String(mode === m));
+    for (const m of ['traces', 'columns', 'weave', 'flock', 'none']) $(`viz-${m}`).setAttribute('aria-checked', String(mode === m));
     // A new shape fades in while the old one fades out (both are drawn), over VIZ_FADE s.
     if (from && from !== mode) vizFade = { from, t: 0 };
     syncFeel();
@@ -1601,12 +1599,16 @@
       { id: 'amber-ring', name: 'Amber ring', blurb: 'A ring with a warm glow',
         viz: 0, display: { theme: 0, color: '#ffbe6b', rainbow: false, particles: 1, glow: 0.8, burnIn: 0.6 } },
       { id: 'rainbow-mesh', name: 'Rainbow mesh', blurb: 'A mesh in every color',
-        viz: 4, display: { theme: 0, rainbow: true, particles: 2, glow: 1, burnIn: 0.9 } },
+        viz: 4, display: { theme: 0, rainbow: true, particles: 1, glow: 1, burnIn: 0.9 } },
       { id: 'ink-paper', name: 'Ink on paper', blurb: 'Dark lines on white',
         viz: 2, display: { theme: 1, color: '#ffffff', rainbow: false, particles: 0, glow: 0.4, burnIn: 1.1 } },
       { id: 'green-columns', name: 'Green columns', blurb: 'Phosphor columns',
         viz: 3, display: { theme: 0, color: '#7dffa8', rainbow: false, particles: 1, glow: 0.9, burnIn: 0.7 } },
-      { id: 'noise-field', name: 'Noise field', blurb: 'Only the drifting grain',
+      { id: 'murmuration', name: 'Murmuration', blurb: 'Birds that circle the notes',
+        viz: 6, display: { theme: 0, color: '#ffffff', rainbow: false, particles: 1, glow: 0.7, burnIn: 0.7 } },
+      { id: 'rainbow-flock', name: 'Rainbow flock', blurb: 'Each ring of birds in its own color',
+        viz: 6, display: { theme: 0, rainbow: true, particles: 0, glow: 0.9, burnIn: 0.8 } },
+      { id: 'noise-field', name: 'Night sky', blurb: 'Only the stars of the noise bed',
         viz: 5, display: { theme: 0, color: '#ffffff', rainbow: false, particles: 1, glow: 0.7, burnIn: 0.8 } },
     ],
   };
@@ -2021,6 +2023,7 @@
     $('viz-traces').addEventListener('click', () => setViz('traces'));
     $('viz-columns').addEventListener('click', () => setViz('columns'));
     $('viz-weave').addEventListener('click', () => setViz('weave'));
+    $('viz-flock').addEventListener('click', () => setViz('flock'));
     $('viz-none').addEventListener('click', () => setViz('none'));
     buildDisplayControls();
     // Screen readers: give each control its label's hover info as a description.
@@ -2104,8 +2107,8 @@
     custom.innerHTML = '+<input type="color" id="custom-color" aria-label="Custom color">';
     custom.querySelector('input').addEventListener('input', (e) => setDisplay({ color: e.target.value, rainbow: false, ...linesIfCustom(e.target.value) }));
     box.append(custom);
-    // Noise: Off, or a style (stored as `noise` on/off and `noiseStyle`: 0 Grain, 1 Flock)
-    [0, 1, 2].forEach((particles) => $(`particles-${particles}`).addEventListener('click', () => setDisplay({ particles })));
+    // Noise stars: on or off (stored as `particles`).
+    $('particles-on').addEventListener('change', (e) => setDisplay({ particles: e.target.checked ? 1 : 0 }));
     [0, 1, 2].forEach((theme) => $(`bg-${theme}`).addEventListener('click', () =>
       setDisplay(theme === 2 ? { theme, rainbow: false } : { theme })));
     // Custom theme: the first time, it starts from the current theme's colors.
@@ -2177,8 +2180,9 @@
     $('color-out').textContent = d.rainbow ? 'Rainbow' : preset ? preset[0] : d.color;
     $('glow').value = d.glow;
     $('glow-out').textContent = d.glow.toFixed(2);
-    if (![0, 1, 2].includes(d.particles)) d.particles = 2;
-    [0, 1, 2].forEach((id) => $(`particles-${id}`).setAttribute('aria-checked', String(d.particles === id)));
+    // Noise stars: 0 off, 1 on (was 1 Grain, 2 Flock: both open as on).
+    d.particles = d.particles === 0 ? 0 : 1;
+    $('particles-on').checked = d.particles === 1;
     $('burn').value = d.burnIn;
     $('burn-out').textContent = d.burnIn.toFixed(2);
     syncFeel();
@@ -2757,6 +2761,8 @@
       used.add(best);
       best.m = m;
       best.seen = axisClock;
+      best.spin ??= Math.random() < 0.5 ? 1 : -1;   // Flock: this ring's birds circle one way
+      n.track = best;
       n.t = Math.min(1, Math.max(0, (m - best.lo) / (best.hi - best.lo)));
     }
     for (let i = axisTracks.length - 1; i >= 0; i--) if (axisClock - axisTracks[i].seen > 0.5) axisTracks.splice(i, 1);
@@ -2788,12 +2794,7 @@
 
   // Each view draws only this frame's light; persistence happens in the phosphor buffer.
   let persist = { decay: 0, shift: 0 };
-  // This frame's lines, for the birds to keep away from: rings (center, radius) and
-  // straight traces (h: a row at y = p; v: a column at x = p), with a weight 0..1 by how
-  // bright the line is.
-  const obstacles = [];
   function begin(decayPerSecond, shift = 0, dt) {
-    obstacles.length = 0;
     lg.setTransform(1, 0, 0, 1, 0, 0);
     lg.globalCompositeOperation = 'source-over';
     lg.clearRect(0, 0, layer.width, layer.height);
@@ -2809,12 +2810,16 @@
     return 0;
   }
 
+  // A node's ring (Ring draws it; Flock's birds circle it without drawing it).
+  function ringOf(n, W, H) {
+    return { x: xFor(n.pan, W), y: yFor(n, H), r: (6 * dpr + n.amplitude * Math.min(W, H) * 0.22) * (n.touch ? 0.55 : 1) };
+  }
+
   // Shapes: a ring per node, its edge shaped by the waveform.
   function drawShapes(list) {
-    const W = layer.width, H = layer.height, base = Math.min(W, H);
+    const W = layer.width, H = layer.height;
     for (const n of list) {
-      const x = xFor(n.pan, W), y = yFor(n, H);
-      const r = (6 * dpr + n.amplitude * base * 0.22) * (n.touch ? 0.55 : 1);
+      const { x, y, r } = ringOf(n, W, H);
       const pts = n.waveform.length;
       lg.beginPath();
       for (let i = 0; i <= pts; i++) {
@@ -2827,7 +2832,6 @@
         i ? lg.lineTo(px, py) : lg.moveTo(px, py);
       }
       const alpha = 0.22 + 0.55 * n.amplitude;
-      obstacles.push({ kind: 'ring', x, y, r, w: Math.min(1, alpha / 0.5) });
       lg.strokeStyle = light(n, alpha);
       lg.lineWidth = 1.8 * dpr;
       lg.stroke();
@@ -2861,7 +2865,6 @@
     }
     lg.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     const alpha = (0.12 + 0.5 * n.amplitude) * (n.touch ? 0.85 : 1) * strength;
-    obstacles.push({ kind: vertical ? 'v' : 'h', p: pos, w: Math.min(1, alpha / 0.5) });
     lg.strokeStyle = light(n, alpha);
     lg.lineWidth = 1.7 * dpr;
     lg.stroke();
@@ -2913,303 +2916,139 @@
     g.globalCompositeOperation = 'source-over';
   }
 
-  // Noise style Flock: birds that fly on a wind (a curl-noise flow field) shaped by the noise
-  // bed. The screen height is a frequency axis
-  // for the noise (40 Hz at the bottom .. 12 kHz at the top); the noise bed is a lowpass,
-  // so birds below its cutoff fly a little faster than birds above it. Noise Tone (with
-  // its sweep) sets how fast the birds fly and makes the wind busier (2 to 4 swirls),
-  // traveling and changing faster.
-  const FLOW = {
-    minMul: 0.12, maxMul: 1, gamma: 2,     // speed = min + (max - min) * loudness^gamma
-    speed: 0.12,                           // screen heights per second at max
-    swirls: [2, 4],                        // swirl centers on screen: dark .. bright
-    detail: [0, 0],                        // weight of a finer layer (off: it adds many small swirls)
-    evolve: [0.03, 0.11],                  // how fast the field changes (per second)
-    travel: [0.02, 0.1],                   // how fast the field itself moves (cells per second)
-    gust: 0.35,                            // how much the gust field mixes in
-    strengthRef: 0.5,                      // flow strength at and above which particles move at full speed
-  };
-  const mix = (r, t) => r[0] + (r[1] - r[0]) * t;
-  // Smooth 3D value noise (quintic fade) for the flow field; values 0..1.
-  const perm = new Uint8Array(512);
-  { const p = [...Array(256).keys()];
-    for (let i = 255; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-    for (let i = 0; i < 512; i++) perm[i] = p[i & 255]; }
-  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
-  function vnoise(x, y, z) {
-    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-    const xf = x - xi, yf = y - yi, zf = z - zi;
-    const X = xi & 255, Y = yi & 255, Z = zi & 255;
-    const h = (a, b, c) => perm[perm[perm[a] + b] + c] / 255;
-    const u = fade(xf), v = fade(yf), w = fade(zf);
-    const lerp = (a, b, t) => a + (b - a) * t;
-    const X1 = (X + 1) & 255, Y1 = (Y + 1) & 255, Z1 = (Z + 1) & 255;
-    return lerp(
-      lerp(lerp(h(X, Y, Z), h(X1, Y, Z), u), lerp(h(X, Y1, Z), h(X1, Y1, Z), u), v),
-      lerp(lerp(h(X, Y, Z1), h(X1, Y, Z1), u), lerp(h(X, Y1, Z1), h(X1, Y1, Z1), u), v), w);
-  }
-  // The field's own state: time (how it changes) and an offset (where it has moved to).
-  // The offset moves in a direction that turns slowly, so no side is favored for long.
-  const field = { t: Math.random() * 100, ox: 0, oy: 0 };
-  // Potential at field point (x, y): a base layer plus a finer layer for bright noise.
-  function potential(x, y, detail) {
-    const base = vnoise(x, y, field.t);
-    if (detail <= 0) return base;
-    return base + detail * 0.5 * vnoise(x * 2.3 + 17, y * 2.3 + 31, field.t * 1.6);
-  }
-  // Loudness (0..1) of the noise bed at screen point (x, y): the lowpass response at
-  // this height, scaled by the gust field.
-  function loudnessAt(x, y, H, k, cutoff) {
-    const f = 40 * Math.pow(300, 1 - y / H);
-    const r = f / cutoff;
-    const lp = 1 / Math.sqrt(1 + r * r * r * r);
-    const gs = 2.2 / H;                    // gust patches: about 2 per screen height
-    const gust = vnoise(x * gs + field.ox + 50, y * gs + field.oy, field.t * 1.7);
-    return Math.min(1, Math.max(0, lp * (1 - FLOW.gust + 2 * FLOW.gust * gust)));
-  }
-  // Flocking (boids): a fixed number of birds always fly. Each steers to match its
-  // neighbors' heading, stay near them, and keep a small gap; the wind field carries the
-  // flock, so blobs form, stretch, split and merge. Lines pull nearby birds in; a bird that
-  // reaches a line joins it and is gone. A bird that is gone (joined a line, left the
-  // screen, or lived its span) reappears at a random place, so the screen stays evenly filled.
+  // Each particle's own brightness, 0.15 .. 1: mostly dim, a few bright (squared random).
+  const shine = () => { const u = Math.random(); return 0.15 + 0.85 * u * u; };
+  // Same density as on a phone (393 × 852 pt) on every screen; capped for very large windows.
+  const phoneAreas = () => Math.min(6, Math.max(0.5, (innerWidth * innerHeight) / (393 * 852)));
+
+  // Shape Flock: birds fly to the rings of the Ring shape (not drawn) and circle them,
+  // each ring one way (clockwise or counterclockwise, kept while its note lasts). Each
+  // bird keeps its own lane a little inside or outside the ring, so a ring of birds is a
+  // band. A bird whose ring ends picks another; now and then a bird changes rings, and
+  // after its span it reappears at a random place, so birds are always on their way
+  // somewhere. Count, speed and brightness do not follow the sound: the rings do.
   // Distances are in screen heights; rates are per second.
   const FLOCK = {
     count: 700,                            // birds on a phone screen (same density on any screen)
-    span: [12, 30],                        // s: how long a bird lives before it reappears elsewhere
-    sight: 0.12,                           // how far a bird sees its neighbors
-    gap: 0.009,                            // personal space
-    align: 1.8,                            // match neighbors' velocity
-    cohere: 1.0,                           // move toward neighbors' center
-    separate: 1.2,                         // push apart inside the gap (screen heights per s², any speed)
-    wind: 0.7,                             // follow the wind's velocity
-    minSpeed: 0.6,                         // slowest flight, as a share of the local wind speed
-    wander: 1.0,                           // each bird's own drifting heading, vs the wind and flock
-    wanderTurn: 1.6,                       // radians per √second: how fast that heading drifts
-    calm: 0.4,                             // wind strength kept near swirl centers (no dead spots)
-    pull: 0.9,                             // pull toward lines (screen heights per s²)
-    pullZone: 0.15,                        // how close to a line a bird starts to feel its pull
-    absorb: 0.006,                         // a bird this close to a line joins it and is gone
-    alpha: 0.25,                           // brightness
-    tail: 0.005,                           // s of motion shown as a streak
+    span: [14, 34],                        // s: how long a bird lives before it reappears elsewhere
+    speed: 0.16,                           // flight speed (screen heights per second)
+    spin: 2.4,                             // fastest turn around a small ring (radians per second)
+    band: 0.035,                           // lanes: up to this far inside or outside the ring
+    approach: 2.5,                         // how hard a bird closes in on its lane (per second)
+    steer: 2.6,                            // how fast a bird turns to its wanted velocity
+    hop: 0.03,                             // chance per second to leave for another ring
+    wander: 0.35,                          // a bird without a ring drifts at this share of speed
+    alpha: 0.24,                           // brightness
+    tail: 0.006,                           // s of motion shown as a streak
   };
-  let cellHead = new Int32Array(0), cellNext = new Int32Array(0), cellSum = new Float64Array(0);
   const birds = [];
-  // Each particle's own brightness, 0.15 .. 1: mostly dim, a few bright (squared random).
-  const shine = () => { const u = Math.random(); return 0.15 + 0.85 * u * u; };
-  // Start birds already flying. At the start (fresh), they come in loose groups, each
-  // with its own heading: birds placed evenly at rest settle into a grid-like lattice.
-  let seedGroup = null;
-  function spawn(g, W, H, fresh) {
-    const speed = FLOW.speed * H * 0.5;
-    if (fresh) {
-      if (!seedGroup || seedGroup.left <= 0) {
-        seedGroup = { x: Math.random() * W, y: Math.random() * H, a: Math.random() * Math.PI * 2,
-          r: (0.05 + 0.1 * Math.random()) * H, left: 20 + Math.floor(Math.random() * 60) };
-      }
-      seedGroup.left--;
-      // Gaussian-ish scatter around the group's center (sum of two uniforms per axis)
-      g.x = seedGroup.x + (Math.random() + Math.random() - 1) * seedGroup.r * 2;
-      g.y = seedGroup.y + (Math.random() + Math.random() - 1) * seedGroup.r * 2;
-      g.wa = seedGroup.a + (Math.random() - 0.5) * 0.6;
-    } else {
-      g.x = Math.random() * W; g.y = Math.random() * H;
-      g.wa = Math.random() * Math.PI * 2;
-    }
-    g.vx = Math.cos(g.wa) * speed; g.vy = Math.sin(g.wa) * speed;
+  function spawnBird(g, W, H, fresh) {
+    g.x = Math.random() * W; g.y = Math.random() * H;
+    const a = Math.random() * Math.PI * 2, v = FLOCK.speed * H * 0.5;
+    g.vx = Math.cos(a) * v; g.vy = Math.sin(a) * v; g.wa = a;
     g.span = FLOCK.span[0] + Math.random() * (FLOCK.span[1] - FLOCK.span[0]);
     g.age = fresh ? Math.random() * g.span : 0;   // spread start times, so birds don't change together
-    g.hue = Math.random() * 360;           // used in Rainbow mode
+    g.lane = Math.random() * 2 - 1;
+    g.pace = 0.8 + 0.4 * Math.random();
+    g.track = null;
+    g.hue = Math.random() * 360;
     g.shine = shine();
     return g;
   }
-  function drawBirds(ctx, level, dt, sweep) {
+  // A ring for a bird: louder and nearer rings are likelier.
+  function pickRing(g, rings, H) {
+    let total = 0;
+    for (const o of rings) { o.wt = (0.05 + o.amp) / (0.25 * H + Math.hypot(g.x - o.x, g.y - o.y)); total += o.wt; }
+    let u = Math.random() * total;
+    for (const o of rings) { u -= o.wt; if (u <= 0) return o; }
+    return rings[rings.length - 1];
+  }
+  function drawFlock(list, dt) {
     const W = layer.width, H = layer.height;
-    // 0 dark … 1 bright: the noise Tone, following its sweep (as the slider shows it)
-    const bright = Math.min(1, Math.max(0, state.settings.noiseTone + 0.4 * (sweep || 0)));
-    // The engine's noise cutoff (Hz), with the sweep
-    const cutoff = (420 + 2400 * state.settings.noiseTone) * Math.pow(2, sweep || 0);
-    // Field units per pixel, so the screen holds about `swirls` swirl centers whatever its
-    // shape (this value noise has about 0.38 centers per square unit).
-    const k = Math.sqrt(mix(FLOW.swirls, bright) / (0.38 * W * H)), e = 0.01;
-    const detail = mix(FLOW.detail, bright);
-    // The field moves itself and changes, faster when the noise is brighter.
-    field.t += dt * mix(FLOW.evolve, bright);
-    const heading = vnoise(field.t * 0.15, 7.5, 3.3) * Math.PI * 4;
-    const travel = mix(FLOW.travel, bright) * dt;
-    field.ox += Math.cos(heading) * travel; field.oy += Math.sin(heading) * travel;
-    // Tone sets the flock's speed: dark noise slow, bright noise fast.
-    const toneSpeed = 0.2 + 0.8 * Math.pow(bright, 1.5);
-    // Always the same number of birds, at a phone's density (393 × 852 pt) on every screen;
-    // capped for very large windows.
-    const area = Math.min(6, Math.max(0.5, (innerWidth * innerHeight) / (393 * 852)));
-    const target = Math.round(FLOCK.count * area);
-    while (birds.length < target) birds.push(spawn({}, W, H, true));
+    const target = Math.round(FLOCK.count * phoneAreas());
+    while (birds.length < target) birds.push(spawnBird({}, W, H, true));
     if (birds.length > target) birds.length = target;
-    const n = birds.length;
-    if (!n) return;
-
-    // Two grids. Coarse cells (one sight wide) keep each cell's bird count and sums of
-    // position and velocity, for alignment and cohesion in constant time per bird. Fine
-    // cells (one gap wide) link their birds, for separation from the few closest ones.
-    const sight = FLOCK.sight * H, gap = FLOCK.gap * H;
-    const cols = Math.ceil(W / sight) + 2, rows = Math.ceil(H / sight) + 2;
-    if (cellSum.length < cols * rows * 5) cellSum = new Float64Array(cols * rows * 5);
-    cellSum.fill(0, 0, cols * rows * 5);
-    const fcols = Math.ceil(W / gap) + 2, frows = Math.ceil(H / gap) + 2;
-    if (cellHead.length < fcols * frows) cellHead = new Int32Array(fcols * frows);
-    if (cellNext.length < n) cellNext = new Int32Array(n * 2);
-    cellHead.fill(-1, 0, fcols * frows);
-    const clampCell = (v, size, max) => Math.min(max - 1, Math.max(0, Math.floor(v / size) + 1));
-    for (let i = 0; i < n; i++) {
-      const g = birds[i];
-      const c = (clampCell(g.y, sight, rows) * cols + clampCell(g.x, sight, cols)) * 5;
-      cellSum[c] += 1; cellSum[c + 1] += g.x; cellSum[c + 2] += g.y; cellSum[c + 3] += g.vx; cellSum[c + 4] += g.vy;
-      const f = clampCell(g.y, gap, frows) * fcols + clampCell(g.x, gap, fcols);
-      cellNext[i] = cellHead[f]; cellHead[f] = i;
-    }
-
+    const rings = list.map((n) => ({ ...ringOf(n, W, H), track: n.track, spin: n.track ? n.track.spin : 1, amp: n.amplitude, hue: n.hue }));
+    const byTrack = new Map(rings.map((o) => [o.track, o]));
     const step = Math.min(dt, 1 / 30);     // keep the steering stable on slow frames
-    const zone = FLOCK.pullZone * H, absorb = FLOCK.absorb * H;
-    for (let i = 0; i < n; i++) {
-      const g = birds[i];
-      // Wind at this point: the curl of the potential, slower near swirl centers, faster
-      // where the noise bed is louder.
-      const fx = g.x * k + field.ox, fy = g.y * k + field.oy;
-      const dpdx = (potential(fx + e, fy, detail) - potential(fx - e, fy, detail)) / (2 * e);
-      const dpdy = (potential(fx, fy + e, detail) - potential(fx, fy - e, detail)) / (2 * e);
-      const len = Math.hypot(dpdx, dpdy) || 1;
-      const strength = FLOCK.calm + (1 - FLOCK.calm) * Math.min(1, len / (FLOW.strengthRef * (1 + 0.5 * detail)));
-      const loud = loudnessAt(g.x, g.y, H, k, cutoff);
-      // Speed: mostly from Tone; the noise loudness at this height adds a little.
-      const top = FLOW.speed * H * toneSpeed * (0.6 + 0.4 * Math.pow(loud, FLOW.gamma));
-      const wx = (dpdy / len) * top * strength, wy = (-dpdx / len) * top * strength;
-
-      // Neighbors: the flock in this coarse cell and the 8 around it (minus this bird)
-      let count = -1, px = -g.x, py = -g.y, ax = -g.vx, ay = -g.vy, sx = 0, sy = 0;
-      const cx = clampCell(g.x, sight, cols), cy = clampCell(g.y, sight, rows);
-      for (let oy = -1; oy <= 1; oy++) {
-        const ry = cy + oy; if (ry < 0 || ry >= rows) continue;
-        for (let ox = -1; ox <= 1; ox++) {
-          const rx = cx + ox; if (rx < 0 || rx >= cols) continue;
-          const c = (ry * cols + rx) * 5;
-          count += cellSum[c]; px += cellSum[c + 1]; py += cellSum[c + 2]; ax += cellSum[c + 3]; ay += cellSum[c + 4];
-        }
-      }
-      // Separation: birds in this fine cell and the 8 around it, inside the gap
-      const fx0 = clampCell(g.x, gap, fcols), fy0 = clampCell(g.y, gap, frows);
-      for (let oy = -1; oy <= 1; oy++) {
-        const ry = fy0 + oy; if (ry < 0 || ry >= frows) continue;
-        for (let ox = -1; ox <= 1; ox++) {
-          const rx = fx0 + ox; if (rx < 0 || rx >= fcols) continue;
-          for (let j = cellHead[ry * fcols + rx]; j !== -1; j = cellNext[j]) {
-            if (j === i) continue;
-            const o = birds[j];
-            const dx = g.x - o.x, dy = g.y - o.y, d = Math.hypot(dx, dy);
-            // Inside the gap: push away, stronger when closer.
-            if (d < gap && d > 0) { const push = (1 - d / gap) / d; sx += dx * push; sy += dy * push; }
-          }
-        }
-      }
-      let fxs = (wx - g.vx) * FLOCK.wind, fys = (wy - g.vy) * FLOCK.wind;
-      // Autonomy: each bird also wants to fly its own way, a heading that drifts at random.
-      // This keeps birds moving and spreading where the wind is weak and no line pulls.
-      g.wa = (g.wa ?? Math.random() * Math.PI * 2) + (Math.random() - 0.5) * FLOCK.wanderTurn * Math.sqrt(dt) * 2;
-      fxs += (Math.cos(g.wa) * top - g.vx) * FLOCK.wander;
-      fys += (Math.sin(g.wa) * top - g.vy) * FLOCK.wander;
-      if (count > 0) {
-        fxs += (ax / count - g.vx) * FLOCK.align + (px / count - g.x) * FLOCK.cohere;
-        fys += (ay / count - g.vy) * FLOCK.align + (py / count - g.y) * FLOCK.cohere;
-        // Separation does not scale with speed, so slow flocks keep their spacing too.
-        fxs += sx * FLOCK.separate * H; fys += sy * FLOCK.separate * H;
-      }
-      // Lines pull: straight toward the nearest point of each line within reach, stronger
-      // closer in and for brighter lines. Touching a line, the bird joins it.
-      g.joins = false;
-      for (const o of obstacles) {
-        let d, nx, ny;
-        if (o.kind === 'ring') {
-          const dx = g.x - o.x, dy = g.y - o.y, dc = Math.hypot(dx, dy) || 1;
-          d = dc - o.r; nx = dx / dc; ny = dy / dc;   // outside the ring: outward; inside: inward
-        } else if (o.kind === 'h') { d = g.y - o.p; nx = 0; ny = 1; }
-        else { d = g.x - o.p; nx = 1; ny = 0; }
-        const ad = Math.abs(d);
-        if (ad >= zone) continue;
-        if (ad < absorb && o.w > 0.2) { g.joins = true; break; }
-        const t = 1 - ad / zone, pull = FLOCK.pull * H * o.w * t * (d < 0 ? 1 : -1);
-        fxs += nx * pull; fys += ny * pull;
-      }
-      g.ax = fxs; g.ay = fys; g.top = top; g.loud = loud;
-    }
-
-    // Move, then draw: a dot, stretched into a short streak when the bird is fast.
-    // Look as heavy as the view's lines (Ring 1.8, the trace views 1.7). A line is drawn
-    // in the same place every frame and builds up in the phosphor; a moving dot doesn't,
-    // so a dot of the same width looks thinner. 1.6× makes up for that.
-    const size = 1.6 * (state.viz === 'shapes' ? 1.8 : 1.7) * dpr;
-    const out = 0.04 * H;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = size;
+    const out = 0.05 * H, band = FLOCK.band * H;
+    lg.lineCap = 'round';
+    lg.lineWidth = 1.6 * 1.8 * dpr;        // as heavy as Ring's lines (a moving dot looks thinner)
     for (const g of birds) {
-      g.vx += g.ax * step; g.vy += g.ay * step;
-      const v = Math.hypot(g.vx, g.vy), lo = FLOCK.minSpeed * g.top, hi = 1.3 * g.top;
-      if (v > hi) { g.vx *= hi / v; g.vy *= hi / v; }
-      else if (v < lo) {
-        if (v > 1e-6) { g.vx *= lo / v; g.vy *= lo / v; }
-        else { const a = Math.random() * Math.PI * 2; g.vx = Math.cos(a) * lo; g.vy = Math.sin(a) * lo; }
+      let o = g.track && byTrack.get(g.track);
+      if (rings.length && (!o || Math.random() < FLOCK.hop * dt)) { o = pickRing(g, rings, H); g.track = o.track; }
+      const speed = FLOCK.speed * H * g.pace;
+      let wx, wy;
+      if (o) {
+        const dx = g.x - o.x, dy = g.y - o.y, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d;
+        const lane = Math.max(3 * dpr, o.r + g.lane * Math.min(band, 0.6 * o.r + 0.3 * band));
+        // Along the ring (slower around small rings), and in toward the lane.
+        const along = Math.min(speed, lane * FLOCK.spin);
+        const inward = Math.max(-1.5 * speed, Math.min(1.5 * speed, (d - lane) * FLOCK.approach));
+        wx = -uy * o.spin * along - ux * inward;
+        wy = ux * o.spin * along - uy * inward;
+        if (o.hue !== undefined) g.hue = o.hue;   // Rainbow: the bird takes its ring's color
+      } else {
+        g.wa += (Math.random() - 0.5) * 1.6 * Math.sqrt(dt) * 2;
+        wx = Math.cos(g.wa) * speed * FLOCK.wander; wy = Math.sin(g.wa) * speed * FLOCK.wander;
       }
+      g.vx += (wx - g.vx) * FLOCK.steer * step; g.vy += (wy - g.vy) * FLOCK.steer * step;
       g.x += g.vx * dt; g.y += g.vy * dt;
       g.age += dt;
-      // Joined a line, off screen or past its span: it reappears at a random place.
-      if (g.joins || g.age >= g.span || g.x < -out || g.x > W + out || g.y < -out || g.y > H + out) spawn(g, W, H, false);
+      if (g.age >= g.span || g.x < -out || g.x > W + out || g.y < -out || g.y > H + out) spawnBird(g, W, H, false);
       const envelope = Math.min(1, g.age, g.span - g.age);   // fade in and out over 1 s
-      // Brightness follows the noise level (as Grain does): no audible noise, no birds.
-      ctx.strokeStyle = light(g, FLOCK.alpha * g.shine * envelope * Math.min(1.5, level / 0.3));
-      ctx.beginPath();
-      ctx.moveTo(g.x - g.vx * FLOCK.tail, g.y - g.vy * FLOCK.tail);
-      ctx.lineTo(g.x + 0.01, g.y);
-      ctx.stroke();
+      lg.strokeStyle = light(g, FLOCK.alpha * (0.4 + 0.6 * g.shine) * envelope);
+      lg.beginPath();
+      lg.moveTo(g.x - g.vx * FLOCK.tail, g.y - g.vy * FLOCK.tail);
+      lg.lineTo(g.x + 0.01, g.y);
+      lg.stroke();
     }
   }
 
-  // Noise style Grain (the original): grain whose amount follows the noise level and whose character follows
-  // the noise filter (Brightness): dark noise is a soft, slow, larger haze; bright
-  // noise is fine, fast-flickering specks. Slightly denser toward the sides, where the
-  // noise bed is panned. Drawn into the same phosphor layer as everything else.
-  const grains = [];
-  function drawNoise(ctx, level, dt, sweep) {
+  // Noise stars: small stars behind any shape. Louder noise shows more and brighter
+  // stars; brighter noise (Tone) makes them twinkle faster. Each star drifts slowly on its
+  // own turning heading (faster with a louder and brighter noise) and shimmers a little
+  // around its place, like the static it shows (more with louder noise). The stars keep
+  // their places when the level changes (the first `target` of a fixed list show); each
+  // one moves to a new place when it has twinkled out. Sizes and speeds in CSS px.
+  const STARS = { count: 1600, level: 0.25, alpha: 0.5, life: [7, 1.6],
+                  drift: [3, 16],          // px/s at full level: dark .. bright Tone
+                  turn: 0.8,               // radians per √second: how fast a heading drifts
+                  shimmer: 0.7 };          // px of jitter each frame at full level
+  const stars = [];
+  function drawStars(ctx, level, dt, sweep) {
     const W = layer.width, H = layer.height;
-    // 0 dark … 1 bright: the noise Tone, following its sweep
     const bright = Math.min(1, Math.max(0, state.settings.noiseTone + 0.4 * (sweep || 0)));
-    // Same grain density as on a phone (393 × 852 pt) on every screen; capped for very
-    // large windows.
-    const area = Math.min(6, Math.max(0.5, (innerWidth * innerHeight) / (393 * 852)));
-    const target = Math.round(level * (90 + 300 * bright) * area);
-    while (grains.length < target) grains.push({ life: 0, age: 1 });
-    if (grains.length > target) grains.length = target;
-    const size = (2.6 - 1.9 * bright) * dpr;                   // ~2.6 px dark → ~0.7 px bright
-    const lifespan = 2.4 - 2.25 * bright;                      // s: long drifting haze → brief sparkle
-    const drift = (6 + 30 * bright) * dpr;                     // px/s
-    for (const g of grains) {
-      g.age += dt / g.life;
-      if (g.age >= 1) {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        const u = Math.random();
-        const edge = 0.5 + side * 0.5 * (Math.random() < 0.5 ? u : 1 - u * u);   // mild bias to the sides
-        g.x = edge * W; g.y = Math.random() * H;
-        g.vx = (Math.random() - 0.5) * drift; g.vy = (Math.random() - 0.5) * drift;
-        g.life = lifespan * (0.5 + Math.random());
-        g.age = 0;
-        g.hue = Math.random() * 360;   // used in Rainbow mode
-        g.shine = shine();
+    const amount = Math.min(1, level / STARS.level);
+    const max = Math.round(STARS.count * phoneAreas());
+    while (stars.length < max) stars.push({ x: Math.random() * W, y: Math.random() * H, age: Math.random(),
+      life: 1, hue: Math.random() * 360, shine: shine(), size: 0.5 + Math.random() * Math.random(),
+      a: Math.random() * Math.PI * 2, pace: 0.4 + 0.6 * Math.random() });
+    if (stars.length > max) stars.length = max;
+    const target = Math.round(max * Math.sqrt(amount));
+    const life = mix(STARS.life, bright);
+    const drift = mix(STARS.drift, bright) * (0.25 + 0.75 * amount) * dpr * dt;
+    const turn = STARS.turn * Math.sqrt(dt) * 2, jitter = STARS.shimmer * amount * dpr;
+    for (let i = 0; i < target; i++) {
+      const st = stars[i];
+      st.a += (Math.random() - 0.5) * turn;
+      st.x += Math.cos(st.a) * drift * st.pace; st.y += Math.sin(st.a) * drift * st.pace;
+      if (st.x < 0) st.x += W; else if (st.x > W) st.x -= W;
+      if (st.y < 0) st.y += H; else if (st.y > H) st.y -= H;
+      st.age += dt / (life * st.life);
+      if (st.age >= 1) {
+        st.age = 0; st.x = Math.random() * W; st.y = Math.random() * H;
+        st.life = 0.6 + 0.8 * Math.random(); st.hue = Math.random() * 360; st.shine = shine();
       }
-      g.x += g.vx * dt; g.y += g.vy * dt;
-      const envelope = Math.sin(Math.PI * g.age);
-      ctx.fillStyle = light(g, level * (0.14 + 0.24 * bright) * envelope * g.shine);
-      ctx.beginPath();
-      ctx.arc(g.x, g.y, size * (0.6 + 0.4 * envelope), 0, Math.PI * 2);
-      ctx.fill();
+      const twinkle = Math.sin(Math.PI * st.age);
+      ctx.fillStyle = light(st, STARS.alpha * (0.3 + 0.7 * amount) * st.shine * twinkle);
+      const r = st.size * dpr;
+      const jx = (Math.random() - 0.5) * jitter, jy = (Math.random() - 0.5) * jitter;
+      ctx.fillRect(st.x + jx - r / 2, st.y + jy - r / 2, r, r);
     }
   }
+  const mix = (r, t) => r[0] + (r[1] - r[0]) * t;
 
   let blank = false;
   function frame(now) {
@@ -3219,7 +3058,7 @@
     if (!canvas.width || !canvas.height) {
       // Hidden or zero-size viewport (background tab, thumbnail): nothing to draw yet,
       // and drawImage would throw and stop this loop for good.
-    } else if (state.settings && state.viz === 'none' && !vizFade) {
+    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.particles) {
       animateSweepControls(currentVisual());
       if (!blank) {                                            // nothing to draw: clear once
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -3240,6 +3079,7 @@
       const draw = (m, alpha) => {
         lg.globalAlpha = alpha;
         if (traced(m)) drawTraces(list, m);
+        else if (m === 'flock') drawFlock(list, dt);
         else if (m !== 'none') drawShapes(list);
       };
       if (vizFade) {   // the old shape out, the new one in (smoothstep)
@@ -3250,12 +3090,9 @@
         if (p >= 1) vizFade = null;
       } else draw(state.viz, 1);
       lg.globalAlpha = 1;
-      // Noise: Grain (specks) or Flock (birds on the noise bed's wind, into the lines).
-      const style = state.display.particles - 1;   // -1 off, 0 Grain, 1 Flock
-      if (style === 0 && v && v.noise > 0.001) drawNoise(lg, v.noise, dt, v.sweep);
-      else grains.length = 0;
-      if (style === 1) drawBirds(lg, v && v.noise > 0.001 ? v.noise : 0, dt, v ? v.sweep : 0);
-      else birds.length = 0;
+      if (state.viz !== 'flock' && !(vizFade && vizFade.from === 'flock')) birds.length = 0;   // start fresh next time
+      // Noise stars behind every shape.
+      if (state.display.particles && v && v.noise > 0.001) drawStars(lg, v.noise, dt, v.sweep);
       composite(dt);
     }
     requestAnimationFrame(frame);
@@ -3537,7 +3374,7 @@
     const hex = (k, f) => (/^[0-9a-f]{6}$/i.test(p.get(k) || '') ? `#${p.get(k).toLowerCase()}` : f);
     const word = (k, words, f) => (words.includes(p.get(k)) ? p.get(k) : hex(k, f));
     const id = (k, ids, f) => (ids.includes(Number(p.get(k))) && p.get(k) !== '' ? Number(p.get(k)) : f);
-    setViz(VIEWS[id('shape', [0, 2, 3, 4, 5], 0)]);
+    setViz(VIEWS[id('shape', [0, 2, 3, 4, 5, 6], 0)]);
     const change = {
       particles: id('particles', [0, 1, 2], D.particles),
       theme: id('theme', [0, 1, 2, 3], D.theme),
