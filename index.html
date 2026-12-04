@@ -534,7 +534,7 @@
               <button type="button" class="swatch same" role="radio" id="theme-glow-same" aria-label="Glow the same as the lines">=</button>
               <button type="button" class="swatch rainbow" role="radio" id="theme-glow-rainbow" aria-label="Rainbow glow"></button>
               <label class="custom" id="theme-glow" role="radio" title="Glow color">+<input type="color" aria-label="Glow color"></label></div></div>
-          <div class="auto"><span data-info="The color of the noise stars: the same as the lines, Rainbow, or its own color.">Noise color</span>
+          <div class="auto"><span data-info="The color of the noise particles: the same as the lines, Rainbow, or its own color.">Noise color</span>
             <div class="swatches" role="radiogroup" aria-label="Noise color">
               <button type="button" class="swatch same" role="radio" id="theme-noise-same" aria-label="Noise the same as the lines">=</button>
               <button type="button" class="swatch rainbow" role="radio" id="theme-noise-rainbow" aria-label="Rainbow noise"></button>
@@ -542,7 +542,7 @@
         </div>
         <div class="adv adv-view">
         <p class="subhead">Background</p>
-        <label class="switch"><span data-info="Small stars behind the picture that show the noise bed: louder noise shows more and brighter stars, and brighter noise (Tone) makes them twinkle faster.">Noise stars</span>
+        <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
           <input type="checkbox" role="switch" id="particles-on"></label>
         <p class="subhead">Light</p>
         <div class="row">
@@ -1367,7 +1367,7 @@
     padOctaveLow: 'Sound bed octaves', padOctaveHigh: 'Sound bed octaves', padTransition: 'Transition', noiseSweep: 'Sweep',
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
-    shape: 'Shape', particles: 'Noise stars', theme: 'Theme', color: 'Color', rainbow: 'Color', colorCycle: 'Auto cycle',
+    shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color', colorCycle: 'Auto cycle',
     colorCycleSeconds: 'Cycle speed', glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', motifSounds: 'Motif sounds',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
@@ -1704,10 +1704,10 @@
       {"id": "green-columns", "name": "Green columns", "blurb": "Phosphor columns", "viz": 3, "display": {"theme": 0, "color": "#7dffa8", "rainbow": false, "particles": 1, "glow": 0.9, "burnIn": 0.7}},
       {"id": "ink-paper", "name": "Ink on paper", "blurb": "Dark lines on white", "viz": 2, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 1.1}},
       {"id": "amber-wash", "name": "Amber wash", "blurb": "Dark rings on an amber screen", "viz": 0, "display": {"theme": 2, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.6, "burnIn": 0.6}},
-      {"id": "murmuration", "name": "Murmuration", "blurb": "Birds that circle the notes", "viz": 6, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.7}},
-      {"id": "rainbow-flock", "name": "Rainbow flock", "blurb": "Each ring of birds in its own color", "viz": 6, "display": {"theme": 0, "rainbow": true, "particles": 0, "glow": 0.9, "burnIn": 0.8}},
-      {"id": "paper-flock", "name": "Birds on paper", "blurb": "Dark birds on white", "viz": 6, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 0.9}},
-      {"id": "noise-field", "name": "Night sky", "blurb": "Only the stars of the noise bed", "viz": 5, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.8}},
+      {"id": "murmuration", "name": "Murmuration", "blurb": "Points of light that circle the notes", "viz": 6, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.7}},
+      {"id": "rainbow-flock", "name": "Rainbow flock", "blurb": "Each ring of points in its own color", "viz": 6, "display": {"theme": 0, "rainbow": true, "particles": 0, "glow": 0.9, "burnIn": 0.8}},
+      {"id": "paper-flock", "name": "Flock on paper", "blurb": "Dark points on white", "viz": 6, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 0.9}},
+      {"id": "noise-field", "name": "Night sky", "blurb": "Only the particles of the noise bed", "viz": 5, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.8}},
     ],
   };
   // @presets end
