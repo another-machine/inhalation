@@ -534,6 +534,11 @@
               <button type="button" class="swatch same" role="radio" id="theme-glow-same" aria-label="Glow the same as the lines">=</button>
               <button type="button" class="swatch rainbow" role="radio" id="theme-glow-rainbow" aria-label="Rainbow glow"></button>
               <label class="custom" id="theme-glow" role="radio" title="Glow color">+<input type="color" aria-label="Glow color"></label></div></div>
+          <div class="auto"><span data-info="The color of the noise stars: the same as the lines, Rainbow, or its own color.">Noise color</span>
+            <div class="swatches" role="radiogroup" aria-label="Noise color">
+              <button type="button" class="swatch same" role="radio" id="theme-noise-same" aria-label="Noise the same as the lines">=</button>
+              <button type="button" class="swatch rainbow" role="radio" id="theme-noise-rainbow" aria-label="Rainbow noise"></button>
+              <label class="custom" id="theme-noise" role="radio" title="Noise color">+<input type="color" aria-label="Noise color"></label></div></div>
         </div>
         <div class="adv adv-view">
         <p class="subhead">Background</p>
@@ -755,7 +760,8 @@
   // one turn every cycleSeconds (10 s … 10 min).
   // Particles (Noise stars) ids: 0 Off, 1 On (2, the old Flock, opens as 1). Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom.
   const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 1, rainbow: false, colorCycle: false,
-                             colorCycleSeconds: 120, theme: 0, themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines' };
+                             colorCycleSeconds: 120, theme: 0, themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines',
+                             themeNoise: 'lines' };   // Custom: noise (star) color (hex, 'rainbow' or 'lines')
   // View settings saved before the names changed: burn, cycle, cycleSeconds, background,
   // themeBg, and noise (on/off) + noiseStyle (0 Grain, 1 Flock). The new name wins.
   function displayFrom(saved) {
@@ -1362,7 +1368,7 @@
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
     shape: 'Shape', particles: 'Noise stars', theme: 'Theme', color: 'Color', rainbow: 'Color', colorCycle: 'Auto cycle',
-    colorCycleSeconds: 'Cycle speed', glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors',
+    colorCycleSeconds: 'Cycle speed', glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', motifSounds: 'Motif sounds',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
   });
@@ -2205,6 +2211,9 @@
     $('theme-glow').querySelector('input').addEventListener('input', (e) => setDisplay({ themeGlow: e.target.value }));
     $('theme-glow-same').addEventListener('click', () => setDisplay({ themeGlow: 'lines' }));
     $('theme-glow-rainbow').addEventListener('click', () => setDisplay({ themeGlow: 'rainbow' }));
+    $('theme-noise').querySelector('input').addEventListener('input', (e) => setDisplay({ themeNoise: e.target.value }));
+    $('theme-noise-same').addEventListener('click', () => setDisplay({ themeNoise: 'lines' }));
+    $('theme-noise-rainbow').addEventListener('click', () => setDisplay({ themeNoise: 'rainbow' }));
     $('glow').addEventListener('input', (e) => setDisplay({ glow: Number(e.target.value) }));
     $('burn').addEventListener('input', (e) => setDisplay({ burnIn: Number(e.target.value) }));
     syncDisplay();
@@ -2251,6 +2260,10 @@
       pick('theme-glow', glowHex, d.themeGlow !== 'rainbow' && d.themeGlow !== 'lines');
       $('theme-glow-same').setAttribute('aria-checked', String(d.themeGlow === 'lines'));
       $('theme-glow-rainbow').setAttribute('aria-checked', String(d.themeGlow === 'rainbow'));
+      const starsOwn = d.themeNoise !== 'rainbow' && d.themeNoise !== 'lines';
+      pick('theme-noise', starsOwn ? d.themeNoise : linesHex, starsOwn);
+      $('theme-noise-same').setAttribute('aria-checked', String(d.themeNoise === 'lines'));
+      $('theme-noise-rainbow').setAttribute('aria-checked', String(d.themeNoise === 'rainbow'));
     }
     document.body.classList.toggle('theme-pale', custom3 && luminance(hexRgb(d.themeBackground)) > 0.5);
     $('custom-color').value = d.color;
@@ -2315,10 +2328,10 @@
     const d = state.display;
     if (d.theme === 1) {
       const [h, s, l] = hsl(ink.base);
-      return { themeBackground: '#ffffff', themeLines: d.rainbow ? 'rainbow' : rgbHex(hslRgb(h, s, 1 - l)), themeGlow: 'lines' };
+      return { themeBackground: '#ffffff', themeLines: d.rainbow ? 'rainbow' : rgbHex(hslRgb(h, s, 1 - l)), themeGlow: 'lines', themeNoise: 'lines' };
     }
-    if (d.theme === 2) return { themeBackground: d.color, themeLines: '#000000', themeGlow: 'lines' };
-    return { themeBackground: '#000000', themeLines: d.rainbow ? 'rainbow' : d.color, themeGlow: 'lines' };
+    if (d.theme === 2) return { themeBackground: d.color, themeLines: '#000000', themeGlow: 'lines', themeNoise: 'lines' };
+    return { themeBackground: '#000000', themeLines: d.rainbow ? 'rainbow' : d.color, themeGlow: 'lines', themeNoise: 'lines' };
   }
 
   // Rainbow hues are drawn for the Rainbow light color, or in the Custom theme when the
@@ -3010,6 +3023,10 @@
     span: [14, 34],                        // s: how long a bird lives before it reappears elsewhere
     speed: 0.16,                           // flight speed (screen heights per second)
     spin: 2.4,                             // fastest turn around a small ring (radians per second)
+    pace: [0.6, 1.4],                      // each bird's own speed (× speed)
+    turn: [0.5, 1.5],                      // each bird's own turn rate around a small ring (× spin)
+    surge: 0.3,                            // each bird speeds up and slows down by up to this share,
+    surgeRate: [0.25, 0.85],               //   on its own slow wave (radians per second)
     band: 0.035,                           // lanes: up to this far inside or outside the ring
     approach: 2.5,                         // how hard a bird closes in on its lane (per second)
     steer: 2.6,                            // how fast a bird turns to its wanted velocity
@@ -3026,7 +3043,11 @@
     g.span = FLOCK.span[0] + Math.random() * (FLOCK.span[1] - FLOCK.span[0]);
     g.age = fresh ? Math.random() * g.span : 0;   // spread start times, so birds don't change together
     g.lane = Math.random() * 2 - 1;
-    g.pace = 0.8 + 0.4 * Math.random();
+    // Each bird its own speed, turn rate and slow surge, so birds on one ring don't move in unison.
+    g.pace = mix(FLOCK.pace, Math.random());
+    g.turn = mix(FLOCK.turn, Math.random());
+    g.surge = Math.random() * Math.PI * 2;
+    g.surgeRate = mix(FLOCK.surgeRate, Math.random());
     g.track = null;
     g.hue = Math.random() * 360;
     g.shine = shine();
@@ -3067,7 +3088,8 @@
         const ux = dx / d, uy = dy / d;
         const lane = Math.max(3 * dpr, o.r + g.lane * Math.min(band, 0.6 * o.r + 0.3 * band));
         // Along the ring (slower around small rings), and in toward the lane.
-        const along = Math.min(speed, lane * FLOCK.spin);
+        g.surge += g.surgeRate * dt;
+        const along = Math.min(speed, lane * FLOCK.spin * g.turn) * (1 + FLOCK.surge * Math.sin(g.surge));
         const inward = Math.max(-1.5 * speed, Math.min(1.5 * speed, (d - lane) * FLOCK.approach));
         wx = -uy * o.spin * along - ux * inward;
         wy = ux * o.spin * along - uy * inward;
@@ -3100,7 +3122,17 @@
                   turn: 0.8,               // radians per √second: how fast a heading drifts
                   shimmer: 0.7 };          // px of jitter each frame at full level
   const stars = [];
-  function drawStars(ctx, level, dt, sweep) {
+  // The Custom theme's noise (star) paint: its own color, the line color, or Rainbow (each star's hue).
+  function starInk() {
+    const d = state.display, turn = d.colorCycle ? cyclePhase * 360 : 0;
+    const which = d.themeNoise === 'lines' ? d.themeLines : d.themeNoise || d.themeLines;
+    const fixed = which === 'rainbow' ? null : turnHue(hexRgb(which), turn);
+    return (st, alpha) => {
+      const c = fixed || hslRgb(st.hue + turn);
+      return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, alpha))})`;
+    };
+  }
+  function drawStars(ctx, level, dt, sweep, paint = light) {
     const W = layer.width, H = layer.height;
     const bright = Math.min(1, Math.max(0, state.settings.noiseTone + 0.4 * (sweep || 0)));
     const amount = Math.min(1, level / STARS.level);
@@ -3125,7 +3157,7 @@
         st.life = 0.6 + 0.8 * Math.random(); st.hue = Math.random() * 360; st.shine = shine();
       }
       const twinkle = Math.sin(Math.PI * st.age);
-      ctx.fillStyle = light(st, STARS.alpha * (0.3 + 0.7 * amount) * st.shine * twinkle);
+      ctx.fillStyle = paint(st, STARS.alpha * (0.3 + 0.7 * amount) * st.shine * twinkle * starsFade);
       const r = st.size * dpr;
       const jx = (Math.random() - 0.5) * jitter, jy = (Math.random() - 0.5) * jitter;
       ctx.fillRect(st.x + jx - r / 2, st.y + jy - r / 2, r, r);
@@ -3134,6 +3166,8 @@
   const mix = (r, t) => r[0] + (r[1] - r[0]) * t;
 
   let blank = false;
+  // Noise stars fade in and out when the switch changes (τ 0.5 s), not at once.
+  let starsFade = 0;
   function frame(now) {
     const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
@@ -3141,7 +3175,7 @@
     if (!canvas.width || !canvas.height) {
       // Hidden or zero-size viewport (background tab, thumbnail): nothing to draw yet,
       // and drawImage would throw and stop this loop for good.
-    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.particles) {
+    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.particles && starsFade < 0.002) {
       animateSweepControls(currentVisual());
       if (!blank) {                                            // nothing to draw: clear once
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -3178,14 +3212,17 @@
       // glow pass, so a star stays a crisp point. (The glow is made at 1/6 and 1/24 size,
       // so a star there was a soft blob that jumped from cell to cell as it drifted.) The
       // Custom theme paints the whole picture on the GPU, so there stars still go in the layer.
-      const starsOn = state.display.particles && v && v.noise > 0.001;
+      starsFade += ((state.display.particles ? 1 : 0) - starsFade) * (1 - Math.exp(-dt / 0.5));
+      if (!state.display.particles && starsFade < 0.002) starsFade = 0;
+      const starsOn = starsFade > 0 && v && v.noise > 0.001;
+      // In the Custom theme they take the Noise color and are drawn over the painted picture
+      // (normal blending, so dark stars show on a pale background).
       const custom = phosphor && state.display.theme === 3;
-      if (starsOn && custom) drawStars(lg, v.noise, dt, v.sweep);
       composite(dt);
-      if (starsOn && !custom) {
+      if (starsOn) {
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalCompositeOperation = 'lighter';
-        drawStars(g, v.noise, dt, v.sweep);
+        g.globalCompositeOperation = custom ? 'source-over' : 'lighter';
+        drawStars(g, v.noise, dt, v.sweep, custom ? starInk() : light);
         g.globalCompositeOperation = 'source-over';
       }
     }
@@ -3406,7 +3443,7 @@
     if (d.theme === 3) {
       const keep = (v, words) => (words.includes(v) ? v : hex6(v));
       look += `&themeBackground=${hex6(d.themeBackground || '#000000')}&themeLines=${keep(d.themeLines, ['rainbow'])}` +
-        `&themeGlow=${keep(d.themeGlow, ['rainbow', 'lines'])}`;
+        `&themeGlow=${keep(d.themeGlow, ['rainbow', 'lines'])}&themeNoise=${keep(d.themeNoise || 'lines', ['rainbow', 'lines'])}`;
     }
     if (allowed) look += `&allowed=${encodeURIComponent(JSON.stringify(allowed))}`;
     return `${SHARE_BASE}#v=${SHARE_VERSION}&${soundQuery}${look}`;
@@ -3484,6 +3521,7 @@
       change.themeBackground = hex('themeBackground', '#000000');
       change.themeLines = word('themeLines', ['rainbow'], D.themeLines);
       change.themeGlow = word('themeGlow', ['rainbow', 'lines'], D.themeGlow);
+      change.themeNoise = word('themeNoise', ['rainbow', 'lines'], D.themeNoise);
       if (!phosphor) change.theme = 0;   // Custom needs WebGL2: Dark with the same color
     }
     setDisplay(change);
