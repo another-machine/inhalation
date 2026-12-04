@@ -141,7 +141,7 @@
               color: var(--ink); cursor: pointer; display: grid; place-items: center; }
   .collapse svg { width: 16px; height: 16px; }
 
-  .transport { display: flex; align-items: center; gap: 14px; }
+  .transport { display: flex; align-items: center; gap: 10px; }
   .btn { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 999px;
          font: 500 14px var(--body); padding: 0 16px; height: 44px; cursor: pointer; display: inline-flex;
          align-items: center; gap: 8px; }
@@ -259,8 +259,7 @@
   .row-top { display: flex; justify-content: space-between; align-items: baseline; }
   /* Mix: one line per level (name, slider, Range). */
   .mix { gap: 2px; }
-  .group.mix { gap: 36px; }   /* each layer (its level and its effect) is one group, well apart from the next */
-  .mix .layer { display: grid; gap: 12px; }
+  .group.mix { gap: 22px; }
   .mix .row { grid-template-columns: 84px 1fr 58px; align-items: center; gap: 10px; }
   .mix .row-top output { display: none; }   /* no numbers in the Mix: the slider shows the level */
   .mix .row-top, .mix .row-top .end { display: contents; }
@@ -268,10 +267,6 @@
   .mix .row input[type="range"] { order: 1; }
   .mix .row .range-btn { order: 2; justify-self: end; }
   .mix .row.swept .row-top label::after { content: none; }
-  /* A layer's effect: the effects Regen may pick, then the amount (when one is on). */
-  .mix .fx { display: grid; gap: 8px; padding-left: 10px; border-left: 1px solid var(--line); }
-  .mix .fx .row-top span { color: var(--dim); font-size: 12.5px; }
-  .mix .fx .row-top label { color: var(--dim); font-size: 12.5px; }
   .row-top output { font: 13px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
   input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
   input[type="range"]:disabled { opacity: 0.55; cursor: default; }
@@ -347,23 +342,32 @@
   .map-axis.bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
   .map-axis.left { left: 8px; top: 50%; transform: translateY(-50%); }
   .map-axis.right { right: 8px; top: 50%; transform: translateY(-50%); }
-  /* Feel: small pads (two to a row) that write into the allowed values; a point = one
-     value, Area on = a rectangle (a range on both axes). */
-  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
-  .pad-box { display: grid; gap: 6px; min-width: 0; }
-  .pad-head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; font-size: 14px; }
-  .map.pad { height: auto; aspect-ratio: 1; }
-  .map.pad .map-axis { font-size: 9.5px; letter-spacing: 0.05em; }
-  .map.pad .map-axis.left, .map.pad .map-axis.right { max-width: 30%; white-space: normal; line-height: 1.15; }
-  .map.pad .map-axis.right { text-align: right; }
+  /* Controls: a row for each preset library (a tap opens its list), then the levels. */
+  .presets { display: grid; gap: 10px; }
+  .preset { border: 1px solid var(--line); border-radius: 14px; }
+  .preset-top { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+  .preset-head { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px;
+                 text-align: left; background: none; border: 0; color: var(--ink); font: inherit; padding: 12px 6px 12px 14px; cursor: pointer; }
+  .preset-title { font-size: 12px; color: var(--dim); letter-spacing: 0.02em; }
+  .preset-name { grid-row: 2; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preset-head svg { grid-row: 1 / 3; grid-column: 2; width: 14px; height: 14px; color: var(--dim); transition: transform 160ms ease; }
+  .preset-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .preset-head:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 14px; }
+  .preset-list { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; gap: 2px; }
+  .preset-list button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; text-align: left;
+                        background: none; border: 0; border-radius: 10px; color: var(--ink); font: inherit; padding: 9px 10px; cursor: pointer; }
+  .preset-list button:hover, .preset-list button:focus-visible { background: var(--surface); outline: none; }
+  .preset-list b { font-weight: 500; font-size: 14px; }
+  .preset-list span { grid-row: 2; font-size: 12.5px; color: var(--dim); }
+  .preset-list i { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 14px; visibility: hidden; }
+  .preset-list button[aria-selected="true"] i { visibility: visible; }
   .feel-levels { display: grid; gap: 10px; }
   .feel-level { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 14px; }
-  .fam-chip .cov { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; margin-left: 7px; }
-  .fam-chip .cov i { width: 3px; border-radius: 1px; background: currentColor; opacity: 0.3; }
-  .fam-chip .cov i:nth-child(1) { height: 5px; }
-  .fam-chip .cov i:nth-child(2) { height: 8px; }
-  .fam-chip .cov i:nth-child(3) { height: 11px; }
-  .fam-chip .cov i.on { opacity: 1; }
+  .fx { display: grid; gap: 22px; }
+  .transport .btn.icon { width: 34px; padding: 0; flex: none; }
+  /* Phones: Play, Regen, Keep sound and the Auto chip fit on one row at 375 px (words only, no icons). */
+  @media (max-width: 420px) { .transport { gap: 6px; } .transport .btn:not(.icon) svg { display: none; } .transport .btn.primary { min-width: 72px; } }
+  .btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
   .map-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
              background: var(--ink); box-shadow: 0 0 0 4px var(--dot-glow), 0 0 14px var(--dot-halo);
              pointer-events: none; }
@@ -408,6 +412,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>
       Regen
     </button>
+    <button type="button" class="btn icon" id="freeze-btn" aria-pressed="false" aria-label="Keep sound" title="Keep sound: Regen keeps the key, tempo, sounds and effects, and plays new notes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
+    </button>
     <label class="chip auto-chip" title="Auto regen: a new scene after this time (the countdown shows the time left)">
       <span class="auto-next" id="auto-next" aria-live="off"></span>
       <select id="auto-regen" aria-label="Auto regen">
@@ -420,7 +427,7 @@
       </select>
     </label>
   </div>
-  <p class="hint" id="hint-start" hidden>Tap Play, then drag the point on the map to change the mood.</p>
+  <p class="hint" id="hint-start" hidden>Tap Play, then pick presets to change the sound.</p>
 
 
   <p class="status" id="status" role="status"></p>
@@ -430,24 +437,25 @@
     <section class="pane" id="pane-feel" data-tab="feel" data-name="Controls" role="tabpanel" aria-labelledby="tab-feel" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <div class="pads" id="feel-pads"></div>
+        <div class="presets" id="presets"></div>
+        <p class="subhead">Levels</p>
         <div class="feel-levels" id="feel-levels"></div>
-        <div class="picks-row">
-          <div class="row-top"><span data-info="The sound families the chords may use. The three small bars show the registers a family is allowed in (low, mid, high); set them in Sound bed → Sounds.">Chord sounds</span></div>
-          <div class="picks" id="feel-chords" role="group" aria-label="Chord sound families"></div>
+      </div>
+    </section>
+    <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" role="tabpanel" aria-labelledby="tab-instruments" hidden>
+      <div class="pane-head"></div>
+      <div class="group">
+        <p class="subhead">Sound bed</p>
+        <div class="row" id="pad-cells-row">
+          <div class="row-top"><span data-info="The chord sounds Regen may use: a family in each register (low, mid and high notes). A register with nothing ticked uses every sound.">Sounds</span><output id="pad-cells-out"></output></div>
+          <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
         </div>
-        <div class="picks-row">
-          <div class="row-top"><span data-info="The sound families the motifs may use. Pick single sounds in Motifs → Sounds.">Motif sounds</span></div>
-          <div class="picks" id="feel-melody" role="group" aria-label="Motif sound families"></div>
-        </div>
-        <div class="picks-row">
-          <div class="row-top"><span data-info="The shape the sound draws on the screen.">Picture</span></div>
-          <div class="picks" id="feel-shape" role="radiogroup" aria-label="Picture"></div>
-        </div>
-        <div class="picks-row">
-          <div class="row-top"><span data-info="The color of the light. More colors and themes are in View.">Color</span></div>
-          <div class="swatches" id="feel-colors" role="radiogroup" aria-label="Color"></div>
-        </div>
+        <div class="row" data-weights="pad"></div>
+        <div class="row" data-key="padWidth"></div>
+        <div class="row" data-key="padOverlap"></div>
+        <p class="subhead">Motifs</p>
+        <div class="picks-row" data-pick="motifSounds"></div>
+        <div class="row" data-weights="motif"></div>
       </div>
     </section>
     <section class="pane" id="pane-mood" data-tab="mood" data-name="Mood" role="tabpanel" aria-labelledby="tab-mood" hidden>
@@ -470,56 +478,33 @@
         <div class="picks-row" data-pick="scale"></div>
         <div class="picks-row" data-pick="progression"></div>
         <div class="row" data-key="tempo"></div>
-      </div>
-    </section>
-    <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" role="tabpanel" aria-labelledby="tab-mix" hidden>
-      <div class="pane-head"></div>
-      <div class="group mix">
-        <div class="row" data-key="volume"></div>
-        <div class="layer"><div class="row" data-key="motifLevel"></div>
-          <div class="fx" data-fx="motif"><div class="picks-row" data-pick="motifFx"></div><div class="row" data-key="motifFxAmount"></div></div></div>
-        <div class="layer"><div class="row" data-key="padLevel"></div>
-          <div class="fx" data-fx="pad"><div class="picks-row" data-pick="padFx"></div><div class="row" data-key="padFxAmount"></div></div></div>
-        <div class="layer"><div class="row" data-key="noiseLevel"></div>
-          <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div></div>
-      </div>
-    </section>
-    <section class="pane" id="pane-motifs" data-tab="motifs" data-name="Motifs" role="tabpanel" aria-labelledby="tab-motifs" hidden>
-      <div class="pane-head"></div>
-      <div class="group">
+        <p class="subhead">Sound bed</p>
+        <div class="row" data-key="padLength"></div>
+        <div class="row" data-key="padDrift"></div>
+        <div class="picks-row" data-pick="padTransition"></div>
+        <p class="subhead">Motifs</p>
         <div class="row" data-key="motifDensity"></div>
         <div class="row" data-key="motifNoteLength"></div>
         <div class="row" data-key="motifArticulation"></div>
+      </div>
+    </section>
+    <section class="pane" id="pane-effects" data-tab="effects" data-name="Effects" role="tabpanel" aria-labelledby="tab-effects" hidden>
+      <div class="pane-head"></div>
+      <div class="group">
+        <p class="subhead">Motifs</p>
         <div class="row" data-key="motifReverb"></div>
-        <div class="picks-row" data-pick="motifSounds"></div>
-        <div class="row" data-weights="motif"></div>
-      </div>
-    </section>
-    <section class="pane" id="pane-pad" data-tab="pad" data-name="Sound bed" role="tabpanel" aria-labelledby="tab-pad" hidden>
-      <div class="pane-head"></div>
-      <div class="group">
-        <div class="row" data-key="padLength"></div>
-        <div class="row" data-key="padDrift"></div>
-        <div class="row" data-key="padWidth"></div>
-        <div class="row" data-key="padOverlap"></div>
-        <div class="picks-row" data-pick="padTransition"></div>
-        <div class="row" id="pad-cells-row">
-          <div class="row-top"><span data-info="The chord sounds Regen may use: a family in each register (low, mid and high notes). A register with nothing ticked uses every sound.">Sounds</span><output id="pad-cells-out"></output></div>
-          <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
-        </div>
-        <div class="row" data-weights="pad"></div>
-      </div>
-    </section>
-    <section class="pane" id="pane-noise" data-tab="noise" data-name="Noise bed" role="tabpanel" aria-labelledby="tab-noise" hidden>
-      <div class="pane-head"></div>
-      <div class="group">
+        <div class="fx" data-fx="motif"><div class="picks-row" data-pick="motifFx"></div><div class="row" data-key="motifFxAmount"></div></div>
+        <p class="subhead">Sound bed</p>
+        <div class="fx" data-fx="pad"><div class="picks-row" data-pick="padFx"></div><div class="row" data-key="padFxAmount"></div></div>
+        <p class="subhead">Noise bed</p>
+        <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
         <div class="picks-row" data-pick="noiseSweep"></div>
         <div class="row" data-key="noiseTone"></div>
         <div class="row" data-key="noisePan"></div>
         <div class="row" data-key="noiseWidth"></div>
       </div>
     </section>
-    <section class="pane" id="pane-view" data-tab="view" data-name="View" role="tabpanel" aria-labelledby="tab-view" hidden>
+    <section class="pane" id="pane-view" data-tab="view" data-name="Picture" role="tabpanel" aria-labelledby="tab-view" hidden>
       <div class="pane-head"></div>
       <div class="group" id="view-group">
         <p class="subhead">Shape</p>
@@ -581,6 +566,15 @@
           <input type="checkbox" role="switch" id="view-regen"></label>
       </div>
     </section>
+    <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" role="tabpanel" aria-labelledby="tab-mix" hidden>
+      <div class="pane-head"></div>
+      <div class="group mix">
+        <div class="row" data-key="volume"></div>
+        <div class="row" data-key="motifLevel"></div>
+        <div class="row" data-key="padLevel"></div>
+        <div class="row" data-key="noiseLevel"></div>
+      </div>
+    </section>
     <section class="pane" id="pane-library" data-tab="library" data-name="Library" role="tabpanel" aria-labelledby="tab-library" hidden>
       <div class="pane-head"></div>
       <div class="group">
@@ -605,7 +599,7 @@
     <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <label class="switch"><span data-info="On: every setting in its own tab (Mood, Mix, Motifs, Sound bed, Noise bed and View). Off: the Controls tab instead.">Advanced controls</span>
+        <label class="switch"><span data-info="On: what each preset sets, in its own tab (Instruments, Mood, Effects and Picture), and the Mix. Off: the presets and levels in the Controls tab.">Advanced controls</span>
           <input type="checkbox" role="switch" class="advanced-switch" aria-label="Advanced controls: show every setting"></label>
         <div class="auto">
           <span data-info="Light or dark controls. System follows the phone or computer setting. The visualization keeps its own Theme.">Appearance</span>
@@ -729,7 +723,19 @@
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
   const VIEW_REGEN_STORE = 'in-halation.viewRegen';   // '1' = Regen also picks a new look
   const ADVANCED_STORE = 'in-halation.advanced';      // '1' = the detail tabs show instead of Controls (id feel)
-  const ADVANCED_TABS = ['mood', 'mix', 'motifs', 'pad', 'noise', 'view'];
+  const ADVANCED_TABS = ['instruments', 'mood', 'effects', 'view', 'mix'];
+  const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { instruments, mood, effects, picture } (ids)
+  const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
+  // The keys of each advanced section (its menu, and the keys its preset library sets).
+  const SECTION_KEYS = {
+    instruments: ['padCells', 'padOctaveWeights', 'padWidth', 'padOverlap', 'motifSounds', 'motifOctaveWeights'],
+    mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo', 'padLength', 'padDrift', 'padTransition',
+           'motifDensity', 'motifNoteLength', 'motifArticulation'],
+    effects: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
+              'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
+    mix: ['motifLevel', 'padLevel', 'noiseLevel'],
+  };
+  const SECTION_NAMES = { instruments: 'Instruments', mood: 'Mood', effects: 'Effects', mix: 'Mix' };
   // Mood map: light (x) picks one of six scales, dark to bright; energy (y) sets tempo
   // (about 42 + 70 × energy bpm), how much the chords move, and timbre roughness.
   const SCALES = ['Phrygian', 'Aeolian', 'Dorian', 'Mixolydian', 'Ionian', 'Lydian'];
@@ -794,7 +800,7 @@
     touchPlay: store.get(TOUCH_STORE) === '1', pointers: new Map(),
     autoMinutes: store.get(AUTO_STORE) === null ? 3 : snapAuto(Number(store.get(AUTO_STORE))),   // on by default: 3 min autoTimer: 0, autoAt: 0,
     // The allowed values (what Regen may pick); read in init, after the settings.
-    spec: null, viewRegen: store.get(VIEW_REGEN_STORE) === '1',
+    spec: null, viewRegen: store.get(VIEW_REGEN_STORE) === '1', freeze: store.get(FREEZE_STORE) === '1',
     pending: 0, suspendTimer: 0,
     viz: (() => {   // stored as a numeric id; older saved names are still read
       const v = store.get(VIZ_STORE);
@@ -955,7 +961,7 @@
           state.settings = parse(m.query).traits;
           syncControls();
         }
-        if (state.viewRegen) randomizeView();
+        if (state.viewRegen && !state.freeze) randomizeView();
         save();
         recordStep('Auto regen');
         state.autoAt = Date.now() + state.autoMinutes * 60000;
@@ -1098,11 +1104,27 @@
     store.set(SPEC_STORE, JSON.stringify(state.spec));
     sendAllowed();
     noteChange();
+    syncFeel();   // a preset row shows "Edited" when its keys no longer match
+  }
+  // What Regen samples: the spec, or with Keep sound (code: freeze) on every setting fixed where it is (Key,
+  // Scale and Tempo too, from the scene when they are Auto), so only the seed changes.
+  function activeSpec() {
+    if (!state.freeze) return state.spec;
+    const s = state.settings, out = specFrom(s);
+    for (const key of ['key', 'scale']) if (!(s[key] >= 0)) { const v = sceneValue(key); if (v >= 0) out[key] = { pick: [v] }; }
+    if (!(s.tempo > 0)) { const v = sceneValue('tempo'); if (v > 0) out.tempo = v; }
+    return out;
   }
   // The worklet's auto regen samples the same spec (Volume is never random: it is added).
   function sendAllowed() {
     if (state.kind === 'wasm' && state.node)
-      state.node.port.postMessage({ type: 'allowed', spec: JSON.stringify(state.spec), extra: `&volume=${Number(state.settings.volume.toFixed(3))}` });
+      state.node.port.postMessage({ type: 'allowed', spec: JSON.stringify(activeSpec()), extra: `&volume=${Number(state.settings.volume.toFixed(3))}` });
+  }
+  function setFreeze(on) {
+    state.freeze = on;
+    store.set(FREEZE_STORE, on ? '1' : '0');
+    $('freeze-btn').setAttribute('aria-pressed', String(on));
+    sendAllowed();
   }
   // The scene's value of an Auto key (to keep the scene when Auto is turned off).
   function sceneValue(key) {
@@ -1186,13 +1208,13 @@
   // needs the WebAssembly core; the Web Audio engine changes only the seed.
   function regen() {
     state.seed = randomSeed();
-    const sampled = state.local ? state.local.sampleAllowed(state.spec, state.seed) : null;
+    const sampled = state.local ? state.local.sampleAllowed(activeSpec(), state.seed) : null;
     if (sampled) {
       state.settings = parse(`${sampled}&volume=${Number(state.settings.volume.toFixed(3))}`).traits;
       syncControls();
       if (state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
     }
-    if (state.viewRegen) randomizeView();
+    if (state.viewRegen && !state.freeze) randomizeView();
     save();
     preview();
     if (state.playing) play();
@@ -1515,195 +1537,195 @@
   }
 
 
-  // ---- Feel -------------------------------------------------------------------------
-  // The plain view: pads with a word at each end of both axes. A pad only writes into the
-  // allowed values (a point = one value for both settings; Area on = a range for both), so
-  // the other tabs always show what it did. Light is the picture's glow and burn-in.
-  const PADS = [
-    { id: 'mood', title: 'Mood', x: 'light', y: 'energy', ends: ['dark', 'bright', 'calm', 'active'],
-      info: 'Dark to bright notes (the scale), and calm to active (speed and how much the chords move).' },
-    { id: 'space', title: 'Space', x: 'padWidth', y: 'motifReverb', ends: ['close', 'wide', 'dry', 'echoing'],
-      info: 'Close or wide chords (Sound bed → Width), and a dry or echoing room for the motifs (Motifs → Reverb).' },
-    { id: 'melody', title: 'Melody', x: 'motifDensity', y: 'motifNoteLength', ends: ['rare', 'often', 'short', 'long'],
-      info: 'How often motifs play (Motifs → Density), and how long their notes are (Motifs → Note length).' },
-    { id: 'movement', title: 'Movement', x: 'padDrift', y: 'padLength', flipY: true, ends: ['still', 'drifting', 'gentle', 'restless'],
-      info: 'How much the sound bed wavers (Sound bed → Drift), and gentle long chords to restless short ones (Sound bed → Length).' },
-    { id: 'air', title: 'Air', x: 'noiseTone', y: 'noiseLevel', ends: ['dark', 'bright', 'quiet', 'loud'],
-      info: 'The noise under everything: a dark rumble to a bright hiss (Noise bed → Tone), and how loud it is.' },
-    { id: 'light', title: 'Light', look: true, x: 'glow', y: 'burnIn', max: 1.25, ends: ['thin', 'glowing', 'quick fade', 'long trails'],
-      info: 'How the lines look: thin or glowing (View → Glow), and quick to fade or leaving long trails (View → Burn-in).' },
-  ];
-  const FEEL_LEVELS = [['motifLevel', 'Motifs'], ['padLevel', 'Sound bed'], ['noiseLevel', 'Noise bed']];
-  const SHAPES = [[0, 'Ring'], [2, 'Lat'], [3, 'Lon'], [4, 'Mesh'], [5, 'None']];
+  // ---- Controls: preset libraries ------------------------------------------------------
+  // The plain view: a preset from each library, and the levels. A sound preset is a part of
+  // the allowed values (fixed values, ranges and pick lists for its library's keys); the four
+  // parts never share a key. Picking one replaces those keys and plays a pick inside them.
+  // Regen never changes the presets. The advanced tabs show (and change) what a preset set;
+  // a library whose keys no longer match its preset shows "Edited".
+  const cells = (m) => Object.entries(m).reduce((bits, [fam, regs]) =>   // { glass: 'mh' } → padCells bits
+    [...regs].reduce((b, r) => b | (1 << (CHORD_FAMILIES.indexOf(fam) * 3 + 'lmh'.indexOf(r))), bits), 0);
+  const motifs = (...names) => names.reduce((b, n) => b | (1 << SOUNDS.melody.findIndex(([name]) => name === n)), 0);
+  const R = (a, b) => ({ range: [a, b] }), P = (...v) => ({ pick: v });
+  const PRESETS = {
+    instruments: [
+      { id: 'glass-bells', name: 'Glass and bells', blurb: 'Glass pads, ringing bells',
+        spec: { padCells: cells({ glass: 'mh' }), padOctaveWeights: [0, 0, 1, 1, 1, 0], padWidth: R(0.55, 0.8), padOverlap: 0.75,
+                motifSounds: motifs('glass bell', 'tubular chime'), motifOctaveWeights: [0, 0, 0, 1, 1, 1, 0] } },
+      { id: 'warm-choir', name: 'Warm choir', blurb: 'Voices and soft mallets',
+        spec: { padCells: cells({ choir: 'lm', warm: 'lm' }), padOctaveWeights: [0, 1, 1, 1, 0, 0], padWidth: R(0.4, 0.6), padOverlap: 0.85,
+                motifSounds: motifs('marimba', 'soft vibraphone'), motifOctaveWeights: [0, 0, 1, 1, 1, 0, 0] } },
+      { id: 'deep-slow', name: 'Deep and wide', blurb: 'Low pads, deep bells',
+        spec: { padCells: cells({ soft: 'l', warm: 'l' }), padOctaveWeights: [1, 1, 1, 0, 0, 0], padWidth: R(0.8, 1), padOverlap: 0.9,
+                motifSounds: motifs('deep bell', 'singing bowl'), motifOctaveWeights: [0, 1, 1, 1, 0, 0, 0] } },
+      { id: 'airy-strings', name: 'Airy strings', blurb: 'High strings, light bells',
+        spec: { padCells: cells({ choir: 'mh', soft: 'h' }), padOctaveWeights: [0, 0, 0, 1, 1, 1], padWidth: R(0.5, 0.9), padOverlap: 0.7,
+                motifSounds: motifs('glass bell', 'vibraphone'), motifOctaveWeights: [0, 0, 0, 0, 1, 1, 0] } },
+      { id: 'everything', name: 'Everything', blurb: 'Any sound, any register',
+        spec: { padCells: 0, padOctaveWeights: [0, 1, 1, 1, 1, 0], padWidth: R(0.3, 0.9), padOverlap: R(0.6, 0.9),
+                motifSounds: 0, motifOctaveWeights: [0, 0, 1, 1, 1, 1, 0] } },
+    ],
+    mood: [
+      { id: 'night-drift', name: 'Night drift', blurb: 'Dark, calm and slow',
+        spec: { light: R(0, 0.3), energy: R(0, 0.25), padLength: R(0.7, 1), padDrift: R(0.2, 0.4), padTransition: P(0),
+                motifDensity: R(0.15, 0.3), motifNoteLength: R(0.6, 0.85), motifArticulation: 0.3 } },
+      { id: 'still-dawn', name: 'Still dawn', blurb: 'Bright and very slow',
+        spec: { light: R(0.8, 1), energy: R(0, 0.15), padLength: R(0.85, 1), padDrift: R(0.05, 0.2), padTransition: P(0),
+                motifDensity: R(0.1, 0.25), motifNoteLength: R(0.7, 0.9), motifArticulation: 0.2 } },
+      { id: 'walking', name: 'Walking', blurb: 'Dorian, moving along',
+        spec: { light: R(0.34, 0.5), energy: R(0.4, 0.6), padLength: R(0.4, 0.6), padDrift: R(0.3, 0.5), padTransition: P(1),
+                motifDensity: R(0.45, 0.65), motifNoteLength: R(0.3, 0.5), motifArticulation: 0.6 } },
+      { id: 'bright-day', name: 'Bright day', blurb: 'Major and active',
+        spec: { light: R(0.6, 0.85), energy: R(0.6, 0.9), padLength: R(0.2, 0.45), padDrift: R(0.5, 0.8), padTransition: P(0, 1),
+                motifDensity: R(0.6, 0.85), motifNoteLength: R(0.35, 0.6), motifArticulation: 0.5 } },
+      { id: 'anywhere', name: 'Anywhere', blurb: 'Any mood at all',
+        spec: { light: R(0, 1), energy: R(0, 1), padLength: R(0.2, 1), padDrift: R(0, 0.8), padTransition: P(0, 1),
+                motifDensity: R(0.2, 0.8), motifNoteLength: R(0.3, 0.8), motifArticulation: R(0.2, 0.7) } },
+    ],
+    effects: [
+      { id: 'close-room', name: 'Close room', blurb: 'Dry and clean',
+        spec: { motifReverb: 0.15, motifFx: P(0), padFx: P(0), noiseFx: P(0), noiseSweep: P(0), noiseTone: 0.3, noisePan: 0.5, noiseWidth: 0.5 } },
+      { id: 'cathedral', name: 'Cathedral', blurb: 'Long and spacious',
+        spec: { motifReverb: R(0.8, 1), motifFx: P(0), padFx: P(0), noiseFx: P(0), noiseSweep: P(1), noiseTone: R(0.3, 0.5), noisePan: 0.5, noiseWidth: 0.9 } },
+      { id: 'tape-dust', name: 'Tape dust', blurb: 'Crushed and lo-fi',
+        spec: { motifReverb: 0.3, motifFx: P(1), motifFxAmount: R(0.3, 0.5), padFx: P(0), noiseFx: P(1), noiseFxAmount: 0.4,
+                noiseSweep: P(3), noiseTone: 0.55, noisePan: 0.5, noiseWidth: 0.82 } },
+      { id: 'warm-tape', name: 'Warm tape', blurb: 'A little driven',
+        spec: { motifReverb: 0.45, motifFx: P(2), motifFxAmount: 0.3, padFx: P(2), padFxAmount: 0.35, noiseFx: P(2), noiseFxAmount: 0.3,
+                noiseSweep: P(1), noiseTone: 0.4, noisePan: 0.5, noiseWidth: 0.82 } },
+      { id: 'weather', name: 'Weather', blurb: 'Moving, wide noise',
+        spec: { motifReverb: 0.5, motifFx: P(0), padFx: P(2), padFxAmount: 0.2, noiseFx: P(0), noiseSweep: P(2),
+                noiseTone: R(0.5, 0.8), noisePan: R(0.3, 0.7), noiseWidth: 1 } },
+    ],
+    picture: [
+      { id: 'amber-ring', name: 'Amber ring', blurb: 'A ring with a warm glow',
+        viz: 0, display: { theme: 0, color: '#ffbe6b', rainbow: false, particles: 1, glow: 0.8, burnIn: 0.6 } },
+      { id: 'rainbow-mesh', name: 'Rainbow mesh', blurb: 'A mesh in every color',
+        viz: 4, display: { theme: 0, rainbow: true, particles: 2, glow: 1, burnIn: 0.9 } },
+      { id: 'ink-paper', name: 'Ink on paper', blurb: 'Dark lines on white',
+        viz: 2, display: { theme: 1, color: '#ffffff', rainbow: false, particles: 0, glow: 0.4, burnIn: 1.1 } },
+      { id: 'green-columns', name: 'Green columns', blurb: 'Phosphor columns',
+        viz: 3, display: { theme: 0, color: '#7dffa8', rainbow: false, particles: 1, glow: 0.9, burnIn: 0.7 } },
+      { id: 'noise-field', name: 'Noise field', blurb: 'Only the drifting grain',
+        viz: 5, display: { theme: 0, color: '#ffffff', rainbow: false, particles: 1, glow: 0.7, burnIn: 0.8 } },
+    ],
+  };
+  const LIBRARIES = [['instruments', 'Instruments'], ['mood', 'Mood'], ['effects', 'Effects'], ['picture', 'Picture']];
+  const FEEL_LEVELS = [['volume', 'Volume'], ['motifLevel', 'Motifs'], ['padLevel', 'Sound bed'], ['noiseLevel', 'Noise bed']];
+  const chosen = (() => { try { return JSON.parse(store.get(PRESETS_STORE) || '{}') || {}; } catch (e) { return {}; } })();
+  const presetOf = (lib, id) => PRESETS[lib].find((p) => p.id === id);
 
-  // A pad's place (0..1, y up) <-> its two settings.
-  const padValue = (pad, axis, t) => {
-    const v = axis === 'y' && pad.flipY ? 1 - t : t;
-    return Number((v * (pad.max || 1)).toFixed(3));
+  // A sound preset's whole part of the spec: its values over the defaults (Key, Scale, Chord
+  // pattern and Tempo stay Auto unless it sets them).
+  function presetSpec(lib, preset) {
+    const base = specFrom(parse('light=0.6').traits), out = {};
+    for (const key of SECTION_KEYS[lib]) {
+      if (key in preset.spec) out[key] = preset.spec[key];
+      else if (!(PICKS[key]?.auto || key === 'tempo') && key in base) out[key] = base[key];
+    }
+    return out;
+  }
+  // One spec entry in a form that compares equal however it was written.
+  const canon = (v) => {
+    if (v === undefined) return 'auto';
+    if (typeof v === 'number') return Number(v.toFixed(3));
+    if (Array.isArray(v)) return v.map((x) => Number(x.toFixed(3)));
+    if (v.range) return v.range[0] === v.range[1] ? Number(v.range[0].toFixed(3)) : v.range.map((x) => Number(x.toFixed(3)));
+    if (v.pick) return v.pick.length === 1 ? ['p', v.pick[0]] : ['p', ...[...v.pick].sort((a, b) => a - b)];
+    return v;
   };
-  const padPlace = (pad, axis, v) => {
-    const t = v / (pad.max || 1);
-    return axis === 'y' && pad.flipY ? 1 - t : t;
-  };
-  const padNow = (pad, key) => (pad.look ? state.display[key] : state.settings[key]);
-  const padArea = (pad) => !pad.look && (isRange(pad.x) || isRange(pad.y));
+  // The preset that the library's current values equal (null: none).
+  function matchingPreset(lib) {
+    if (lib === 'picture') {
+      const d = state.display;
+      return PRESETS.picture.find((p) => VIEWS[p.viz] === state.viz && Object.entries(p.display).every(([k, v]) =>
+        (k === 'color' ? d.rainbow || String(d.color).toLowerCase() === v : d[k] === v))) || null;
+    }
+    return PRESETS[lib].find((p) => {
+      const f = presetSpec(lib, p);
+      return SECTION_KEYS[lib].every((key) => JSON.stringify(canon(f[key])) === JSON.stringify(canon(state.spec[key])));
+    }) || null;
+  }
+
+  // Picks a preset: its keys get the preset's values, and the settings a pick inside them.
+  function applyPreset(lib, id) {
+    const preset = presetOf(lib, id);
+    if (!preset) return;
+    chosen[lib] = id;
+    store.set(PRESETS_STORE, JSON.stringify(chosen));
+    hintDone('map');
+    if (lib === 'picture') {
+      setViz(VIEWS[preset.viz]);
+      setDisplay({ ...preset.display });
+    } else {
+      const f = presetSpec(lib, preset), keys = SECTION_KEYS[lib];
+      for (const key of keys) { if (f[key] === undefined) delete state.spec[key]; else state.spec[key] = structuredClone(f[key]); }
+      storeSpec();
+      const s = state.settings, sweep = s.noiseSweep;
+      const sampled = state.local ? state.local.sampleAllowed(state.spec, randomSeed()) : null;
+      if (sampled) {
+        const t = parse(sampled).traits;
+        for (const key of keys) s[key] = t[key];
+      }
+      fitSettings(keys);
+      syncControls();
+      if (s.noiseSweep !== sweep && state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: s.noiseSweep });
+      soundChanged();
+    }
+    syncFeel();
+    recordStep(`${LIBRARIES.find(([l]) => l === lib)[1]}: ${preset.name}`);
+  }
 
   function buildFeel() {
-    const box = $('feel-pads');
-    box.innerHTML = PADS.map((pad) => `<div class="pad-box" data-pad="${pad.id}">
-        <div class="pad-head"><span data-info="${pad.info}">${pad.title}</span>` +
-        (pad.look ? '' : `<button type="button" class="range-btn" data-pad-area="${pad.id}" aria-label="${pad.title}: an area for Regen">Area</button>`) + `</div>
-        <div class="map pad" tabindex="0" role="group" aria-label="${pad.title}. Left to right: ${pad.ends[0]} to ${pad.ends[1]}. Bottom to top: ${pad.ends[2]} to ${pad.ends[3]}. Arrow keys move the point.">
-          <span class="map-axis top">${pad.ends[3]}</span><span class="map-axis bottom">${pad.ends[2]}</span>
-          <span class="map-axis left">${pad.ends[0]}</span><span class="map-axis right">${pad.ends[1]}</span>
-          <span class="map-range" hidden></span><span class="map-dot"></span>
-        </div></div>`).join('');
-    for (const pad of PADS) {
-      const el = box.querySelector(`[data-pad="${pad.id}"] .map`);
-      const at = (e) => {
-        const r = el.getBoundingClientRect();
-        return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height))];
-      };
-      // A point: both settings get one value, and play.
-      const point = ([tx, ty]) => {
-        const x = padValue(pad, 'x', tx), y = padValue(pad, 'y', ty);
-        if (pad.look) { setDisplay({ [pad.x]: x, [pad.y]: y }); syncFeel(); return; }
-        const s = state.settings;
-        if (s[pad.x] === x && s[pad.y] === y) return;
-        s[pad.x] = state.spec[pad.x] = x;
-        s[pad.y] = state.spec[pad.y] = y;
-        storeSpec();
-        syncFeel();
-        if (pad.id === 'mood') { syncMoodMap(); syncPicks(); }
-        soundChanged();
-      };
-      // Area: the drag draws the rectangle (a range on both settings).
-      let anchor = null;
-      const area = ([tx, ty]) => {
-        const r = (key, axis, a, b) => {
-          const [lo, hi] = [padValue(pad, axis, a), padValue(pad, axis, b)].sort((m, n) => m - n);
-          state.spec[key] = lo === hi ? lo : { range: [lo, hi] };
-        };
-        r(pad.x, 'x', anchor[0], tx);
-        r(pad.y, 'y', anchor[1], ty);
-        syncFeel();
-      };
-      el.addEventListener('pointerdown', (e) => {
-        el.setPointerCapture(e.pointerId);
-        if (pad.id === 'mood') hintDone('map');
-        if (padArea(pad)) { anchor = at(e); area(anchor); } else point(at(e));
-      });
-      el.addEventListener('pointermove', (e) => {
-        if (!el.hasPointerCapture(e.pointerId)) return;
-        if (anchor) area(at(e)); else point(at(e));
-      });
-      const end = () => {
-        if (anchor) { anchor = null; storeSpec(); specChanged([pad.x, pad.y]); }
-        else if (!pad.look) syncControls();
-      };
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
-      el.addEventListener('keydown', (e) => {
-        const step = e.shiftKey ? 0.1 : 0.02;
-        const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
-        if (!d || padArea(pad)) return;
-        e.preventDefault();
-        const c = (v) => Math.min(1, Math.max(0, v));
-        point([c(padPlace(pad, 'x', padNow(pad, pad.x)) + d[0]), c(padPlace(pad, 'y', padNow(pad, pad.y)) + d[1])]);
-        if (!pad.look) syncControls();
-      });
-      const btn = box.querySelector(`[data-pad-area="${pad.id}"]`);
-      if (btn) btn.addEventListener('click', () => {
-        const s = state.settings, r = (x) => Number(Math.min(1, Math.max(0, x)).toFixed(3));
-        const on = !padArea(pad);
-        for (const key of [pad.x, pad.y]) state.spec[key] = on ? { range: [r(s[key] - 0.12), r(s[key] + 0.12)] } : s[key];
-        storeSpec();
-        specChanged([pad.x, pad.y]);
-      });
-    }
-    // Levels: one value each (a range set in the Mix becomes one value when moved here).
-    $('feel-levels').innerHTML = FEEL_LEVELS.map(([key, label]) =>
-      `<label class="feel-level"><span>${label}</span><input type="range" min="0" max="1" step="0.01" data-feel-level="${key}" aria-label="${label} level"></label>`).join('');
+    const chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
+    $('presets').innerHTML = LIBRARIES.map(([lib, title]) => `<div class="preset" data-lib="${lib}">
+        <div class="preset-top">
+          <button type="button" class="preset-head" aria-expanded="false" aria-controls="preset-list-${lib}">
+            <span class="preset-title">${title}</span><span class="preset-name"></span>${chevron}</button>
+          <button type="button" class="range-btn" data-revert hidden>Revert</button>
+        </div>
+        <ul class="preset-list" id="preset-list-${lib}" role="listbox" aria-label="${title} presets" hidden>` +
+        PRESETS[lib].map((p) => `<li><button type="button" role="option" data-id="${p.id}"><b>${p.name}</b><span>${p.blurb}</span><i aria-hidden="true">✓</i></button></li>`).join('') +
+        '</ul></div>').join('');
+    // One list open at a time; a pick closes it.
+    const open = (lib) => $('presets').querySelectorAll('.preset').forEach((box) => {
+      const on = box.dataset.lib === lib;
+      box.querySelector('.preset-head').setAttribute('aria-expanded', String(on));
+      box.querySelector('.preset-list').hidden = !on;
+    });
+    $('presets').querySelectorAll('.preset').forEach((box) => {
+      const lib = box.dataset.lib, head = box.querySelector('.preset-head');
+      head.addEventListener('click', () => open(head.getAttribute('aria-expanded') === 'true' ? null : lib));
+      box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { open(null); applyPreset(lib, b.dataset.id); head.focus(); }));
+      box.querySelector('[data-revert]').addEventListener('click', () => applyPreset(lib, chosen[lib]));
+    });
+    // Levels (and Volume): one value each (a range set in the Mix becomes one value here).
+    $('feel-levels').innerHTML = FEEL_LEVELS.map(([key, label]) => {
+      const [min, max, step] = limitsOf(key);
+      return `<label class="feel-level"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" data-feel-level="${key}" aria-label="${label}"></label>`;
+    }).join('');
     $('feel-levels').querySelectorAll('input').forEach((input) => input.addEventListener('input', () => {
-      const key = input.dataset.feelLevel;
-      state.settings[key] = state.spec[key] = Number(input.value);
+      const key = input.dataset.feelLevel, v = Number(input.value);
+      state.settings[key] = v;
+      $(key).value = v;
+      if (key === 'volume') { setVolume(v); save(); sendAllowed(); return; }
+      state.spec[key] = v;
       storeSpec();
       syncRange(key);
-      $(key).value = state.settings[key];
-      syncFeel();
       soundChanged();
-    }));
-    // Chord families: a chip ticks or clears its family in every register.
-    $('feel-chords').innerHTML = CHORD_FAMILIES.map((f, fi) =>
-      `<button type="button" class="pick fam-chip" data-family="${fi}">${FAMILY_NAMES[f]}<span class="cov" aria-hidden="true"><i></i><i></i><i></i></span></button>`).join('');
-    $('feel-chords').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      const m = state.spec.padCells || 4095, bits = 7 << (Number(b.dataset.family) * 3);
-      const next = (m & bits) === bits ? m & ~bits : m | bits;
-      if (next) setSpec('padCells', next === 4095 ? 0 : next);
-    }));
-    // Motif families.
-    const fams = [...new Set(SOUNDS.melody.map(([, f]) => f))], all = (1 << SOUNDS.melody.length) - 1;
-    $('feel-melody').innerHTML = fams.map((f) => `<button type="button" class="pick" data-family="${f}">${FAMILY_NAMES[f] || f}</button>`).join('');
-    $('feel-melody').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      const m = state.spec.motifSounds || all;
-      const bits = SOUNDS.melody.reduce((x, [, f], i) => (f === b.dataset.family ? x | (1 << i) : x), 0);
-      const next = (m & bits) === bits ? m & ~bits : m | bits;
-      if (next & all) setSpec('motifSounds', (next & all) === all ? 0 : next & all);
-    }));
-    // Picture and color (the same settings as the View tab).
-    $('feel-shape').innerHTML = SHAPES.map(([id, label]) => `<button type="button" class="pick" role="radio" data-shape="${id}">${label}</button>`).join('');
-    $('feel-shape').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setViz(VIEWS[Number(b.dataset.shape)])));
-    $('feel-colors').innerHTML = COLORS.map(([name, hex]) =>
-      `<button type="button" class="swatch" role="radio" aria-label="${name}" data-feel-color="${hex}" style="background: ${hex}"></button>`).join('') +
-      '<button type="button" class="swatch rainbow" role="radio" aria-label="Rainbow: a random color for each voice" data-feel-color="rainbow"></button>';
-    $('feel-colors').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-      const c = b.dataset.feelColor;
-      if (c === 'rainbow') { if (state.display.theme !== 2) setDisplay({ rainbow: true, ...linesIfCustom('rainbow') }); }
-      else setDisplay({ color: c, rainbow: false, ...linesIfCustom(c) });
     }));
   }
 
   function syncFeel() {
-    const box = $('feel-pads');
-    if (!box || !box.firstChild || !state.spec) return;
-    const pos = (t) => `${Math.min(1, Math.max(0, t)) * 100}%`;
-    for (const pad of PADS) {
-      const wrap = box.querySelector(`[data-pad="${pad.id}"]`);
-      const dot = wrap.querySelector('.map-dot'), rect = wrap.querySelector('.map-range'), on = padArea(pad);
-      dot.style.left = pos(padPlace(pad, 'x', padNow(pad, pad.x)));
-      dot.style.top = pos(1 - padPlace(pad, 'y', padNow(pad, pad.y)));
-      rect.hidden = !on;
-      if (on) {
-        const span = (key, axis) => {
-          const [a, b] = isRange(key) ? state.spec[key].range : [state.settings[key], state.settings[key]];
-          return [padPlace(pad, axis, a), padPlace(pad, axis, b)].sort((m, n) => m - n);
-        };
-        const [x0, x1] = span(pad.x, 'x'), [y0, y1] = span(pad.y, 'y');
-        Object.assign(rect.style, { left: pos(x0), width: pos(x1 - x0), top: pos(1 - y1), height: pos(y1 - y0) });
-      }
-      const btn = wrap.querySelector('[data-pad-area]');
-      if (btn) btn.setAttribute('aria-pressed', String(on));
-    }
+    if (!$('presets') || !$('presets').firstChild || !state.spec) return;
+    $('presets').querySelectorAll('.preset').forEach((box) => {
+      const lib = box.dataset.lib, match = matchingPreset(lib), was = presetOf(lib, chosen[lib]);
+      box.querySelector('.preset-name').textContent = match ? match.name : was ? `Edited from ${was.name}` : 'Custom';
+      box.querySelector('[data-revert]').hidden = !!match || !was;
+      box.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-selected', String(!!match && b.dataset.id === match.id)));
+    });
     $('feel-levels').querySelectorAll('input').forEach((input) => {
       if (document.activeElement !== input) input.value = state.settings[input.dataset.feelLevel];
-    });
-    const cells = state.spec.padCells || 4095;
-    $('feel-chords').querySelectorAll('button').forEach((b) => {
-      const fi = Number(b.dataset.family), bits = 7 << (fi * 3);
-      b.setAttribute('aria-pressed', String((cells & bits) === bits));
-      b.querySelectorAll('.cov i').forEach((i, ri) => i.classList.toggle('on', !!(cells & (1 << (fi * 3 + ri)))));
-    });
-    const all = (1 << SOUNDS.melody.length) - 1, m = state.spec.motifSounds || all;
-    $('feel-melody').querySelectorAll('button').forEach((b) => {
-      const bits = SOUNDS.melody.reduce((x, [, f], i) => (f === b.dataset.family ? x | (1 << i) : x), 0);
-      b.setAttribute('aria-pressed', String((m & bits) === bits));
-    });
-    $('feel-shape').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(VIEWS[Number(b.dataset.shape)] === state.viz)));
-    const d = state.display;
-    $('feel-colors').querySelectorAll('button').forEach((b) => {
-      const c = b.dataset.feelColor;
-      b.setAttribute('aria-checked', String(c === 'rainbow' ? !!d.rainbow : !d.rainbow && c === d.color.toLowerCase()));
-      if (c === 'rainbow') b.disabled = d.theme === 2;
     });
   }
 
@@ -1783,9 +1805,9 @@
     $('forward-btn').addEventListener('click', forward);
     // Section menus (⋯): Allow all, Fix all (at the current values) and Reset.
     const MENUS = {};
-    for (const [name, id] of [['Mood', 'mood'], ['Mix', 'mix'], ['Motifs', 'motifs'], ['Sound bed', 'pad'], ['Noise bed', 'noise']])
+    for (const [id, name] of Object.entries(SECTION_NAMES))
       MENUS[name] = [['Allow all', () => allowSection(id, true)], ['Fix all at current', () => allowSection(id, false)], ['Reset', () => resetSection(id)]];
-    MENUS.View = [['Randomize', () => { randomizeView(); recordStep('Randomize View'); }]];
+    MENUS.Picture = [['Randomize', () => { randomizeView(); recordStep('Randomize View'); }]];
     let openMenu = null;
     const closeMenu = () => { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } };
     document.querySelectorAll('.pane').forEach((pane) => {
@@ -1837,7 +1859,7 @@
     $('lib-saved').addEventListener('click', () => libTab(true));
     $('save-btn').addEventListener('click', () => libTab(true));
     // Section tabs: one section at a time; the row scrolls sideways. The open tab is kept.
-    const TAB_ORDER = ['feel', 'mood', 'mix', 'motifs', 'pad', 'noise', 'view', 'library', 'settings'];
+    const TAB_ORDER = ['feel', 'instruments', 'mood', 'effects', 'view', 'mix', 'library', 'settings'];
     const nav = $('tabs');
     const showTab = (id, focus) => {
       document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
@@ -1858,8 +1880,8 @@
       b.addEventListener('click', () => showTab(id));
       nav.append(b);
     }
-    // Advanced off: Feel, Library and Settings. On: the detail tabs (Mood … View) take
-    // Feel's place. Hidden tabs keep their settings.
+    // Advanced off: Controls (id feel), Library and Settings. On: the detail tabs
+    // (Instruments … Mix) take its place. Hidden tabs keep their settings.
     let advanced = store.get(ADVANCED_STORE) === '1';
     const visibleTabs = () => TAB_ORDER.filter((id) => (ADVANCED_TABS.includes(id) ? advanced : id === 'feel' ? !advanced : true));
     const setAdvanced = (on) => {
@@ -1867,7 +1889,7 @@
       store.set(ADVANCED_STORE, on ? '1' : '0');
       document.querySelectorAll('.advanced-switch').forEach((input) => { input.checked = on; });
       for (const id of TAB_ORDER) $(`tab-${id}`).hidden = !visibleTabs().includes(id);
-      if (!visibleTabs().includes(store.get(TAB_STORE))) showTab(on ? 'mood' : 'feel');
+      if (!visibleTabs().includes(store.get(TAB_STORE))) showTab(on ? 'instruments' : 'feel');
     };
     document.querySelectorAll('.advanced-switch').forEach((input) => input.addEventListener('change', () => setAdvanced(input.checked)));
     nav.addEventListener('keydown', (e) => {   // arrow keys move between tabs
@@ -1911,15 +1933,6 @@
       }, true);
     }
     $('hint-start').hidden = !!hints.map;
-    // The keys of each section (the spec and Reset).
-    const SECTION_KEYS = {
-      mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo'],
-      mix: ['motifLevel', 'padLevel', 'noiseLevel', ...FX_KEYS, 'motifFxAmount', 'padFxAmount', 'noiseFxAmount'],
-      motifs: ['motifDensity', 'motifNoteLength', 'motifArticulation', 'motifReverb', 'motifSounds', 'motifOctaveWeights'],
-      pad: ['padLength', 'padDrift', 'padWidth', 'padOverlap', 'padTransition', 'padCells', 'padOctaveWeights'],
-      noise: ['noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
-    };
-    const SECTION_NAMES = { mood: 'Mood', mix: 'Mix', motifs: 'Motifs', pad: 'Sound bed', noise: 'Noise bed' };
     // Allow all: every range open fully, every pick list ticked, every sound allowed (Key,
     // Scale, Chord pattern and Tempo follow the map). Fix all: every key at its current value.
     // The octave weights stay.
@@ -1949,8 +1962,7 @@
         if (key in fresh) state.spec[key] = fresh[key]; else delete state.spec[key];
         state.settings[key] = defaults[key];
       }
-      if (id === 'motifs' || id === 'pad') {
-        const p = id === 'pad' ? 'pad' : 'motif';
+      if (id === 'instruments') for (const p of ['pad', 'motif']) {
         state.settings[`${p}OctaveLow`] = defaults[`${p}OctaveLow`];
         state.settings[`${p}OctaveHigh`] = defaults[`${p}OctaveHigh`];
       }
@@ -3574,17 +3586,24 @@
     state.settings = parsed.traits;
     state.seed = parsed.seed;
     // The allowed values; without stored ones, every setting is fixed at its value.
+    const fresh = !store.get(SPEC_STORE) && !store.get(PRESETS_STORE);
     try { state.spec = specClean(JSON.parse(store.get(SPEC_STORE) || 'null'), state.settings); }
     catch (e) { state.spec = specFrom(state.settings); }
     fitSettings(Object.keys(state.spec));
     buildControls();
     syncControls();
+    if (fresh) for (const [lib] of LIBRARIES) applyPreset(lib, PRESETS[lib][0].id);   // a first visit: the first presets
     preview();
     $('engine-label').textContent = state.local ? 'Native core · WebAssembly' : 'Web Audio engine';
     $('play-btn').disabled = false;
     $('regen-btn').disabled = false;
     $('play-btn').addEventListener('click', () => (state.playing ? pause() : play()));
     $('regen-btn').addEventListener('click', regen);
+    $('freeze-btn').addEventListener('click', () => {
+      setFreeze(!state.freeze);
+      status(state.freeze ? 'Keep sound on: Regen keeps the key, tempo, sounds and effects, and plays new notes.' : 'Keep sound off: Regen can change the sound.');
+    });
+    setFreeze(state.freeze);
     $('save-btn').addEventListener('click', () => saveCurrent());
     renderSaved();
     // History: the state at start is a step (unless it equals the last one).
