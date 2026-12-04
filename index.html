@@ -156,9 +156,7 @@
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .status { margin: 0; color: var(--dim); font-size: 13px; }
   .seg.sweep { grid-template-columns: repeat(4, 1fr); min-width: 230px; }
-  .seg.bg { grid-template-columns: repeat(3, 1fr); min-width: 190px; }
   .seg.two { grid-template-columns: repeat(2, 1fr); min-width: 150px; }
-  .seg.theme { grid-template-columns: repeat(4, 1fr); min-width: 250px; }
   .theme-rows { display: grid; gap: 12px; }
   [hidden] { display: none !important; }   /* the hidden attribute wins over display rules */
   .theme-rows .auto .swatches { flex-wrap: nowrap; }
@@ -183,15 +181,15 @@
   .range-btn[aria-pressed="true"], .pick[aria-pressed="true"], .pick[aria-checked="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
   .range-btn:disabled { opacity: 0.4; cursor: default; }
   .picks-row { display: grid; gap: 8px; }
+  .picks-row[data-look="shape"] .row-top:has(output:empty) { display: none; }   /* only "now …": none when one shape */
   .picks { display: flex; flex-wrap: wrap; gap: 6px; }
   .pick { height: 30px; padding: 0 11px; font-size: 12.5px; }
   .pick.auto-pick { border-style: dashed; }
   .pick.family { font-weight: 600; }
   .picks .gap { flex-basis: 100%; height: 0; }
   /* Chord sounds: families (rows) × registers (columns); a cell allows its sounds there. */
-  .cells { display: grid; grid-template-columns: 64px repeat(3, 1fr); gap: 6px; align-items: stretch; }
+  .cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
   .cells .col { color: var(--dim); font-size: 12px; text-align: center; align-self: end; }
-  .cells .pick.family { height: auto; padding: 0 6px; }
   .cell { border: 1px solid var(--line); background: none; color: var(--dim); border-radius: 10px; padding: 6px 6px; min-height: 48px;
           font: 11.5px/1.3 var(--body); cursor: pointer; text-align: center; }
   .cell[aria-pressed="true"] { background: var(--surface); color: var(--ink); border-color: var(--ink); }
@@ -301,7 +299,7 @@
      the tab, with a rule above each one after the first, so the groups read at a glance.
      The controls under them are a step smaller (14 px). */
   .subhead { margin: 4px 0 -8px; font: 600 17px/1.2 var(--body); color: var(--ink); }
-  .subhead:not(:first-child), :not(:first-child) > .subhead:first-child { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .subhead:not(:first-child), .group > :not(:first-child) > .subhead:first-child { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
   .pane { font-size: 14px; }
   .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim);
           font: 13px var(--mono); }
@@ -445,22 +443,6 @@
         <div class="feel-levels" id="feel-levels"></div>
       </div>
     </section>
-    <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" role="tabpanel" aria-labelledby="tab-instruments" hidden>
-      <div class="pane-head"></div>
-      <div class="group">
-        <p class="subhead">Sound bed</p>
-        <div class="row" id="pad-cells-row">
-          <div class="row-top"><span data-info="The chord sounds Regen may use: a family in each register (low, mid and high notes). A register with nothing ticked uses every sound.">Sounds</span><output id="pad-cells-out"></output></div>
-          <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
-        </div>
-        <div class="row" data-weights="pad"></div>
-        <div class="row" data-key="padWidth"></div>
-        <div class="row" data-key="padOverlap"></div>
-        <p class="subhead">Motifs</p>
-        <div class="picks-row" data-pick="motifSounds"></div>
-        <div class="row" data-weights="motif"></div>
-      </div>
-    </section>
     <section class="pane" id="pane-mood" data-tab="mood" data-name="Mood" role="tabpanel" aria-labelledby="tab-mood" hidden>
       <div class="pane-head"></div>
       <div class="group">
@@ -481,57 +463,64 @@
         <div class="picks-row" data-pick="scale"></div>
         <div class="picks-row" data-pick="progression"></div>
         <div class="row" data-key="tempo"></div>
-        <p class="subhead">Sound bed</p>
-        <div class="row" data-key="padLength"></div>
-        <div class="row" data-key="padDrift"></div>
-        <div class="picks-row" data-pick="padTransition"></div>
-        <p class="subhead">Motifs</p>
+      </div>
+    </section>
+    <section class="pane" id="pane-motifs" data-tab="motifs" data-name="Motifs" role="tabpanel" aria-labelledby="tab-motifs" hidden>
+      <div class="pane-head"></div>
+      <div class="group">
+        <p class="subhead">Instruments</p>
+        <div class="picks-row" data-pick="motifSounds"></div>
+        <div class="row" data-weights="motif"></div>
+        <p class="subhead">Phrases</p>
         <div class="row" data-key="motifDensity"></div>
         <div class="row" data-key="motifNoteLength"></div>
         <div class="row" data-key="motifArticulation"></div>
-      </div>
-    </section>
-    <section class="pane" id="pane-effects" data-tab="effects" data-name="Effects" role="tabpanel" aria-labelledby="tab-effects" hidden>
-      <div class="pane-head"></div>
-      <div class="group">
-        <p class="subhead">Motifs</p>
+        <p class="subhead">Effects</p>
         <div class="row" data-key="motifReverb"></div>
         <div class="fx" data-fx="motif"><div class="picks-row" data-pick="motifFx"></div><div class="row" data-key="motifFxAmount"></div></div>
-        <p class="subhead">Sound bed</p>
+      </div>
+    </section>
+    <section class="pane" id="pane-pad" data-tab="pad" data-name="Sound bed" role="tabpanel" aria-labelledby="tab-pad" hidden>
+      <div class="pane-head"></div>
+      <div class="group">
+        <p class="subhead">Instruments</p>
+        <div class="row" id="pad-cells-row">
+          <div class="row-top"><span data-info="The chord sounds Regen may use for low, mid and high notes. Each box holds two sounds. A column with nothing on uses every sound.">Sounds</span><output id="pad-cells-out"></output></div>
+          <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
+        </div>
+        <div class="row" data-weights="pad"></div>
+        <p class="subhead">Chords</p>
+        <div class="row" data-key="padLength"></div>
+        <div class="row" data-key="padDrift"></div>
+        <div class="row" data-key="padWidth"></div>
+        <div class="row" data-key="padOverlap"></div>
+        <div class="picks-row" data-pick="padTransition"></div>
+        <p class="subhead">Effects</p>
         <div class="fx" data-fx="pad"><div class="picks-row" data-pick="padFx"></div><div class="row" data-key="padFxAmount"></div></div>
-        <p class="subhead">Noise bed</p>
-        <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
-        <div class="picks-row" data-pick="noiseSweep"></div>
+      </div>
+    </section>
+    <section class="pane" id="pane-noise" data-tab="noise" data-name="Noise bed" role="tabpanel" aria-labelledby="tab-noise" hidden>
+      <div class="pane-head"></div>
+      <div class="group">
+        <p class="subhead">Sound</p>
         <div class="row" data-key="noiseTone"></div>
         <div class="row" data-key="noisePan"></div>
         <div class="row" data-key="noiseWidth"></div>
+        <div class="picks-row" data-pick="noiseSweep"></div>
+        <p class="subhead">Effects</p>
+        <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
       </div>
     </section>
     <section class="pane" id="pane-view" data-tab="view" data-name="Picture" role="tabpanel" aria-labelledby="tab-view" hidden>
       <div class="pane-head"></div>
       <div class="group" id="view-group">
-        <p class="subhead">Shape</p>
-        <div class="seg" role="radiogroup" aria-label="Visualization">
-          <button type="button" role="radio" aria-checked="true" id="viz-shapes">Ring</button>
-          <button type="button" role="radio" aria-checked="false" id="viz-traces">Lat</button>
-          <button type="button" role="radio" aria-checked="false" id="viz-columns">Lon</button>
-          <button type="button" role="radio" aria-checked="false" id="viz-weave">Mesh</button>
-          <button type="button" role="radio" aria-checked="false" id="viz-flock">Flock</button>
-          <button type="button" role="radio" aria-checked="false" id="viz-none">None</button>
-        </div>
+        <p class="subhead"><span data-info="The shape the sound draws. Tick more than one: Regen picks one.">Shape</span></p>
+        <div class="picks-row" data-look="shape"></div>
         <p class="subhead">Color</p>
-        <div class="auto">
-          <span data-info="Dark: the light on black. Light: the light drawn dark on white, in its color (white shows black). Color: the light color fills the screen and the lines are black; this turns Rainbow off. Custom: choose the background, line and glow colors.">Theme</span>
-          <div class="seg theme" role="radiogroup" aria-label="Theme">
-            <button type="button" role="radio" id="bg-0" aria-checked="true">Dark</button>
-            <button type="button" role="radio" id="bg-1" aria-checked="false">Light</button>
-            <button type="button" role="radio" id="bg-2" aria-checked="false">Color</button>
-            <button type="button" role="radio" id="bg-3" aria-checked="false">Custom</button>
-          </div>
-        </div>
+        <div class="picks-row" data-look="theme"></div>
         <div id="light-color-rows">
-          <div class="row-top"><span data-info="The color of the visualization's light. In the Custom theme it sets the line color.">Color</span><output id="color-out"></output></div>
-          <div class="swatches" id="swatches" role="radiogroup" aria-label="Color"></div>
+          <div class="row-top"><span data-info="The color of the visualization's light. In the Custom theme it sets the line color. Tick more than one: Regen picks one. The + picks your own color.">Color</span><output id="color-out"></output></div>
+          <div class="swatches" id="swatches" role="group" aria-label="Color"></div>
         </div>
         <div class="theme-rows" id="theme-rows" hidden>
           <div class="auto"><span data-info="The color that fills the screen.">Background color</span>
@@ -560,8 +549,6 @@
           <input type="range" id="burn" min="0" max="1.25" step="0.01">
         </div>
         </div>
-        <label class="switch"><span data-info="On: Regen and Auto regen also pick a new look (shape, theme, color, noise stars, glow and burn-in).">New look on Regen</span>
-          <input type="checkbox" role="switch" id="view-regen"></label>
       </div>
     </section>
     <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" role="tabpanel" aria-labelledby="tab-mix" hidden>
@@ -597,7 +584,7 @@
     <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <label class="switch"><span data-info="On: what each preset sets, in its own tab (Instruments, Mood, Effects and Picture), and the Mix. Off: the presets and levels in the Controls tab.">Advanced controls</span>
+        <label class="switch"><span data-info="On: every setting, in a tab for each part: Mood, Motifs, Sound bed, Noise bed, Picture and Mix. Off: the presets and levels in the Controls tab.">Advanced controls</span>
           <input type="checkbox" role="switch" class="advanced-switch" aria-label="Advanced controls: show every setting"></label>
         <div class="auto">
           <span data-info="Light or dark controls. System follows the phone or computer setting. The visualization keeps its own Theme.">Appearance</span>
@@ -719,21 +706,31 @@
     'noiseTone', 'noisePan', 'noiseWidth'];
   const FX_KEYS = ['motifFx', 'padFx', 'noiseFx'];
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
-  const VIEW_REGEN_STORE = 'in-halation.viewRegen';   // '1' = Regen also picks a new look
+  const LOOK_STORE = 'in-halation.look';   // the Picture's allowed values: { shape: [ids], theme: [ids], color: [hex | 'rainbow'] }
   const ADVANCED_STORE = 'in-halation.advanced';      // '1' = the detail tabs show instead of Controls (id feel)
-  const ADVANCED_TABS = ['instruments', 'mood', 'effects', 'view', 'mix'];
+  const ADVANCED_TABS = ['mood', 'motifs', 'pad', 'noise', 'view', 'mix'];
   const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { instruments, mood, effects, picture } (ids)
   const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
-  // The keys of each advanced section (its menu, and the keys its preset library sets).
-  const SECTION_KEYS = {
+  // The keys each preset library sets (the Controls tab's rows).
+  const LIBRARY_KEYS = {
     instruments: ['padCells', 'padOctaveWeights', 'padWidth', 'padOverlap', 'motifSounds', 'motifOctaveWeights'],
     mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo', 'padLength', 'padDrift', 'padTransition',
            'motifDensity', 'motifNoteLength', 'motifArticulation'],
     effects: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
               'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
+  };
+  // The keys of each advanced tab (its ⋯ menu). The tabs follow the layers (the owner,
+  // 2026-12-03); the preset libraries keep their own groups (LIBRARY_KEYS).
+  const SECTION_KEYS = {
+    mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo'],
+    motifs: ['motifSounds', 'motifOctaveWeights', 'motifDensity', 'motifNoteLength', 'motifArticulation',
+             'motifReverb', 'motifFx', 'motifFxAmount'],
+    pad: ['padCells', 'padOctaveWeights', 'padLength', 'padDrift', 'padWidth', 'padOverlap', 'padTransition',
+          'padFx', 'padFxAmount'],
+    noise: ['noiseTone', 'noisePan', 'noiseWidth', 'noiseSweep', 'noiseFx', 'noiseFxAmount'],
     mix: ['motifLevel', 'padLevel', 'noiseLevel'],
   };
-  const SECTION_NAMES = { instruments: 'Instruments', mood: 'Mood', effects: 'Effects', mix: 'Mix' };
+  const SECTION_NAMES = { mood: 'Mood', motifs: 'Motifs', pad: 'Sound bed', noise: 'Noise bed', mix: 'Mix' };
   // Mood map: light (x) picks one of six scales, dark to bright; energy (y) sets tempo
   // (about 42 + 70 × energy bpm), how much the chords move, and timbre roughness.
   const SCALES = ['Phrygian', 'Aeolian', 'Dorian', 'Mixolydian', 'Ionian', 'Lydian'];
@@ -798,7 +795,7 @@
     touchPlay: store.get(TOUCH_STORE) === '1', pointers: new Map(),
     autoMinutes: store.get(AUTO_STORE) === null ? 3 : snapAuto(Number(store.get(AUTO_STORE))),   // on by default: 3 min autoTimer: 0, autoAt: 0,
     // The allowed values (what Regen may pick); read in init, after the settings.
-    spec: null, viewRegen: store.get(VIEW_REGEN_STORE) === '1', freeze: store.get(FREEZE_STORE) === '1',
+    spec: null, look: null, freeze: store.get(FREEZE_STORE) === '1',
     pending: 0, suspendTimer: 0,
     viz: (() => {   // stored as a numeric id; older saved names are still read
       const v = store.get(VIZ_STORE);
@@ -959,7 +956,7 @@
           state.settings = parse(m.query).traits;
           syncControls();
         }
-        if (state.viewRegen && !state.freeze) randomizeView();
+        if (!state.freeze) sampleLook();
         save();
         recordStep('Auto regen');
         state.autoAt = Date.now() + state.autoMinutes * 60000;
@@ -1191,15 +1188,141 @@
     soundChanged();
   }
 
-  // View: a random shape (not None), noise stars on or off, theme (not Custom) and a preset color or Rainbow.
-  function randomizeView() {
+  // Picture: allowed values like the sound picks (the owner, 2026-12-03). Shape, Theme and
+  // Color are chips (swatches for Color): a tap ticks or clears one, at least one stays;
+  // more than one ticked = Regen and auto regen pick one (not with Keep sound). The
+  // picture always shows a ticked value (a cleared current one moves to the first).
+  // Stored as in-halation.look; Glow, Burn-in and Noise stars stay single settings.
+  const LOOK_PICKS = {
+    shape: { label: 'Shape', items: [[5, 'None'], [0, 'Ring'], [2, 'Lat'], [3, 'Lon'], [4, 'Mesh'], [6, 'Flock']],
+             info: 'The shape the sound draws. Tick more than one: Regen picks one.' },
+    theme: { label: 'Theme', items: [[0, 'Dark'], [1, 'Light'], [2, 'Color'], [3, 'Custom']],
+             info: 'Dark: the light on black. Light: the light drawn dark on white, in its color (white shows black). Color: the light color fills the screen and the lines are black; this turns Rainbow off. Custom: choose the background, line and glow colors. Tick more than one: Regen picks one.' },
+  };
+  const lookNow = (key) => key === 'shape' ? VIEWS.indexOf(state.viz) : key === 'theme' ? state.display.theme
+    : state.display.rainbow ? 'rainbow' : String(state.display.color).toLowerCase();
+  const allColors = () => [...COLORS.map(([, hex]) => hex), 'rainbow'];
+  function lookFrom() { return { shape: [lookNow('shape')], theme: [lookNow('theme')], color: [lookNow('color')] }; }
+  function loadLook() {
+    let raw = null;
+    try { raw = JSON.parse(store.get(LOOK_STORE) || 'null'); } catch (e) { raw = null; }
+    const out = lookFrom();
+    if (raw && typeof raw === 'object') {
+      for (const key of ['shape', 'theme']) {
+        const ok = LOOK_PICKS[key].items.map(([v]) => v);
+        const list = Array.isArray(raw[key]) ? raw[key].filter((v) => ok.includes(v)) : [];
+        if (list.length) out[key] = list;
+      }
+      const list = Array.isArray(raw.color) ? raw.color.filter((v) => v === 'rainbow' || /^#[0-9a-f]{6}$/.test(v)) : [];
+      if (list.length) out.color = list;
+    }
+    return out;
+  }
+  function storeLook() { store.set(LOOK_STORE, JSON.stringify(state.look)); }
+  // Shows one value of a look key.
+  function showLook(key, v) {
+    if (key === 'shape') setViz(VIEWS[v]);
+    else if (key === 'theme') setDisplay(v === 2 ? { theme: 2, rainbow: false }
+      : v === 3 && !state.display.themeBackground ? { theme: 3, ...themeFromCurrent() } : { theme: v });
+    else if (v === 'rainbow') { if (state.display.theme !== 2) setDisplay({ rainbow: true, ...linesIfCustom('rainbow') }); }
+    else setDisplay({ color: v, rainbow: false, ...linesIfCustom(v) });
+  }
+  // Keeps the picture inside the allowed values.
+  function fitLook() {
+    for (const key of ['shape', 'theme', 'color']) {
+      const list = state.look[key];
+      if (list.includes(lookNow(key))) continue;
+      if (key === 'color' && state.display.theme === 2 && list.every((v) => v === 'rainbow')) continue;   // Color theme: no Rainbow
+      showLook(key, key === 'color' && state.display.theme === 2 ? list.find((v) => v !== 'rainbow') : list[0]);
+    }
+  }
+  function setLook(key, list) {
+    state.look[key] = list;
+    storeLook();
+    fitLook();
+    syncLook();
+    syncFeel();
+  }
+  // A tap on a chip or swatch: tick or clear it (at least one stays ticked).
+  function toggleLook(key, v) {
+    const list = state.look[key];
+    const next = list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+    if (next.length) setLook(key, next);
+  }
+  // Regen: a value from each list (theme first, as Color has no Rainbow).
+  function sampleLook() {
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    setViz(VIEWS[pick([0, 2, 3, 4, 6])]);
-    const theme = pick([0, 1, 2]);
-    const color = pick([...COLORS.map(([, hex]) => hex), ...(theme === 2 ? [] : ['rainbow'])]);
-    const amount = () => Math.round(100 * (0.3 + 0.7 * Math.random())) / 100;   // Glow and Burn-in: 0.3 … 1
-    setDisplay({ theme, particles: pick([0, 1]), rainbow: color === 'rainbow', ...(color === 'rainbow' ? {} : { color }),
-                 glow: amount(), burnIn: amount() });
+    for (const key of ['shape', 'theme', 'color']) {
+      let list = state.look[key];
+      if (key === 'theme' && !phosphor) list = list.filter((v) => v !== 3);
+      if (key === 'color' && state.display.theme === 2) list = list.filter((v) => v !== 'rainbow');
+      if (list.length > 1 || (list.length === 1 && list[0] !== lookNow(key))) {
+        const v = pick(list);
+        if (v !== lookNow(key)) showLook(key, v);
+      }
+    }
+    syncLook();
+  }
+  // A restored step or an opened link: its look joins the allowed lists (nothing moves).
+  function lookInclude() {
+    if (!state.look) return;
+    for (const key of ['shape', 'theme', 'color']) if (!state.look[key].includes(lookNow(key))) state.look[key] = [...state.look[key], lookNow(key)];
+    storeLook();
+    syncLook();
+  }
+  function allowLook(all) {
+    state.look = all ? { shape: LOOK_PICKS.shape.items.map(([v]) => v),
+                         theme: LOOK_PICKS.theme.items.map(([v]) => v).filter((v) => v !== 3 || phosphor), color: allColors() }
+                     : lookFrom();
+    storeLook();
+    syncLook();
+    syncFeel();
+  }
+  function resetLook() {
+    setViz(VIEWS[0]);
+    setDisplay({ theme: DISPLAY_DEFAULTS.theme, color: DISPLAY_DEFAULTS.color, rainbow: false });
+    allowLook(false);
+  }
+  function buildLook() {
+    for (const [key, def] of Object.entries(LOOK_PICKS)) {
+      const row = document.querySelector(`.picks-row[data-look="${key}"]`);
+      // Shape: its heading is the label (and has the info), so the row shows only "now …".
+      const label = key === 'shape' ? '<span></span>' : `<span data-info="${def.info}">${def.label}</span>`;
+      row.innerHTML = `<div class="row-top">${label}<output id="look-${key}-out"></output></div>
+        <div class="picks" role="group" aria-label="${def.label}">` +
+        def.items.map(([v, label]) => `<button type="button" class="pick" data-v="${v}">${label}</button>`).join('') + '</div>';
+      row.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => toggleLook(key, Number(b.dataset.v))));
+    }
+  }
+  function syncLook() {
+    if (!state.look) return;
+    for (const [key, def] of Object.entries(LOOK_PICKS)) {
+      const row = document.querySelector(`.picks-row[data-look="${key}"]`);
+      if (!row) continue;
+      const list = state.look[key];
+      row.querySelectorAll('.pick').forEach((b) => {
+        const v = Number(b.dataset.v);
+        b.setAttribute('aria-pressed', String(list.includes(v)));
+        if (key === 'theme' && v === 3) b.disabled = !phosphor;
+      });
+      const item = def.items.find(([v]) => v === lookNow(key)), out = $(`look-${key}-out`);
+      if (out) out.textContent = list.length > 1 && item ? `now ${item[1]}` : '';
+    }
+    const colors = state.look.color, d = state.display;
+    document.querySelectorAll('.swatch[data-color]').forEach((b) => b.setAttribute('aria-checked', String(colors.includes(b.dataset.color))));
+    if ($('rainbow')) {
+      $('rainbow').setAttribute('aria-checked', String(colors.includes('rainbow')));
+      $('rainbow').disabled = d.theme === 2 && colors.length === 1;
+    }
+    const customHex = colors.find((v) => v !== 'rainbow' && !COLORS.some(([, hex]) => hex === v));
+    const custom = document.querySelector('#swatches .custom');
+    if (custom) {
+      custom.setAttribute('aria-checked', String(!!customHex));
+      custom.style.background = customHex || 'none';
+    }
+    const preset = COLORS.find(([, hex]) => hex === String(d.color).toLowerCase());
+    const name = d.rainbow ? 'Rainbow' : preset ? preset[0] : d.color;
+    if ($('color-out')) $('color-out').textContent = colors.length > 1 ? `now ${name}` : name;
   }
 
   // Regen: a new seed, and a new pick inside the allowed values (Volume is kept). The pick
@@ -1212,7 +1335,7 @@
       syncControls();
       if (state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
     }
-    if (state.viewRegen && !state.freeze) randomizeView();
+    if (!state.freeze) sampleLook();
     save();
     preview();
     if (state.playing) play();
@@ -1369,8 +1492,7 @@
     state.viz = mode;
     store.set(VIZ_STORE, String(VIEWS.indexOf(mode)));
     noteChange();
-    $('viz-shapes').setAttribute('aria-checked', String(mode === 'shapes'));
-    for (const m of ['traces', 'columns', 'weave', 'flock', 'none']) $(`viz-${m}`).setAttribute('aria-checked', String(mode === m));
+    syncLook();
     // A new shape fades in while the old one fades out (both are drawn), over VIZ_FADE s.
     if (from && from !== mode) vizFade = { from, t: 0 };
     syncFeel();
@@ -1431,55 +1553,40 @@
     dual.querySelector('.mark').style.left = pos(shown);
   }
 
-  // Motif sounds: chips by family (a family chip ticks or clears its sounds); 0 = all.
+  // Motif sounds: one chip per sound, in the palette's order (no family chips: the owner
+  // removed them, 2026-12-03); 0 = all.
   function buildMotifSounds(row) {
-    const fams = [...new Set(SOUNDS.melody.map(([, f]) => f))], all = (1 << SOUNDS.melody.length) - 1;
-    row.innerHTML = `<div class="row-top"><span data-info="The sounds Regen may use for the motifs. A family name ticks or clears all of its sounds.">Sounds</span><output id="motifSounds-out"></output></div>` +
+    const all = (1 << SOUNDS.melody.length) - 1;
+    row.innerHTML = `<div class="row-top"><span data-info="The sounds Regen may use for the motifs.">Sounds</span><output id="motifSounds-out"></output></div>` +
       '<div class="picks" role="group" aria-label="Motif sounds">' +
-      fams.map((f, n) => (n ? '<span class="gap"></span>' : '') + `<button type="button" class="pick family" data-family="${f}">${FAMILY_NAMES[f] || f}</button>` +
-        SOUNDS.melody.map(([name, fam], i) => (fam === f ? `<button type="button" class="pick" data-i="${i}">${name}</button>` : '')).join('')).join('') + '</div>';
+      SOUNDS.melody.map(([name], i) => `<button type="button" class="pick" data-i="${i}">${name}</button>`).join('') + '</div>';
     const mask = () => state.spec.motifSounds || all;
     const put = (m) => { if (m & all) setSpec('motifSounds', (m & all) === all ? 0 : m & all); };
     row.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => put(mask() ^ (1 << Number(b.dataset.i)))));
-    row.querySelectorAll('[data-family]').forEach((b) => b.addEventListener('click', () => {
-      const bits = SOUNDS.melody.reduce((m, [, f], i) => (f === b.dataset.family ? m | (1 << i) : m), 0);
-      put((mask() & bits) === bits ? mask() & ~bits : mask() | bits);
-    }));
   }
   function syncMotifSounds() {
     const row = document.querySelector('.picks-row[data-pick="motifSounds"]');
     const all = (1 << SOUNDS.melody.length) - 1, m = state.spec.motifSounds || all;
     row.querySelectorAll('[data-i]').forEach((b) => b.setAttribute('aria-pressed', String(!!(m & (1 << Number(b.dataset.i))))));
-    row.querySelectorAll('[data-family]').forEach((b) => {
-      const bits = SOUNDS.melody.reduce((x, [, f], i) => (f === b.dataset.family ? x | (1 << i) : x), 0);
-      b.setAttribute('aria-pressed', String((m & bits) === bits));
-    });
     const n = SOUNDS.melody.filter((_, i) => m & (1 << i)).length;
     $('motifSounds-out').textContent = n === SOUNDS.melody.length ? 'all' : `${n} of ${SOUNDS.melody.length}`;
   }
 
   // Chord sounds: families (rows) × registers (columns); bit = family × 3 + register; 0 = all.
+  // No family buttons at the row starts (the owner removed them, 2026-12-03): the cells
+  // name their sounds.
   function buildPadCells() {
     const grid = $('pad-cells');
     const names = (f, r) => SOUNDS.chords.filter(([, fam, regs]) => fam === f && regs.includes(r)).map(([n]) => n);
-    grid.innerHTML = '<span></span>' + REGISTERS.map((r) => `<span class="col">${r[0].toUpperCase() + r.slice(1)}</span>`).join('') +
-      CHORD_FAMILIES.map((f, fi) => `<button type="button" class="pick family" data-family="${fi}">${FAMILY_NAMES[f]}</button>` +
-        REGISTERS.map((r, ri) => `<button type="button" class="cell" data-bit="${fi * 3 + ri}" aria-label="${FAMILY_NAMES[f]}, ${r} notes: ${names(f, r).join(', ')}">${names(f, r).join('<br>')}</button>`).join('')).join('');
+    grid.innerHTML = REGISTERS.map((r) => `<span class="col">${r[0].toUpperCase() + r.slice(1)}</span>`).join('') +
+      CHORD_FAMILIES.map((f, fi) => REGISTERS.map((r, ri) => `<button type="button" class="cell" data-bit="${fi * 3 + ri}" aria-label="${FAMILY_NAMES[f]}, ${r} notes: ${names(f, r).join(', ')}">${names(f, r).join('<br>')}</button>`).join('')).join('');
     const mask = () => state.spec.padCells || 4095;
     const put = (m) => { if (m) setSpec('padCells', m === 4095 ? 0 : m); };
     grid.querySelectorAll('.cell').forEach((b) => b.addEventListener('click', () => put(mask() ^ (1 << Number(b.dataset.bit)))));
-    grid.querySelectorAll('[data-family]').forEach((b) => b.addEventListener('click', () => {
-      const bits = 7 << (Number(b.dataset.family) * 3);
-      put((mask() & bits) === bits ? mask() & ~bits : mask() | bits);
-    }));
   }
   function syncPadCells() {
     const m = state.spec.padCells || 4095, grid = $('pad-cells');
     grid.querySelectorAll('.cell').forEach((b) => b.setAttribute('aria-pressed', String(!!(m & (1 << Number(b.dataset.bit))))));
-    grid.querySelectorAll('[data-family]').forEach((b) => {
-      const bits = 7 << (Number(b.dataset.family) * 3);
-      b.setAttribute('aria-pressed', String((m & bits) === bits));
-    });
     const empty = REGISTERS.filter((_, ri) => !CHORD_FAMILIES.some((_, fi) => m & (1 << (fi * 3 + ri))));
     $('pad-cells-out').textContent = m === 4095 ? 'all' : empty.length ? `${empty.join(', ')}: every sound` : '';
   }
@@ -1621,7 +1728,7 @@
   // pattern and Tempo stay Auto unless it sets them).
   function presetSpec(lib, preset) {
     const base = specFrom(parse('light=0.6').traits), out = {};
-    for (const key of SECTION_KEYS[lib]) {
+    for (const key of LIBRARY_KEYS[lib]) {
       if (key in preset.spec) out[key] = preset.spec[key];
       else if (!(PICKS[key]?.auto || key === 'tempo') && key in base) out[key] = base[key];
     }
@@ -1639,13 +1746,14 @@
   // The preset that the library's current values equal (null: none).
   function matchingPreset(lib) {
     if (lib === 'picture') {
-      const d = state.display;
+      const d = state.display, L = state.look;
+      if (L && (L.shape.length > 1 || L.theme.length > 1 || L.color.length > 1)) return null;
       return PRESETS.picture.find((p) => VIEWS[p.viz] === state.viz && Object.entries(p.display).every(([k, v]) =>
         (k === 'color' ? d.rainbow || String(d.color).toLowerCase() === v : d[k] === v))) || null;
     }
     return PRESETS[lib].find((p) => {
       const f = presetSpec(lib, p);
-      return SECTION_KEYS[lib].every((key) => JSON.stringify(canon(f[key])) === JSON.stringify(canon(state.spec[key])));
+      return LIBRARY_KEYS[lib].every((key) => JSON.stringify(canon(f[key])) === JSON.stringify(canon(state.spec[key])));
     }) || null;
   }
 
@@ -1659,8 +1767,9 @@
     if (lib === 'picture') {
       setViz(VIEWS[preset.viz]);
       setDisplay({ ...preset.display });
+      allowLook(false);   // the preset's look, fixed
     } else {
-      const f = presetSpec(lib, preset), keys = SECTION_KEYS[lib];
+      const f = presetSpec(lib, preset), keys = LIBRARY_KEYS[lib];
       for (const key of keys) { if (f[key] === undefined) delete state.spec[key]; else state.spec[key] = structuredClone(f[key]); }
       storeSpec();
       const s = state.settings, sweep = s.noiseSweep;
@@ -1792,8 +1901,6 @@
     buildPadCells();
     document.querySelectorAll('.row[data-weights]').forEach(buildWeights);
     buildFeel();
-    $('view-regen').checked = state.viewRegen;
-    $('view-regen').addEventListener('change', (e) => { state.viewRegen = e.target.checked; store.set(VIEW_REGEN_STORE, state.viewRegen ? '1' : '0'); });
     $('map-area').addEventListener('change', (e) => {
       const s = state.settings, r = (x) => Number(Math.min(1, Math.max(0, x)).toFixed(3));
       if (e.target.checked) {
@@ -1809,7 +1916,8 @@
     const MENUS = {};
     for (const [id, name] of Object.entries(SECTION_NAMES))
       MENUS[name] = [['Allow all', () => allowSection(id, true)], ['Fix all at current', () => allowSection(id, false)], ['Reset', () => resetSection(id)]];
-    MENUS.Picture = [['Randomize', () => { randomizeView(); recordStep('Randomize View'); }]];
+    MENUS.Picture = [['Allow all', () => allowLook(true)], ['Fix all at current', () => allowLook(false)],
+                     ['Reset', () => { resetLook(); recordStep('Reset Picture'); }]];
     let openMenu = null;
     const closeMenu = () => { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } };
     document.querySelectorAll('.pane').forEach((pane) => {
@@ -1861,7 +1969,7 @@
     $('lib-saved').addEventListener('click', () => libTab(true));
     $('save-btn').addEventListener('click', () => libTab(true));
     // Section tabs: one section at a time; the row scrolls sideways. The open tab is kept.
-    const TAB_ORDER = ['feel', 'instruments', 'mood', 'effects', 'view', 'mix', 'library', 'settings'];
+    const TAB_ORDER = ['feel', 'mood', 'motifs', 'pad', 'noise', 'view', 'mix', 'library', 'settings'];
     const nav = $('tabs');
     const showTab = (id, focus) => {
       document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
@@ -1883,7 +1991,7 @@
       nav.append(b);
     }
     // Advanced off: Controls (id feel), Library and Settings. On: the detail tabs
-    // (Instruments … Mix) take its place. Hidden tabs keep their settings.
+    // (Mood … Mix) take its place. Hidden tabs keep their settings.
     let advanced = store.get(ADVANCED_STORE) === '1';
     const visibleTabs = () => TAB_ORDER.filter((id) => (ADVANCED_TABS.includes(id) ? advanced : id === 'feel' ? !advanced : true));
     const setAdvanced = (on) => {
@@ -1891,7 +1999,7 @@
       store.set(ADVANCED_STORE, on ? '1' : '0');
       document.querySelectorAll('.advanced-switch').forEach((input) => { input.checked = on; });
       for (const id of TAB_ORDER) $(`tab-${id}`).hidden = !visibleTabs().includes(id);
-      if (!visibleTabs().includes(store.get(TAB_STORE))) showTab(on ? 'instruments' : 'feel');
+      if (!visibleTabs().includes(store.get(TAB_STORE))) showTab(on ? 'mood' : 'feel');
     };
     document.querySelectorAll('.advanced-switch').forEach((input) => input.addEventListener('change', () => setAdvanced(input.checked)));
     nav.addEventListener('keydown', (e) => {   // arrow keys move between tabs
@@ -1964,7 +2072,7 @@
         if (key in fresh) state.spec[key] = fresh[key]; else delete state.spec[key];
         state.settings[key] = defaults[key];
       }
-      if (id === 'instruments') for (const p of ['pad', 'motif']) {
+      if (id === 'motifs' || id === 'pad') for (const p of [id === 'pad' ? 'pad' : 'motif']) {
         state.settings[`${p}OctaveLow`] = defaults[`${p}OctaveLow`];
         state.settings[`${p}OctaveHigh`] = defaults[`${p}OctaveHigh`];
       }
@@ -2019,12 +2127,6 @@
     });
     $('share-btn').addEventListener('click', () => shareUrl(shareLink(), $('share-btn')));
     $('settings-form').addEventListener('submit', (e) => e.preventDefault());
-    $('viz-shapes').addEventListener('click', () => setViz('shapes'));
-    $('viz-traces').addEventListener('click', () => setViz('traces'));
-    $('viz-columns').addEventListener('click', () => setViz('columns'));
-    $('viz-weave').addEventListener('click', () => setViz('weave'));
-    $('viz-flock').addEventListener('click', () => setViz('flock'));
-    $('viz-none').addEventListener('click', () => setViz('none'));
     buildDisplayControls();
     // Screen readers: give each control its label's hover info as a description.
     document.querySelectorAll('[data-info]').forEach((el) => {
@@ -2042,7 +2144,7 @@
   let peekRow = null, peekTimer = 0, peekHeld = false;
   function peekStart(target, hold) {
     if (!narrow.matches || !panelOpen()) return;
-    const row = target.closest('#view-group > .auto, #view-group > .row, #view-group > .switch, #light-color-rows, .theme-rows > .auto, #view-group > .seg');
+    const row = target.closest('#view-group > .auto, #view-group > .row, #view-group > .switch, #light-color-rows, .theme-rows > .auto, #view-group > .picks-row');
     if (!row) return;
     clearTimeout(peekTimer);
     if (peekRow && peekRow !== row) peekRow.classList.remove('peek-keep');
@@ -2085,34 +2187,32 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'swatch';
-      b.setAttribute('role', 'radio');
       b.setAttribute('aria-label', name);
       b.dataset.color = hex;
       b.style.background = hex;
-      b.addEventListener('click', () => setDisplay({ color: hex, rainbow: false, ...linesIfCustom(hex) }));
+      b.addEventListener('click', () => toggleLook('color', hex));
       box.append(b);
     });
     const rainbow = document.createElement('button');
     rainbow.type = 'button';
     rainbow.className = 'swatch rainbow';
     rainbow.id = 'rainbow';
-    rainbow.setAttribute('role', 'radio');
     rainbow.setAttribute('aria-label', 'Rainbow: a random color for each voice');
-    rainbow.addEventListener('click', () => { if (state.display.theme !== 2) setDisplay({ rainbow: true, ...linesIfCustom('rainbow') }); });
+    rainbow.addEventListener('click', () => toggleLook('color', 'rainbow'));
     box.append(rainbow);
     const custom = document.createElement('label');
     custom.className = 'custom';
-    custom.setAttribute('role', 'radio');
-    custom.title = 'Custom color';
+    custom.title = 'Your own color (the only one ticked)';
     custom.innerHTML = '+<input type="color" id="custom-color" aria-label="Custom color">';
-    custom.querySelector('input').addEventListener('input', (e) => setDisplay({ color: e.target.value, rainbow: false, ...linesIfCustom(e.target.value) }));
+    custom.querySelector('input').addEventListener('input', (e) => {
+      const hex = e.target.value.toLowerCase();
+      setDisplay({ color: hex, rainbow: false, ...linesIfCustom(hex) });
+      setLook('color', [hex]);
+    });
     box.append(custom);
     // Noise stars: on or off (stored as `particles`).
     $('particles-on').addEventListener('change', (e) => setDisplay({ particles: e.target.checked ? 1 : 0 }));
-    [0, 1, 2].forEach((theme) => $(`bg-${theme}`).addEventListener('click', () =>
-      setDisplay(theme === 2 ? { theme, rainbow: false } : { theme })));
-    // Custom theme: the first time, it starts from the current theme's colors.
-    $('bg-3').addEventListener('click', () => setDisplay(state.display.themeBackground ? { theme: 3 } : { theme: 3, ...themeFromCurrent() }));
+    buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
     $('theme-lines').querySelector('input').addEventListener('input', (e) => setDisplay({ themeLines: e.target.value }));
     $('theme-lines-rainbow').addEventListener('click', () => setDisplay({ themeLines: 'rainbow' }));
@@ -2145,12 +2245,6 @@
     if (![0, 1, 2, 3].includes(d.theme)) d.theme = 0;
     d.colorCycle = false;   // Auto cycle was removed (2026-11-23); old settings and links open without it
     if (d.theme === 2 && d.rainbow) d.rainbow = false;   // a Color background turns Rainbow off
-    const preset = COLORS.find(([, hex]) => hex === d.color.toLowerCase());
-    document.querySelectorAll('.swatch[data-color]').forEach((b) =>
-      b.setAttribute('aria-checked', String(!d.rainbow && b.dataset.color === d.color.toLowerCase())));
-    $('rainbow').setAttribute('aria-checked', String(!!d.rainbow));
-    $('rainbow').disabled = d.theme === 2;
-    [0, 1, 2, 3].forEach((id) => $(`bg-${id}`).setAttribute('aria-checked', String(d.theme === id)));
     document.body.classList.toggle('bg-light', d.theme === 1);
     document.body.classList.toggle('bg-color', d.theme === 2);
     // Custom theme rows replace the light color swatches.
@@ -2173,11 +2267,8 @@
       $('theme-glow-rainbow').setAttribute('aria-checked', String(d.themeGlow === 'rainbow'));
     }
     document.body.classList.toggle('theme-pale', custom3 && luminance(hexRgb(d.themeBackground)) > 0.5);
-    const custom = document.querySelector('.custom');
-    custom.setAttribute('aria-checked', String(!d.rainbow && !preset));
-    custom.style.background = preset ? 'none' : d.color;
     $('custom-color').value = d.color;
-    $('color-out').textContent = d.rainbow ? 'Rainbow' : preset ? preset[0] : d.color;
+    syncLook();
     $('glow').value = d.glow;
     $('glow-out').textContent = d.glow.toFixed(2);
     // Noise stars: 0 off, 1 on (was 1 Grain, 2 Flock: both open as on).
@@ -2963,8 +3054,14 @@
     for (const o of rings) { u -= o.wt; if (u <= 0) return o; }
     return rings[rings.length - 1];
   }
+  // The flock fades out with the sound (stopped, Volume at 0, or no voice sounding) and
+  // back in when it returns (τ 0.8 s). The birds keep flying meanwhile.
+  let flockFade = 0;
   function drawFlock(list, dt) {
     const W = layer.width, H = layer.height;
+    const sounding = list.reduce((a, n) => a + n.amplitude, 0);
+    const want = state.playing ? Math.min(1, sounding / 0.05) * Math.min(1, (state.settings.volume || 0) / 0.1) : 0;
+    flockFade += (want - flockFade) * (1 - Math.exp(-dt / 0.8));
     const target = Math.round(FLOCK.count * phoneAreas());
     while (birds.length < target) birds.push(spawnBird({}, W, H, true));
     if (birds.length > target) birds.length = target;
@@ -2998,7 +3095,7 @@
       g.age += dt;
       if (g.age >= g.span || g.x < -out || g.x > W + out || g.y < -out || g.y > H + out) spawnBird(g, W, H, false);
       const envelope = Math.min(1, g.age, g.span - g.age);   // fade in and out over 1 s
-      lg.strokeStyle = light(g, FLOCK.alpha * (0.4 + 0.6 * g.shine) * envelope);
+      lg.strokeStyle = light(g, FLOCK.alpha * (0.4 + 0.6 * g.shine) * envelope * flockFade);
       lg.beginPath();
       lg.moveTo(g.x - g.vx * FLOCK.tail, g.y - g.vy * FLOCK.tail);
       lg.lineTo(g.x + 0.01, g.y);
@@ -3225,6 +3322,7 @@
     syncControls();
     if (Number.isInteger(item.view)) setViz(VIEWS[item.view] || VIEWS[0]);
     if (item.display) setDisplay(displayFrom(item.display));
+    lookInclude();
     state.autoMinutes = snapAuto(Number(item.auto));
     store.set(AUTO_STORE, String(state.autoMinutes));
     $('auto-regen').value = String(state.autoMinutes);
@@ -3403,6 +3501,7 @@
       if (!phosphor) change.theme = 0;   // Custom needs WebGL2: Dark with the same color
     }
     setDisplay(change);
+    lookInclude();
     syncControls();
     setVolume(state.settings.volume);
     if (state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
@@ -3416,6 +3515,7 @@
   async function init() {
     resize();
     addEventListener('resize', resize);
+    state.look = loadLook();
     setViz(state.viz);
     requestAnimationFrame(frame);
     try {
