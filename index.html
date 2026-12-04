@@ -125,7 +125,7 @@
   .transport .btn.primary { min-width: 84px; }
   .fine { color: var(--dim); font: 12px var(--mono); }
   .adv-view { display: grid; gap: 14px; }
-  /* Section menus (⋯ in a header): Randomize now, Reset. */
+  /* Section menus (⋯ in a header): Allow all, Fix all at current, Reset. */
   .pane-head .more { margin-right: 0; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--dim);
                   cursor: pointer; font: 600 15px var(--body); line-height: 1; }
   .pane-head .more:hover, .pane-head .more[aria-expanded="true"] { background: var(--surface); color: var(--ink); }
@@ -279,7 +279,7 @@
                     color: var(--ink); font-size: 18px; cursor: pointer; }
   .stepper output { font: 15px var(--mono); min-width: 1.5ch; text-align: center; }
   .switch { display: flex; justify-content: space-between; align-items: center; }
-  /* On/off switches (Revoice, Play by touch, Auto cycle), drawn like iOS's. */
+  /* On/off switches, drawn like iOS's. */
   .switch input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; position: relative; cursor: pointer;
                   width: 46px; height: 28px; border-radius: 14px; background: var(--line); transition: background 0.15s; }
   .switch input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
@@ -355,6 +355,10 @@
   .preset-head[aria-expanded="true"] svg { transform: rotate(180deg); }
   .preset-head:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 14px; }
   .preset-list { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; gap: 2px; }
+  .preset-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .preset-group { padding: 12px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+  .preset-list > li:first-child .preset-group { padding-top: 6px; }
+  .preset-list > li + li .preset-group { border-top: 1px solid var(--line); margin-top: 4px; }
   .preset-list button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; text-align: left;
                         background: none; border: 0; border-radius: 10px; color: var(--ink); font: inherit; padding: 9px 10px; cursor: pointer; }
   .preset-list button:hover, .preset-list button:focus-visible { background: var(--surface); outline: none; }
@@ -724,8 +728,8 @@
     effects: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
               'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
   };
-  // The keys of each advanced tab (its ⋯ menu). The tabs follow the layers (the owner,
-  // 2026-12-03); the preset libraries keep their own groups (LIBRARY_KEYS).
+  // The keys of each advanced tab (its ⋯ menu). The tabs follow the layers; the preset
+  // libraries keep their own groups (LIBRARY_KEYS).
   const SECTION_KEYS = {
     mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo'],
     motifs: ['motifSounds', 'motifOctaveWeights', 'motifDensity', 'motifNoteLength', 'motifArticulation',
@@ -740,73 +744,44 @@
   // (about 42 + 70 × energy bpm), how much the chords move, and timbre roughness.
   const SCALES = ['Phrygian', 'Aeolian', 'Dorian', 'Mixolydian', 'Ionian', 'Lydian'];
   const scaleIndex = (light) => Math.min(5, Math.floor(light * 6));
-  // Older settings use a mood id instead (0 auto, 1 meditate … 8 pulse); they open at
-  // these points, with the noise Tone taken from their brightness.
-  const MOOD_POINTS = [[0.6, 0.3], [0.9, 0.1], [0.42, 0.3], [0.75, 0.35], [0.58, 0.3], [0.88, 0.55],
-                       [0.25, 0.1], [0.08, 0.7], [0.42, 0.9]];
   const AUTO_STORE = 'in-halation.autoRegen';   // minutes; 0 = off
-  // The choices (minutes). An older value (5, 10, 20, 40) opens as the nearest choice.
-  const AUTO_CHOICES = [0, 0.5, 1, 3, 15, 60];
-  const snapAuto = (v) => (!(v > 0) ? 0 : AUTO_CHOICES.slice(1).reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a)));
+  const AUTO_CHOICES = [0, 0.5, 1, 3, 15, 60];   // minutes
+  const autoFrom = (v) => (AUTO_CHOICES.includes(v) ? v : 3);
   const HISTORY_STORE = 'in-halation.history';
-  const TAB_STORE = 'in-halation.tab';          // the open section tab  // { steps: [{ at, label, link }], index }
-  const SAVED_STORE = 'in-halation.saved';      // [{ at, query, view, display, auto }]
+  const TAB_STORE = 'in-halation.tab';          // the open section tab
+  const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link }]
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
-  // View ids are their index here (0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None). Id 1 was Trail
-  // (removed); it stays reserved, and settings that still have it open in Ring.
-  const VIEWS = ['shapes', null, 'traces', 'columns', 'weave', 'none', 'flock'];   // stored ids (1 reserved)
+  // Shape ids are their index here: 0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None, 6 Flock (1 is not used).
+  const VIEWS = ['shapes', null, 'traces', 'columns', 'weave', 'none', 'flock'];
   const COLORS = [['White', '#ffffff'], ['Phosphor green', '#7dffa8'], ['Amber', '#ffbe6b'], ['Cyan', '#8fe4ff'], ['Violet', '#c9a8ff']];
-  // rainbow: each node gets its own random hue. cycle: hues drift around the wheel,
-  // one turn every cycleSeconds (10 s … 10 min).
-  // Particles (Noise stars) ids: 0 Off, 1 On (2, the old Flock, opens as 1). Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom.
-  const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 1, rainbow: false, colorCycle: false,
-                             colorCycleSeconds: 120, theme: 0, themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines',
-                             themeNoise: 'lines' };   // Custom: noise (star) color (hex, 'rainbow' or 'lines')
-  // View settings saved before the names changed: burn, cycle, cycleSeconds, background,
-  // themeBg, and noise (on/off) + noiseStyle (0 Grain, 1 Flock). The new name wins.
-  function displayFrom(saved) {
-    const d = { ...saved };
-    const old = { burn: 'burnIn', cycle: 'colorCycle', cycleSeconds: 'colorCycleSeconds', background: 'theme', themeBg: 'themeBackground' };
-    for (const [from, to] of Object.entries(old)) {
-      if (from in d && !(to in d)) d[to] = d[from];
-      delete d[from];
-    }
-    if (!('particles' in d) && ('noise' in d || 'noiseStyle' in d)) d.particles = d.noise === false ? 0 : d.noiseStyle === 0 ? 1 : 2;
-    delete d.noise;
-    delete d.noiseStyle;
-    return { ...DISPLAY_DEFAULTS, ...d };
-  }
-  const CYCLE_MIN = 10, CYCLE_MAX = 600;
-  // Slider 0 … 1 (slow … fast) <-> seconds per cycle, on a log scale.
-  const cycleSecondsFor = (t) => CYCLE_MAX / Math.pow(CYCLE_MAX / CYCLE_MIN, t);
-  const cycleSliderFor = (s) => Math.log(CYCLE_MAX / Math.min(CYCLE_MAX, Math.max(CYCLE_MIN, s))) / Math.log(CYCLE_MAX / CYCLE_MIN);
-  const cycleText = (s) => s >= 60 ? `${(s / 60).toFixed(s % 60 < 1 || s >= 120 ? 0 : 1)} min` : `${Math.round(s)} s`;
+  // rainbow: each node gets its own random hue. particles: the noise particles, 0 off, 1 on.
+  // Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom (with its own background, line, glow and
+  // noise colors: a hex, or 'rainbow', or 'lines' for the line color).
+  const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 1, rainbow: false, theme: 0,
+                             themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines', themeNoise: 'lines' };
+  const displayFrom = (saved) => {
+    const d = { ...DISPLAY_DEFAULTS };
+    for (const k in DISPLAY_DEFAULTS) if (saved && k in saved) d[k] = saved[k];
+    return d;
+  };
   const $ = (id) => document.getElementById(id);
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
   };
-  // The app was called Noisegen, and its settings used `noisegen.*` keys. Copy them to the
-  // new keys once, so saved settings carry over; the old keys are left in place.
-  for (const name of ['query', 'viz', 'display', 'autoRegen', 'touchPlay', 'saved']) {
-    const old = store.get(`noisegen.${name}`);
-    if (old !== null && store.get(`in-halation.${name}`) === null) store.set(`in-halation.${name}`, old);
-  }
 
   const state = {
-    local: null, js: null, bytes: null, moods: [], settings: null, seed: 0.5, scene: null,
-    ctx: null, node: null, engine: null, kind: null, playing: false, visual: null,
+    local: null, bytes: null, settings: null, seed: 0.5, scene: null,
+    ctx: null, node: null, playing: false, visual: null,
     display: (() => { try { return displayFrom(JSON.parse(store.get(DISPLAY_STORE) || '{}')); }
                        catch (e) { return { ...DISPLAY_DEFAULTS }; } })(),
     touchPlay: store.get(TOUCH_STORE) === '1', pointers: new Map(),
-    autoMinutes: store.get(AUTO_STORE) === null ? 3 : snapAuto(Number(store.get(AUTO_STORE))),   // on by default: 3 min autoTimer: 0, autoAt: 0,
+    autoMinutes: store.get(AUTO_STORE) === null ? 3 : autoFrom(Number(store.get(AUTO_STORE))),   // on by default: 3 min
+    autoAt: 0,
     // The allowed values (what Regen may pick); read in init, after the settings.
     spec: null, look: null, freeze: store.get(FREEZE_STORE) === '1',
     pending: 0, suspendTimer: 0,
-    viz: (() => {   // stored as a numeric id; older saved names are still read
-      const v = store.get(VIZ_STORE);
-      return VIEWS[Number(v)] || (VIEWS.includes(v) ? v : VIEWS[0]);
-    })(),
+    viz: VIEWS[Number(store.get(VIZ_STORE))] || VIEWS[0],   // stored as a shape id
   };
 
   const randomSeed = () => Number((0.000001 + Math.random() * 0.999998).toFixed(6));
@@ -814,8 +789,8 @@
 
   // ---- settings <-> query string ------------------------------------------------
 
-  // The stored settings (and later share links): the key names are fixed; old names are
-  // still read as aliases by the parser (core and JS).
+  // The stored settings (and share links): every sound key, so a later change of a default
+  // can't change them.
   function query() {
     const s = state.settings;
     const n = (v) => Number(v.toFixed(3));
@@ -825,10 +800,10 @@
       `&motifOctaveLow=${s.motifOctaveLow}&motifOctaveHigh=${s.motifOctaveHigh}&motifReverb=${n(s.motifReverb)}` +
       `&padLength=${n(s.padLength)}&padDrift=${n(s.padDrift)}&padWidth=${n(s.padWidth)}` +
       `&padOctaveLow=${s.padOctaveLow}&padOctaveHigh=${s.padOctaveHigh}&padOverlap=${n(s.padOverlap)}` +
-      `&padTransition=${s.padTransition || 0}` +
-      `&noiseSweep=${s.noiseSweep || 0}&noiseTone=${n(s.noiseTone)}&noisePan=${n(s.noisePan)}&noiseWidth=${n(s.noiseWidth)}` +
-      `&motifFx=${s.motifFx || 0}&motifFxAmount=${n(s.motifFxAmount ?? 0.5)}&padFx=${s.padFx || 0}&padFxAmount=${n(s.padFxAmount ?? 0.5)}` +
-      `&noiseFx=${s.noiseFx || 0}&noiseFxAmount=${n(s.noiseFxAmount ?? 0.5)}` + explicitQuery(s);
+      `&padTransition=${s.padTransition}` +
+      `&noiseSweep=${s.noiseSweep}&noiseTone=${n(s.noiseTone)}&noisePan=${n(s.noisePan)}&noiseWidth=${n(s.noiseWidth)}` +
+      `&motifFx=${s.motifFx}&motifFxAmount=${n(s.motifFxAmount)}&padFx=${s.padFx}&padFxAmount=${n(s.padFxAmount)}` +
+      `&noiseFx=${s.noiseFx}&noiseFxAmount=${n(s.noiseFxAmount)}` + explicitQuery(s);
   }
   // The explicit picks (unset = from the seed and the mood map): key, scale, chord pattern,
   // tempo, the allowed sounds and the octave weights.
@@ -862,31 +837,15 @@
   }
 
   function parse(q) {
-    let parsed;
-    if (state.local) parsed = state.local.parseQuery(q, randomSeed());
-    else {
-      const { traits, seed } = state.js.parseSceneQuery(q);
-      parsed = { seed, traits: { ...traits, mood: Math.max(0, state.moods.findIndex((m) => m.value === traits.mood)) } };
-    }
-    const t = Object.assign(parsed.traits, explicitFrom(q));
-    if (!t.useMap) {   // older settings: open at the mood's point on the map
-      [t.light, t.energy] = MOOD_POINTS[t.mood] || MOOD_POINTS[0];
-      t.noiseTone = t.brightness;
-      t.useMap = true;
-    }
+    const parsed = state.local.parseQuery(q, randomSeed());
+    Object.assign(parsed.traits, explicitFrom(q));
     return parsed;
   }
 
   const save = () => { store.set(STORE, query()); noteChange(); };
 
   function preview() {
-    if (state.local) {
-      state.scene = state.local.preview(query(), state.seed);
-    } else {
-      const { traits, seed } = state.js.parseSceneQuery(query());
-      const sc = state.js.generateScene(traits, seed);
-      state.scene = { name: sc.name, key: sc.key, mood: sc.mood, tempo: sc.tempo, chords: sc.progression.map((c) => c.label) };
-    }
+    state.scene = state.local.preview(query(), state.seed);
     showScene();
   }
 
@@ -917,33 +876,20 @@
     const ctx = new AudioContext({ latencyHint: 'playback' });
     state.ctx = ctx;
     const resumed = ctx.resume();
-    if (state.local) {
-      try {
-        await ctx.audioWorklet.addModule('worklet.js');
-        const node = new AudioWorkletNode(ctx, 'in-halation', { numberOfInputs: 0, outputChannelCount: [2] });
-        await new Promise((resolve, reject) => {
-          node.port.onmessage = (e) => {
-            if (e.data.type === 'ready') resolve();
-            else if (e.data.type === 'error') reject(new Error(e.data.message));
-          };
-          node.port.postMessage({ type: 'init', bytes: state.bytes.slice(0) });
-          setTimeout(() => reject(new Error('The audio worklet did not start.')), 8000);
-        });
-        node.port.onmessage = onWorkletMessage;
-        node.connect(ctx.destination);
-        state.node = node;
-        state.kind = 'wasm';
-      } catch (e) {
-        console.warn('WebAssembly worklet unavailable, using the Web Audio engine', e);
-      }
-    }
-    if (!state.kind) {
-      if (!state.js) state.js = await import('./in-halation.mjs');
-      state.engine = new state.js.NoiseEngine();
-      state.engine.context = ctx;
-      state.kind = 'js';
-    }
-    $('engine-label').textContent = `${state.kind === 'wasm' ? 'Native core · WebAssembly' : 'Web Audio engine'} · ${ctx.sampleRate / 1000} kHz`;
+    await ctx.audioWorklet.addModule('worklet.js');
+    const node = new AudioWorkletNode(ctx, 'in-halation', { numberOfInputs: 0, outputChannelCount: [2] });
+    await new Promise((resolve, reject) => {
+      node.port.onmessage = (e) => {
+        if (e.data.type === 'ready') resolve();
+        else if (e.data.type === 'error') reject(new Error(e.data.message));
+      };
+      node.port.postMessage({ type: 'init', bytes: state.bytes.slice(0) });
+      setTimeout(() => reject(new Error('The audio worklet did not start.')), 8000);
+    });
+    node.port.onmessage = onWorkletMessage;
+    node.connect(ctx.destination);
+    state.node = node;
+    $('engine-label').textContent = `Core · WebAssembly · ${ctx.sampleRate / 1000} kHz`;
     await resumed;
   }
 
@@ -976,13 +922,7 @@
   async function play() {
     try {
       await ensureAudio();
-      if (state.kind === 'wasm') {
-        state.node.port.postMessage({ type: 'play', query: query(), randomSeed: state.seed });
-      } else {
-        const { traits, seed } = state.js.parseSceneQuery(query());
-        await state.engine.play(state.js.generateScene(traits, seed), traits);
-        preview();
-      }
+      state.node.port.postMessage({ type: 'play', query: query(), randomSeed: state.seed });
       state.playing = true;
       status('');
       updatePlayButton();
@@ -994,8 +934,7 @@
 
   function pause() {
     if (!state.playing) return;
-    if (state.kind === 'wasm') state.node.port.postMessage({ type: 'pause' });
-    else state.engine.pause();
+    state.node.port.postMessage({ type: 'pause' });
     state.playing = false;
     updatePlayButton();
     armAutoRegen();
@@ -1004,34 +943,25 @@
   }
 
   function setVolume(v) {
-    if (!state.playing) return;
-    if (state.kind === 'wasm') state.node.port.postMessage({ type: 'volume', value: v });
-    else state.engine.setGain(v);
+    if (state.playing) state.node.port.postMessage({ type: 'volume', value: v });
   }
 
-  // Auto regen: a new seed every N minutes while playing (crossfades like Regen).
-  // The countdown restarts whenever the scene changes.
-  // With the WebAssembly engine the countdown runs in the worklet, on the audio clock,
-  // because phones freeze a hidden page's timers but keep the audio running; the page
-  // only shows the countdown. The JS fallback uses a timer and catches up on return.
+  // Auto regen: a new seed every N minutes while playing (crossfades like Regen). The
+  // countdown restarts whenever the scene changes. It runs in the worklet, on the audio
+  // clock, because phones freeze a hidden page's timers but keep the audio running; the
+  // page only shows the countdown.
   function armAutoRegen() {
-    clearTimeout(state.autoTimer);
     state.autoAt = 0;
     const seconds = state.playing && state.autoMinutes ? state.autoMinutes * 60 : 0;
-    if (state.kind === 'wasm' && state.node) {
+    if (state.node) {
       sendAllowed();
       state.node.port.postMessage({ type: 'autoRegen', seconds });
     }
-    if (!seconds) return;
-    state.autoAt = Date.now() + seconds * 1000;
-    if (state.kind !== 'wasm') state.autoTimer = setTimeout(regen, seconds * 1000);
+    if (seconds) state.autoAt = Date.now() + seconds * 1000;
   }
-  // Back from the background: wake the audio if the phone suspended it, and catch up on a
-  // regen the frozen timer missed (JS fallback).
+  // Back from the background: wake the audio if the phone suspended it.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || !state.ctx) return;
-    if (state.playing && state.ctx.state !== 'running') state.ctx.resume().catch(() => {});
-    if (state.kind !== 'wasm' && state.playing && state.autoAt && Date.now() >= state.autoAt) regen();
+    if (!document.hidden && state.ctx && state.playing && state.ctx.state !== 'running') state.ctx.resume().catch(() => {});
   });
   function showAutoCountdown() {
     const el = $('auto-next');
@@ -1057,7 +987,7 @@
   // Equal weights over the octaves lo..hi (n bars), for settings without weights yet.
   const octWeights = (lo, hi, n) => Array.from({ length: n }, (_, i) => (i + 1 >= lo && i + 1 <= hi ? 1 : 0));
   // Every setting fixed at its current value (Auto keys stay Auto): the spec for settings
-  // without one, and for older links.
+  // without one.
   function specFrom(s) {
     const out = {};
     for (const key of SLIDER_KEYS) out[key] = s[key] ?? 0.5;
@@ -1118,7 +1048,7 @@
   }
   // The worklet's auto regen samples the same spec (Volume is never random: it is added).
   function sendAllowed() {
-    if (state.kind === 'wasm' && state.node)
+    if (state.node)
       state.node.port.postMessage({ type: 'allowed', spec: JSON.stringify(activeSpec()), extra: `&volume=${Number(state.settings.volume.toFixed(3))}` });
   }
   function setFreeze(on) {
@@ -1189,16 +1119,16 @@
     const changed = fitSettings(keys);
     syncControls();
     if (!changed) return;
-    if (state.settings.noiseSweep !== sweep && state.kind === 'wasm' && state.node)
+    if (state.settings.noiseSweep !== sweep && state.node)
       state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
     soundChanged();
   }
 
-  // Picture: allowed values like the sound picks (the owner, 2026-12-03). Shape, Theme and
+  // Picture: allowed values like the sound picks. Shape, Theme and
   // Color are chips (swatches for Color): a tap ticks or clears one, at least one stays;
   // more than one ticked = Regen and auto regen pick one (not with Keep sound). The
   // picture always shows a ticked value (a cleared current one moves to the first).
-  // Stored as in-halation.look; Glow, Burn-in and Noise stars stay single settings.
+  // Stored as in-halation.look; Glow, Burn-in and Noise particles stay single settings.
   const LOOK_PICKS = {
     shape: { label: 'Shape', items: [[5, 'None'], [0, 'Ring'], [2, 'Lat'], [3, 'Lon'], [4, 'Mesh'], [6, 'Flock']],
              info: 'The shape the sound draws. Tick more than one: Regen picks one.' },
@@ -1331,15 +1261,14 @@
     if ($('color-out')) $('color-out').textContent = colors.length > 1 ? `now ${name}` : name;
   }
 
-  // Regen: a new seed, and a new pick inside the allowed values (Volume is kept). The pick
-  // needs the WebAssembly core; the Web Audio engine changes only the seed.
+  // Regen: a new seed, and a new pick inside the allowed values (Volume is kept).
   function regen() {
     state.seed = randomSeed();
-    const sampled = state.local ? state.local.sampleAllowed(activeSpec(), state.seed) : null;
+    const sampled = state.local.sampleAllowed(activeSpec(), state.seed);
     if (sampled) {
       state.settings = parse(`${sampled}&volume=${Number(state.settings.volume.toFixed(3))}`).traits;
       syncControls();
-      if (state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
+      if (state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
     }
     if (!state.freeze) sampleLook();
     save();
@@ -1349,7 +1278,7 @@
   }
 
   // ---- history ------------------------------------------------------------------------
-  // Every change is a step (changes within 2 s merge); Regen, Auto regen, Randomize, Reset, a
+  // Every change is a step (changes within 2 s merge); Regen, Auto regen, a preset, Reset, a
   // Saved load and an opened link are a step at once. A step is the whole state as a share
   // link (sound and View). Back and Forward move through the steps; the last 50 are kept.
   const steps = (() => {
@@ -1367,8 +1296,8 @@
     padOctaveLow: 'Sound bed octaves', padOctaveHigh: 'Sound bed octaves', padTransition: 'Transition', noiseSweep: 'Sweep',
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
-    shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color', colorCycle: 'Auto cycle',
-    colorCycleSeconds: 'Cycle speed', glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
+    shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color',
+    glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', motifSounds: 'Motif sounds',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
   });
@@ -1559,8 +1488,7 @@
     dual.querySelector('.mark').style.left = pos(shown);
   }
 
-  // Motif sounds: one chip per sound, in the palette's order (no family chips: the owner
-  // removed them, 2026-12-03); 0 = all.
+  // Motif sounds: one chip per sound, in the palette's order; 0 = all.
   function buildMotifSounds(row) {
     const all = (1 << SOUNDS.melody.length) - 1;
     row.innerHTML = `<div class="row-top"><span data-info="The sounds Regen may use for the motifs.">Sounds</span><output id="motifSounds-out"></output></div>` +
@@ -1579,8 +1507,7 @@
   }
 
   // Chord sounds: families (rows) × registers (columns); bit = family × 3 + register; 0 = all.
-  // No family buttons at the row starts (the owner removed them, 2026-12-03): the cells
-  // name their sounds.
+  // The cells name their sounds.
   function buildPadCells() {
     const grid = $('pad-cells');
     const names = (f, r) => SOUNDS.chords.filter(([, fam, regs]) => fam === f && regs.includes(r)).map(([n]) => n);
@@ -1657,57 +1584,57 @@
   // @presets begin (written by tools/presets.py from core/data/presets.json; don't edit here)
   const PRESETS = {
     instruments: [
-      {"id": "glass-bells", "name": "Glass and bells", "blurb": "Glass pads, ringing bells", "spec": {"padCells": 48, "padOctaveWeights": [0, 0, 1, 1, 1, 0], "padWidth": {"range": [0.55, 0.8]}, "padOverlap": 0.75, "motifSounds": 5, "motifOctaveWeights": [0, 0, 0, 1, 1, 1, 0]}},
-      {"id": "warm-choir", "name": "Warm choir", "blurb": "Voices and soft mallets", "spec": {"padCells": 1728, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.85, "motifSounds": 80, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "deep-slow", "name": "Deep and wide", "blurb": "Low pads, deep bells", "spec": {"padCells": 65, "padOctaveWeights": [1, 1, 1, 0, 0, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.9, "motifSounds": 10, "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
-      {"id": "airy-strings", "name": "Airy strings", "blurb": "High strings, light bells", "spec": {"padCells": 3076, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.5, 0.9]}, "padOverlap": 0.7, "motifSounds": 33, "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
-      {"id": "soft-sines", "name": "Soft sines", "blurb": "Plain round tones, soft vibes", "spec": {"padCells": 7, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.8, "motifSounds": 65, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "singing-bowls", "name": "Singing bowls", "blurb": "Warm low pads, bowls and deep bells", "spec": {"padCells": 193, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.6, 0.9]}, "padOverlap": 0.9, "motifSounds": 10, "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
-      {"id": "mallets", "name": "Mallets", "blurb": "Marimba, vibes and handpan over voices", "spec": {"padCells": 1538, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": 0.5, "padOverlap": 0.75, "motifSounds": 176, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "handpan-garden", "name": "Handpan garden", "blurb": "Handpan in the middle, soft pads", "spec": {"padCells": 131, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.7]}, "padOverlap": 0.8, "motifSounds": 192, "motifOctaveWeights": [0, 0, 1, 1, 0, 0, 0]}},
-      {"id": "high-glass", "name": "High glass", "blurb": "Only the top: glass, chimes", "spec": {"padCells": 36, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.7, 1]}, "padOverlap": 0.7, "motifSounds": 5, "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
-      {"id": "wide-chorus", "name": "Wide chorus", "blurb": "Detuned ensembles, very wide", "spec": {"padCells": 1616, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.85, "motifSounds": 33, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "everything", "name": "Everything", "blurb": "Any sound, any register", "spec": {"padCells": 0, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.3, 0.9]}, "padOverlap": {"range": [0.6, 0.9]}, "motifSounds": 0, "motifOctaveWeights": [0, 0, 1, 1, 1, 1, 0]}},
+      {"id": "glass-bells", "name": "Glass and bells", "group": "High", "blurb": "Glass pads, ringing bells", "spec": {"padCells": 48, "padOctaveWeights": [0, 0, 1, 1, 1, 0], "padWidth": {"range": [0.55, 0.8]}, "padOverlap": 0.75, "motifSounds": 5, "motifOctaveWeights": [0, 0, 0, 1, 1, 1, 0]}},
+      {"id": "airy-strings", "name": "Airy strings", "group": "High", "blurb": "High strings, light bells", "spec": {"padCells": 3076, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.5, 0.9]}, "padOverlap": 0.7, "motifSounds": 33, "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
+      {"id": "high-glass", "name": "High glass", "group": "High", "blurb": "Only the top: glass, chimes", "spec": {"padCells": 36, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.7, 1]}, "padOverlap": 0.7, "motifSounds": 5, "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
+      {"id": "warm-choir", "name": "Warm choir", "group": "Middle", "blurb": "Voices and soft mallets", "spec": {"padCells": 1728, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.85, "motifSounds": 80, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "soft-sines", "name": "Soft sines", "group": "Middle", "blurb": "Plain round tones, soft vibes", "spec": {"padCells": 7, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.8, "motifSounds": 65, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "mallets", "name": "Mallets", "group": "Middle", "blurb": "Marimba, vibes and handpan over voices", "spec": {"padCells": 1538, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": 0.5, "padOverlap": 0.75, "motifSounds": 176, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "handpan-garden", "name": "Handpan garden", "group": "Middle", "blurb": "Handpan in the middle, soft pads", "spec": {"padCells": 131, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.7]}, "padOverlap": 0.8, "motifSounds": 192, "motifOctaveWeights": [0, 0, 1, 1, 0, 0, 0]}},
+      {"id": "wide-chorus", "name": "Wide chorus", "group": "Middle", "blurb": "Detuned ensembles, very wide", "spec": {"padCells": 1616, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.85, "motifSounds": 33, "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "deep-slow", "name": "Deep and wide", "group": "Low", "blurb": "Low pads, deep bells", "spec": {"padCells": 65, "padOctaveWeights": [1, 1, 1, 0, 0, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.9, "motifSounds": 10, "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
+      {"id": "singing-bowls", "name": "Singing bowls", "group": "Low", "blurb": "Warm low pads, bowls and deep bells", "spec": {"padCells": 193, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.6, 0.9]}, "padOverlap": 0.9, "motifSounds": 10, "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
+      {"id": "everything", "name": "Everything", "group": "Any", "blurb": "Any sound, any register", "spec": {"padCells": 0, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.3, 0.9]}, "padOverlap": {"range": [0.6, 0.9]}, "motifSounds": 0, "motifOctaveWeights": [0, 0, 1, 1, 1, 1, 0]}},
     ],
     mood: [
-      {"id": "night-drift", "name": "Night drift", "blurb": "Dark, calm and slow", "spec": {"light": {"range": [0, 0.3]}, "energy": {"range": [0, 0.25]}, "padLength": {"range": [0.7, 1]}, "padDrift": {"range": [0.2, 0.4]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.6, 0.85]}, "motifArticulation": 0.3}},
-      {"id": "still-dawn", "name": "Still dawn", "blurb": "Bright and very slow", "spec": {"light": {"range": [0.8, 1]}, "energy": {"range": [0, 0.15]}, "padLength": {"range": [0.85, 1]}, "padDrift": {"range": [0.05, 0.2]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.1, 0.25]}, "motifNoteLength": {"range": [0.7, 0.9]}, "motifArticulation": 0.2}},
-      {"id": "lullaby", "name": "Lullaby", "blurb": "Major, slow, long notes", "spec": {"light": {"range": [0.67, 0.83]}, "energy": {"range": [0, 0.15]}, "tempo": {"range": [46, 58]}, "padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15}},
-      {"id": "rain-window", "name": "Rain on the window", "blurb": "Minor, soft and a little busy", "spec": {"light": {"range": [0.17, 0.4]}, "energy": {"range": [0.2, 0.4]}, "padLength": {"range": [0.6, 0.85]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.35, 0.55]}, "motifArticulation": 0.55}},
-      {"id": "deep-focus", "name": "Deep focus", "blurb": "Even and steady, for work", "spec": {"light": {"range": [0.5, 0.65]}, "energy": {"range": [0.25, 0.4]}, "padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.2, 0.35]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.45}},
-      {"id": "dusk", "name": "Dusk", "blurb": "Dark, with chords that step", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.35, 0.55]}, "padLength": {"range": [0.5, 0.7]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.35, 0.5]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.35}},
-      {"id": "walking", "name": "Walking", "blurb": "Dorian, moving along", "spec": {"light": {"range": [0.34, 0.5]}, "energy": {"range": [0.4, 0.6]}, "padLength": {"range": [0.4, 0.6]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.45, 0.65]}, "motifNoteLength": {"range": [0.3, 0.5]}, "motifArticulation": 0.6}},
-      {"id": "harmonic-night", "name": "Harmonic night", "blurb": "Harmonic minor, slow and dark", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.15, 0.35]}, "scale": {"pick": [7]}, "padLength": {"range": [0.7, 0.9]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.25, 0.4]}, "motifNoteLength": {"range": [0.55, 0.75]}, "motifArticulation": 0.3}},
-      {"id": "lydian-float", "name": "Lydian float", "blurb": "Bright and open, slowly moving", "spec": {"light": {"range": [0.7, 1]}, "energy": {"range": [0.3, 0.5]}, "scale": {"pick": [5]}, "padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.4}},
-      {"id": "bright-day", "name": "Bright day", "blurb": "Major and active", "spec": {"light": {"range": [0.6, 0.85]}, "energy": {"range": [0.6, 0.9]}, "padLength": {"range": [0.2, 0.45]}, "padDrift": {"range": [0.5, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.6, 0.85]}, "motifNoteLength": {"range": [0.35, 0.6]}, "motifArticulation": 0.5}},
-      {"id": "pulse", "name": "Pulse", "blurb": "Fast, short notes, chords that move", "spec": {"light": {"range": [0.4, 0.7]}, "energy": {"range": [0.8, 1]}, "padLength": {"range": [0.1, 0.3]}, "padDrift": {"range": [0.6, 0.9]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.75, 0.95]}, "motifNoteLength": {"range": [0.2, 0.4]}, "motifArticulation": 0.7}},
-      {"id": "anywhere", "name": "Anywhere", "blurb": "Any mood at all", "spec": {"light": {"range": [0, 1]}, "energy": {"range": [0, 1]}, "padLength": {"range": [0.2, 1]}, "padDrift": {"range": [0, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.2, 0.8]}, "motifNoteLength": {"range": [0.3, 0.8]}, "motifArticulation": {"range": [0.2, 0.7]}}},
+      {"id": "night-drift", "name": "Night drift", "group": "Calm", "blurb": "Dark, calm and slow", "spec": {"light": {"range": [0, 0.3]}, "energy": {"range": [0, 0.25]}, "padLength": {"range": [0.7, 1]}, "padDrift": {"range": [0.2, 0.4]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.6, 0.85]}, "motifArticulation": 0.3}},
+      {"id": "harmonic-night", "name": "Harmonic night", "group": "Calm", "blurb": "Harmonic minor, slow and dark", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.15, 0.35]}, "scale": {"pick": [7]}, "padLength": {"range": [0.7, 0.9]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.25, 0.4]}, "motifNoteLength": {"range": [0.55, 0.75]}, "motifArticulation": 0.3}},
+      {"id": "lullaby", "name": "Lullaby", "group": "Calm", "blurb": "Major, slow, long notes", "spec": {"light": {"range": [0.67, 0.83]}, "energy": {"range": [0, 0.15]}, "tempo": {"range": [46, 58]}, "padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15}},
+      {"id": "still-dawn", "name": "Still dawn", "group": "Calm", "blurb": "Bright and very slow", "spec": {"light": {"range": [0.8, 1]}, "energy": {"range": [0, 0.15]}, "padLength": {"range": [0.85, 1]}, "padDrift": {"range": [0.05, 0.2]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.1, 0.25]}, "motifNoteLength": {"range": [0.7, 0.9]}, "motifArticulation": 0.2}},
+      {"id": "dusk", "name": "Dusk", "group": "Steady", "blurb": "Dark, with chords that step", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.35, 0.55]}, "padLength": {"range": [0.5, 0.7]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.35, 0.5]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.35}},
+      {"id": "rain-window", "name": "Rain on the window", "group": "Steady", "blurb": "Minor, soft and a little busy", "spec": {"light": {"range": [0.17, 0.4]}, "energy": {"range": [0.2, 0.4]}, "padLength": {"range": [0.6, 0.85]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.35, 0.55]}, "motifArticulation": 0.55}},
+      {"id": "deep-focus", "name": "Deep focus", "group": "Steady", "blurb": "Even and steady, for work", "spec": {"light": {"range": [0.5, 0.65]}, "energy": {"range": [0.25, 0.4]}, "padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.2, 0.35]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.45}},
+      {"id": "lydian-float", "name": "Lydian float", "group": "Steady", "blurb": "Bright and open, slowly moving", "spec": {"light": {"range": [0.7, 1]}, "energy": {"range": [0.3, 0.5]}, "scale": {"pick": [5]}, "padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.4}},
+      {"id": "walking", "name": "Walking", "group": "Active", "blurb": "Dorian, moving along", "spec": {"light": {"range": [0.34, 0.5]}, "energy": {"range": [0.4, 0.6]}, "padLength": {"range": [0.4, 0.6]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.45, 0.65]}, "motifNoteLength": {"range": [0.3, 0.5]}, "motifArticulation": 0.6}},
+      {"id": "pulse", "name": "Pulse", "group": "Active", "blurb": "Fast, short notes, chords that move", "spec": {"light": {"range": [0.4, 0.7]}, "energy": {"range": [0.8, 1]}, "padLength": {"range": [0.1, 0.3]}, "padDrift": {"range": [0.6, 0.9]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.75, 0.95]}, "motifNoteLength": {"range": [0.2, 0.4]}, "motifArticulation": 0.7}},
+      {"id": "bright-day", "name": "Bright day", "group": "Active", "blurb": "Major and active", "spec": {"light": {"range": [0.6, 0.85]}, "energy": {"range": [0.6, 0.9]}, "padLength": {"range": [0.2, 0.45]}, "padDrift": {"range": [0.5, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.6, 0.85]}, "motifNoteLength": {"range": [0.35, 0.6]}, "motifArticulation": 0.5}},
+      {"id": "anywhere", "name": "Anywhere", "group": "Any", "blurb": "Any mood at all", "spec": {"light": {"range": [0, 1]}, "energy": {"range": [0, 1]}, "padLength": {"range": [0.2, 1]}, "padDrift": {"range": [0, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.2, 0.8]}, "motifNoteLength": {"range": [0.3, 0.8]}, "motifArticulation": {"range": [0.2, 0.7]}}},
     ],
     effects: [
-      {"id": "close-room", "name": "Close room", "blurb": "Dry and clean", "spec": {"motifReverb": 0.15, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.5}},
-      {"id": "cathedral", "name": "Cathedral", "blurb": "Long and spacious", "spec": {"motifReverb": {"range": [0.8, 1]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.3, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9}},
-      {"id": "shimmer-hall", "name": "Shimmer hall", "blurb": "Big reverb, bright moving air", "spec": {"motifReverb": {"range": [0.65, 0.85]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [3]}, "noiseTone": {"range": [0.6, 0.8]}, "noisePan": 0.5, "noiseWidth": 1}},
-      {"id": "ocean", "name": "Ocean", "blurb": "Dark, wide noise that rolls slowly", "spec": {"motifReverb": 0.6, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.15, 0.35]}, "noisePan": 0.5, "noiseWidth": 1}},
-      {"id": "drifting-air", "name": "Drifting air", "blurb": "Noise that wanders left and right", "spec": {"motifReverb": {"range": [0.4, 0.7]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [3, 2]}, "noiseTone": {"range": [0.4, 0.7]}, "noisePan": {"range": [0.2, 0.8]}, "noiseWidth": {"range": [0.6, 1]}}},
-      {"id": "tape-dust", "name": "Tape dust", "blurb": "Crushed and lo-fi", "spec": {"motifReverb": 0.3, "motifFx": {"pick": [1]}, "motifFxAmount": {"range": [0.3, 0.5]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [1]}, "noiseFxAmount": 0.4, "noiseSweep": {"pick": [3]}, "noiseTone": 0.55, "noisePan": 0.5, "noiseWidth": 0.82}},
-      {"id": "warm-tape", "name": "Warm tape", "blurb": "A little driven", "spec": {"motifReverb": 0.45, "motifFx": {"pick": [2]}, "motifFxAmount": 0.3, "padFx": {"pick": [2]}, "padFxAmount": 0.35, "noiseFx": {"pick": [2]}, "noiseFxAmount": 0.3, "noiseSweep": {"pick": [1]}, "noiseTone": 0.4, "noisePan": 0.5, "noiseWidth": 0.82}},
-      {"id": "old-radio", "name": "Old radio", "blurb": "Crushed and narrow", "spec": {"motifReverb": 0.2, "motifFx": {"pick": [1]}, "motifFxAmount": 0.6, "padFx": {"pick": [1]}, "padFxAmount": 0.4, "noiseFx": {"pick": [2]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.7, "noisePan": 0.5, "noiseWidth": 0.3}},
-      {"id": "grit", "name": "Grit", "blurb": "Driven motifs, rough edges", "spec": {"motifReverb": 0.25, "motifFx": {"pick": [2]}, "motifFxAmount": {"range": [0.5, 0.8]}, "padFx": {"pick": [1]}, "padFxAmount": 0.3, "noiseFx": {"pick": [1]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.45, "noisePan": 0.5, "noiseWidth": 0.82}},
-      {"id": "weather", "name": "Weather", "blurb": "Moving, wide noise", "spec": {"motifReverb": 0.5, "motifFx": {"pick": [0]}, "padFx": {"pick": [2]}, "padFxAmount": 0.2, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [2]}, "noiseTone": {"range": [0.5, 0.8]}, "noisePan": {"range": [0.3, 0.7]}, "noiseWidth": 1}},
-      {"id": "any-effect", "name": "Any effect", "blurb": "Every effect, every amount", "spec": {"motifReverb": {"range": [0.1, 0.9]}, "motifFx": {"pick": [0, 1, 2]}, "motifFxAmount": {"range": [0.2, 0.7]}, "padFx": {"pick": [0, 1, 2]}, "padFxAmount": {"range": [0.2, 0.6]}, "noiseFx": {"pick": [0, 1, 2]}, "noiseFxAmount": {"range": [0.2, 0.7]}, "noiseSweep": {"pick": [0, 1, 3, 2]}, "noiseTone": {"range": [0.2, 0.8]}, "noisePan": {"range": [0.3, 0.7]}, "noiseWidth": {"range": [0.5, 1]}}},
+      {"id": "close-room", "name": "Close room", "group": "Rooms", "blurb": "Dry and clean", "spec": {"motifReverb": 0.15, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.5}},
+      {"id": "cathedral", "name": "Cathedral", "group": "Rooms", "blurb": "Long and spacious", "spec": {"motifReverb": {"range": [0.8, 1]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.3, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9}},
+      {"id": "shimmer-hall", "name": "Shimmer hall", "group": "Rooms", "blurb": "Big reverb, bright moving air", "spec": {"motifReverb": {"range": [0.65, 0.85]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [3]}, "noiseTone": {"range": [0.6, 0.8]}, "noisePan": 0.5, "noiseWidth": 1}},
+      {"id": "ocean", "name": "Ocean", "group": "Moving noise", "blurb": "Dark, wide noise that rolls slowly", "spec": {"motifReverb": 0.6, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.15, 0.35]}, "noisePan": 0.5, "noiseWidth": 1}},
+      {"id": "drifting-air", "name": "Drifting air", "group": "Moving noise", "blurb": "Noise that wanders left and right", "spec": {"motifReverb": {"range": [0.4, 0.7]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [3, 2]}, "noiseTone": {"range": [0.4, 0.7]}, "noisePan": {"range": [0.2, 0.8]}, "noiseWidth": {"range": [0.6, 1]}}},
+      {"id": "weather", "name": "Weather", "group": "Moving noise", "blurb": "Moving, wide noise", "spec": {"motifReverb": 0.5, "motifFx": {"pick": [0]}, "padFx": {"pick": [2]}, "padFxAmount": 0.2, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [2]}, "noiseTone": {"range": [0.5, 0.8]}, "noisePan": {"range": [0.3, 0.7]}, "noiseWidth": 1}},
+      {"id": "warm-tape", "name": "Warm tape", "group": "Lo-fi", "blurb": "A little driven", "spec": {"motifReverb": 0.45, "motifFx": {"pick": [2]}, "motifFxAmount": 0.3, "padFx": {"pick": [2]}, "padFxAmount": 0.35, "noiseFx": {"pick": [2]}, "noiseFxAmount": 0.3, "noiseSweep": {"pick": [1]}, "noiseTone": 0.4, "noisePan": 0.5, "noiseWidth": 0.82}},
+      {"id": "tape-dust", "name": "Tape dust", "group": "Lo-fi", "blurb": "Crushed and lo-fi", "spec": {"motifReverb": 0.3, "motifFx": {"pick": [1]}, "motifFxAmount": {"range": [0.3, 0.5]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [1]}, "noiseFxAmount": 0.4, "noiseSweep": {"pick": [3]}, "noiseTone": 0.55, "noisePan": 0.5, "noiseWidth": 0.82}},
+      {"id": "old-radio", "name": "Old radio", "group": "Lo-fi", "blurb": "Crushed and narrow", "spec": {"motifReverb": 0.2, "motifFx": {"pick": [1]}, "motifFxAmount": 0.6, "padFx": {"pick": [1]}, "padFxAmount": 0.4, "noiseFx": {"pick": [2]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.7, "noisePan": 0.5, "noiseWidth": 0.3}},
+      {"id": "grit", "name": "Grit", "group": "Lo-fi", "blurb": "Driven motifs, rough edges", "spec": {"motifReverb": 0.25, "motifFx": {"pick": [2]}, "motifFxAmount": {"range": [0.5, 0.8]}, "padFx": {"pick": [1]}, "padFxAmount": 0.3, "noiseFx": {"pick": [1]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.45, "noisePan": 0.5, "noiseWidth": 0.82}},
+      {"id": "any-effect", "name": "Any effect", "group": "Any", "blurb": "Every effect, every amount", "spec": {"motifReverb": {"range": [0.1, 0.9]}, "motifFx": {"pick": [0, 1, 2]}, "motifFxAmount": {"range": [0.2, 0.7]}, "padFx": {"pick": [0, 1, 2]}, "padFxAmount": {"range": [0.2, 0.6]}, "noiseFx": {"pick": [0, 1, 2]}, "noiseFxAmount": {"range": [0.2, 0.7]}, "noiseSweep": {"pick": [0, 1, 3, 2]}, "noiseTone": {"range": [0.2, 0.8]}, "noisePan": {"range": [0.3, 0.7]}, "noiseWidth": {"range": [0.5, 1]}}},
     ],
     picture: [
-      {"id": "amber-ring", "name": "Amber ring", "blurb": "A ring with a warm glow", "viz": 0, "display": {"theme": 0, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.8, "burnIn": 0.6}},
-      {"id": "rainbow-mesh", "name": "Rainbow mesh", "blurb": "A mesh in every color", "viz": 4, "display": {"theme": 0, "rainbow": true, "particles": 1, "glow": 1, "burnIn": 0.9}},
-      {"id": "cyan-mesh", "name": "Cyan mesh", "blurb": "A cool mesh, a long trail", "viz": 4, "display": {"theme": 0, "color": "#8fe4ff", "rainbow": false, "particles": 1, "glow": 0.8, "burnIn": 1.1}},
-      {"id": "violet-rows", "name": "Violet rows", "blurb": "Violet lines across", "viz": 2, "display": {"theme": 0, "color": "#c9a8ff", "rainbow": false, "particles": 1, "glow": 0.9, "burnIn": 1}},
-      {"id": "green-columns", "name": "Green columns", "blurb": "Phosphor columns", "viz": 3, "display": {"theme": 0, "color": "#7dffa8", "rainbow": false, "particles": 1, "glow": 0.9, "burnIn": 0.7}},
-      {"id": "ink-paper", "name": "Ink on paper", "blurb": "Dark lines on white", "viz": 2, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 1.1}},
-      {"id": "amber-wash", "name": "Amber wash", "blurb": "Dark rings on an amber screen", "viz": 0, "display": {"theme": 2, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.6, "burnIn": 0.6}},
-      {"id": "murmuration", "name": "Murmuration", "blurb": "Points of light that circle the notes", "viz": 6, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.7}},
-      {"id": "rainbow-flock", "name": "Rainbow flock", "blurb": "Each ring of points in its own color", "viz": 6, "display": {"theme": 0, "rainbow": true, "particles": 0, "glow": 0.9, "burnIn": 0.8}},
-      {"id": "paper-flock", "name": "Flock on paper", "blurb": "Dark points on white", "viz": 6, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 0.9}},
-      {"id": "noise-field", "name": "Night sky", "blurb": "Only the particles of the noise bed", "viz": 5, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.8}},
+      {"id": "amber-ring", "name": "Amber ring", "group": "Ring", "blurb": "A ring with a warm glow", "viz": 0, "display": {"theme": 0, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.8, "burnIn": 0.6}},
+      {"id": "amber-wash", "name": "Amber wash", "group": "Ring", "blurb": "Dark rings on an amber screen", "viz": 0, "display": {"theme": 2, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.6, "burnIn": 0.6}},
+      {"id": "rainbow-mesh", "name": "Rainbow mesh", "group": "Mesh", "blurb": "A mesh in every color", "viz": 4, "display": {"theme": 0, "rainbow": true, "particles": 1, "glow": 1, "burnIn": 0.9}},
+      {"id": "cyan-mesh", "name": "Cyan mesh", "group": "Mesh", "blurb": "A cool mesh, a long trail", "viz": 4, "display": {"theme": 0, "color": "#8fe4ff", "rainbow": false, "particles": 1, "glow": 0.8, "burnIn": 1.1}},
+      {"id": "violet-rows", "name": "Violet rows", "group": "Lines", "blurb": "Violet lines across", "viz": 2, "display": {"theme": 0, "color": "#c9a8ff", "rainbow": false, "particles": 1, "glow": 0.9, "burnIn": 1}},
+      {"id": "green-columns", "name": "Green columns", "group": "Lines", "blurb": "Phosphor columns", "viz": 3, "display": {"theme": 0, "color": "#7dffa8", "rainbow": false, "particles": 1, "glow": 0.9, "burnIn": 0.7}},
+      {"id": "ink-paper", "name": "Ink on paper", "group": "Lines", "blurb": "Dark lines on white", "viz": 2, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 1.1}},
+      {"id": "murmuration", "name": "Murmuration", "group": "Flock", "blurb": "Points of light that circle the notes", "viz": 6, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.7}},
+      {"id": "rainbow-flock", "name": "Rainbow flock", "group": "Flock", "blurb": "Each ring of points in its own color", "viz": 6, "display": {"theme": 0, "rainbow": true, "particles": 0, "glow": 0.9, "burnIn": 0.8}},
+      {"id": "paper-flock", "name": "Flock on paper", "group": "Flock", "blurb": "Dark points on white", "viz": 6, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 0.9}},
+      {"id": "noise-field", "name": "Night sky", "group": "Particles only", "blurb": "Only the particles of the noise bed", "viz": 5, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.8}},
     ],
   };
   // @presets end
@@ -1772,11 +1699,21 @@
       }
       fitSettings(keys);
       syncControls();
-      if (s.noiseSweep !== sweep && state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: s.noiseSweep });
+      if (s.noiseSweep !== sweep && state.node) state.node.port.postMessage({ type: 'sweep', value: s.noiseSweep });
       soundChanged();
     }
     syncFeel();
     recordStep(`${LIBRARIES.find(([l]) => l === lib)[1]}: ${preset.name}`);
+  }
+
+  // A library's presets by group, in list order (tools/presets.py keeps each group together).
+  function presetGroups(lib) {
+    const out = [];
+    for (const p of PRESETS[lib]) {
+      if (!out.length || out[out.length - 1][0] !== p.group) out.push([p.group, []]);
+      out[out.length - 1][1].push(p);
+    }
+    return out;
   }
 
   function buildFeel() {
@@ -1788,7 +1725,9 @@
           <button type="button" class="range-btn" data-revert hidden>Revert</button>
         </div>
         <ul class="preset-list" id="preset-list-${lib}" role="listbox" aria-label="${title} presets" hidden>` +
-        PRESETS[lib].map((p) => `<li><button type="button" role="option" data-id="${p.id}"><b>${p.name}</b><span>${p.blurb}</span><i aria-hidden="true">✓</i></button></li>`).join('') +
+        presetGroups(lib).map(([group, list], i) => `<li role="group" aria-labelledby="preset-group-${lib}-${i}"><div class="preset-group" id="preset-group-${lib}-${i}">${group}</div><ul role="none">` +
+          list.map((p) => `<li role="none"><button type="button" role="option" data-id="${p.id}"><b>${p.name}</b><span>${p.blurb}</span><i aria-hidden="true">✓</i></button></li>`).join('') +
+          '</ul></li>').join('') +
         '</ul></div>').join('');
     // One list open at a time; a pick closes it.
     const open = (lib) => $('presets').querySelectorAll('.preset').forEach((box) => {
@@ -2202,7 +2141,7 @@
       setLook('color', [hex]);
     });
     box.append(custom);
-    // Noise stars: on or off (stored as `particles`).
+    // Noise particles: on or off (stored as `particles`).
     $('particles-on').addEventListener('change', (e) => setDisplay({ particles: e.target.checked ? 1 : 0 }));
     buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
@@ -2226,9 +2165,6 @@
   const linesIfCustom = (value) => (state.display.theme === 3 ? { themeLines: value } : {});
 
   function setDisplay(change) {
-    // A new color, or turning the cycle on, starts the drift at the chosen color.
-    if ('color' in change || 'rainbow' in change || 'themeLines' in change || 'themeGlow' in change ||
-        (change.colorCycle && !state.display.colorCycle)) cyclePhase = 0;
     Object.assign(state.display, change);
     store.set(DISPLAY_STORE, JSON.stringify(state.display));
     noteChange();
@@ -2238,7 +2174,6 @@
   function syncDisplay() {
     const d = state.display;
     if (![0, 1, 2, 3].includes(d.theme)) d.theme = 0;
-    d.colorCycle = false;   // Auto cycle was removed (2026-11-23); old settings and links open without it
     if (d.theme === 2 && d.rainbow) d.rainbow = false;   // a Color background turns Rainbow off
     document.body.classList.toggle('bg-light', d.theme === 1);
     document.body.classList.toggle('bg-color', d.theme === 2);
@@ -2260,8 +2195,8 @@
       pick('theme-glow', glowHex, d.themeGlow !== 'rainbow' && d.themeGlow !== 'lines');
       $('theme-glow-same').setAttribute('aria-checked', String(d.themeGlow === 'lines'));
       $('theme-glow-rainbow').setAttribute('aria-checked', String(d.themeGlow === 'rainbow'));
-      const starsOwn = d.themeNoise !== 'rainbow' && d.themeNoise !== 'lines';
-      pick('theme-noise', starsOwn ? d.themeNoise : linesHex, starsOwn);
+      const noiseOwn = d.themeNoise !== 'rainbow' && d.themeNoise !== 'lines';
+      pick('theme-noise', noiseOwn ? d.themeNoise : linesHex, noiseOwn);
       $('theme-noise-same').setAttribute('aria-checked', String(d.themeNoise === 'lines'));
       $('theme-noise-rainbow').setAttribute('aria-checked', String(d.themeNoise === 'rainbow'));
     }
@@ -2270,8 +2205,6 @@
     syncLook();
     $('glow').value = d.glow;
     $('glow-out').textContent = d.glow.toFixed(2);
-    // Noise stars: 0 off, 1 on (was 1 Grain, 2 Flock: both open as on).
-    d.particles = d.particles === 0 ? 0 : 1;
     $('particles-on').checked = d.particles === 1;
     $('burn').value = d.burnIn;
     $('burn-out').textContent = d.burnIn.toFixed(2);
@@ -2293,7 +2226,7 @@
   ink.base = [255, 255, 255];
   ink.baseHue = 0;
 
-  // Cycled and rainbow colors have the softness of the preset swatches.
+  // Rainbow colors have the softness of the preset swatches.
   const PASTEL = { s: 1, l: 0.75 };
   function hslRgb(h, s = PASTEL.s, l = PASTEL.l) {
     const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
@@ -2316,13 +2249,6 @@
     const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
     return [hueOf([r, g, b]), s, l];
   }
-  // Auto cycle in the Custom theme: line and glow colors keep their saturation and
-  // lightness and turn their hue.
-  function turnHue(c, degrees) {
-    const [h, s, l] = hsl(c);
-    return hslRgb(h + degrees, s, l);
-  }
-
   // Custom theme seeded from the current theme: the colors it shows now.
   function themeFromCurrent() {
     const d = state.display;
@@ -2341,10 +2267,10 @@
     return d.theme === 3 && phosphor ? d.themeLines === 'rainbow' || d.themeGlow === 'rainbow' : !!d.rainbow;
   }
 
-  // The Custom theme's colors this frame (0..1), with Auto cycle turning line and glow hues.
+  // The Custom theme's colors (0..1).
   function themeParams() {
-    const d = state.display, turn = d.colorCycle ? cyclePhase * 360 : 0;
-    const color = (hex) => turnHue(hexRgb(hex), turn).map((v) => v / 255);
+    const d = state.display;
+    const color = (hex) => hexRgb(hex).map((v) => v / 255);
     const linesRainbow = d.themeLines === 'rainbow';
     const lines = linesRainbow ? [1, 1, 1] : color(d.themeLines);
     const glowRainbow = d.themeGlow === 'rainbow' || (d.themeGlow === 'lines' && linesRainbow);
@@ -2365,12 +2291,8 @@
   }
   let tintColor = '';   // last color set on the tint layer and page background
 
-  // Auto cycle: a phase (0 … 1 per turn) that advances with time, so a speed change
-  // doesn't jump. Single color: the light's hue drifts from the chosen color's hue.
-  let cyclePhase = 0;
   function stepColor(dt) {
     const d = state.display;
-    if (d.colorCycle) cyclePhase = (cyclePhase + dt / Math.max(CYCLE_MIN, d.colorCycleSeconds)) % 1;
     // A new color eases in (τ 0.35 s), so a Regen with the same shape changes smoothly.
     const k = 1 - Math.exp(-dt / 0.35);
     ink.shown = ink.shown ? ink.shown.map((v, i) => v + (ink.base[i] - v) * k) : [...ink.base];
@@ -2414,10 +2336,10 @@
     for (let i = tracks.length - 1; i >= 0; i--) if (now - tracks[i].seen > 500) tracks.splice(i, 1);
   }
 
-  // The light for one node (or bird with its own hue): its rainbow hue, or the shared ink.
+  // The light for one node (or point with its own hue): its rainbow hue, or the shared ink.
   function light(n, alpha) {
     if (!rainbowOn() || n.hue === undefined) return ink(alpha);
-    const hue = hslRgb(n.hue + (state.display.colorCycle ? cyclePhase * 360 : 0));
+    const hue = hslRgb(n.hue);
     const c = state.display.theme === 1 ? invertedInk(hue) : hue;   // on white: the same hue, drawn dark
     return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, alpha))})`;
   }
@@ -2442,9 +2364,9 @@
     if (!state.settings.noiseSweep || !v || !panelOpen()) return;
     const s = state.settings;
     const shown = {
-      noiseTone: Math.min(1, Math.max(0, s.noiseTone + 0.4 * (v.sweep || 0))),
-      noisePan: Math.min(1, Math.max(0, s.noisePan + 0.3 * (v.sweepNoise || 0))),
-      noiseWidth: Math.min(1, Math.max(0, s.noiseWidth + 0.5 * (v.sweepRes || 0))),
+      noiseTone: Math.min(1, Math.max(0, s.noiseTone + 0.4 * (v.sweepTone || 0))),
+      noisePan: Math.min(1, Math.max(0, s.noisePan + 0.3 * (v.sweepPan || 0))),
+      noiseWidth: Math.min(1, Math.max(0, s.noiseWidth + 0.5 * (v.sweepWidth || 0))),
     };
     for (const key of SWEPT) {
       $(key).value = shown[key];
@@ -2594,11 +2516,9 @@
       const accum = program(`#version 300 es
         precision highp float;
         in vec2 uv; out vec4 o;
-        uniform sampler2D prev, frame; uniform float shift, decay, floorv;
+        uniform sampler2D prev, frame; uniform float decay, floorv;
         void main() {
-          vec2 q = vec2(uv.x + shift, uv.y);
-          vec3 old = q.x > 1.0 ? vec3(0.0) : texture(prev, q).rgb;
-          vec3 kept = old * decay;
+          vec3 kept = texture(prev, uv).rgb * decay;
           // Only the faintest light gets the extra subtraction, so tails end at black
           // without shortening the visible trail.
           kept = mix(max(kept - floorv, 0.0), kept, step(0.06, kept));
@@ -2722,10 +2642,10 @@
         precision: half ? 'half-float' : '8-bit',
         resize: allocate,
         clear() { allocate(el.width, el.height); },
-        // decay: fraction kept this frame; shiftPx: scroll left (unused; Trail was removed); dt: seconds
+        // decay: fraction kept this frame; dt: seconds
         // theme (Custom theme only): { bg, lines, glow: [r,g,b] 0..1, linesRainbow, glowRainbow,
         // strength: [close, wide, sheen], dpr }; the canvas then shows the finished picture.
-        step(source, decay, shiftPx, dt, theme) {
+        step(source, decay, dt, theme) {
           const w = el.width, h = el.height;
           gl.viewport(0, 0, w, h);
           gl.activeTexture(gl.TEXTURE1);
@@ -2740,7 +2660,6 @@
           gl.useProgram(accum);
           gl.uniform1i(gl.getUniformLocation(accum, 'prev'), 0);
           gl.uniform1i(gl.getUniformLocation(accum, 'frame'), 1);
-          gl.uniform1f(gl.getUniformLocation(accum, 'shift'), shiftPx / w);
           gl.uniform1f(gl.getUniformLocation(accum, 'decay'), decay);
           // Per 60 Hz frame: a sliver of a display step with float precision; just over half
           // a step with 8-bit, where rounding would otherwise hold faint pixels forever.
@@ -2788,11 +2707,10 @@
   }
   const phosphor = makePhosphor();
 
-  // Fallback without WebGL2: the old canvas fade (may leave faint grey).
+  // Without WebGL2: a canvas fade (may leave faint grey).
   const acc2d = document.createElement('canvas');
   const ac = acc2d.getContext('2d');
-  function step2d(decay, shiftPx) {
-    if (shiftPx) { ac.globalCompositeOperation = 'copy'; ac.drawImage(acc2d, -shiftPx, 0); }
+  function step2d(decay) {
     ac.globalCompositeOperation = 'destination-out';
     ac.fillStyle = `rgba(0,0,0,${1 - decay})`;
     ac.fillRect(0, 0, acc2d.width, acc2d.height);
@@ -2822,7 +2740,7 @@
   // Pitch axis 0..1: C of the lowest octave to the top of the highest. Sound bed voices
   // use the Sound bed octaves; motifs and played notes (touch) use the Motifs octaves,
   // which reach further (E1..C7). Each note keeps the axis it had when it appeared, so
-  // when the octaves change (by hand or Randomize all) a note still fading from before
+  // when the octaves change (by hand or by Regen) a note still fading from before
   // stays where it was until it dies. A note that fits the new range eases to it
   // (τ 0.4 s); new notes use the new range. Voices have no id, so notes are matched frame
   // to frame as for Rainbow: same kind and pan, nearest pitch.
@@ -2851,7 +2769,7 @@
       used.add(best);
       best.m = m;
       best.seen = axisClock;
-      best.spin ??= Math.random() < 0.5 ? 1 : -1;   // Flock: this ring's birds circle one way
+      best.spin ??= Math.random() < 0.5 ? 1 : -1;   // Flock: this ring's points circle one way
       n.track = best;
       n.t = Math.min(1, Math.max(0, (m - best.lo) / (best.hi - best.lo)));
     }
@@ -2860,10 +2778,7 @@
   const yFor = (n, h) => h * (0.9 - 0.8 * n.t);
   const xFor = (pan, w) => w * (0.5 + pan * 0.42);
 
-  function currentVisual() {
-    if (state.kind === 'js' && state.engine) return state.engine.getVisualState();
-    return state.visual;
-  }
+  const currentVisual = () => state.visual;
 
   // Every voice and phrase, phrases flagged; quiet ones skipped.
   function nodes(v) {
@@ -2883,15 +2798,15 @@
   }
 
   // Each view draws only this frame's light; persistence happens in the phosphor buffer.
-  let persist = { decay: 0, shift: 0 };
-  function begin(decayPerSecond, shift = 0, dt) {
+  let persist = { decay: 0 };
+  function begin(decayPerSecond, dt) {
     lg.setTransform(1, 0, 0, 1, 0, 0);
     lg.globalCompositeOperation = 'source-over';
     lg.clearRect(0, 0, layer.width, layer.height);
     lg.globalCompositeOperation = 'lighter';
     lg.lineCap = 'round';
     lg.lineJoin = 'round';
-    persist = { decay: Math.max(0, 1 - decayPerSecond * dt), shift };
+    persist = { decay: Math.max(0, 1 - decayPerSecond * dt) };
   }
 
   // Start a waveform at a rising crossing, like a scope trigger, so it holds still.
@@ -2900,7 +2815,7 @@
     return 0;
   }
 
-  // A node's ring (Ring draws it; Flock's birds circle it without drawing it).
+  // A node's ring (Ring draws it; Flock's points circle it without drawing it).
   function ringOf(n, W, H) {
     return { x: xFor(n.pan, W), y: yFor(n, H), r: (6 * dpr + n.amplitude * Math.min(W, H) * 0.22) * (n.touch ? 0.55 : 1) };
   }
@@ -2970,7 +2885,7 @@
 
   function composite(dt) {
     if (phosphor && state.display.theme === 3) {   // Custom theme: the GPU paints the finished picture
-      phosphor.step(layer, persist.decay, persist.shift, dt, themeParams());
+      phosphor.step(layer, persist.decay, dt, themeParams());
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'copy';
@@ -2978,8 +2893,8 @@
       g.globalCompositeOperation = 'source-over';
       return;
     }
-    if (phosphor) phosphor.step(layer, persist.decay, persist.shift, dt);
-    else step2d(persist.decay, persist.shift);
+    if (phosphor) phosphor.step(layer, persist.decay, dt);
+    else step2d(persist.decay);
     const sources = [output];
     const W = canvas.width, H = canvas.height;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -3011,39 +2926,39 @@
   // Same density as on a phone (393 × 852 pt) on every screen; capped for very large windows.
   const phoneAreas = () => Math.min(6, Math.max(0.5, (innerWidth * innerHeight) / (393 * 852)));
 
-  // Shape Flock: birds fly to the rings of the Ring shape (not drawn) and circle them,
+  // Shape Flock: points fly to the rings of the Ring shape (not drawn) and circle them,
   // each ring one way (clockwise or counterclockwise, kept while its note lasts). Each
-  // bird keeps its own lane a little inside or outside the ring, so a ring of birds is a
-  // band. A bird whose ring ends picks another; now and then a bird changes rings, and
-  // after its span it reappears at a random place, so birds are always on their way
+  // point keeps its own lane a little inside or outside the ring, so a ring of points is a
+  // band. A point whose ring ends picks another; now and then a point changes rings, and
+  // after its span it reappears at a random place, so points are always on their way
   // somewhere. Count, speed and brightness do not follow the sound: the rings do.
   // Distances are in screen heights; rates are per second.
   const FLOCK = {
-    count: 700,                            // birds on a phone screen (same density on any screen)
-    span: [14, 34],                        // s: how long a bird lives before it reappears elsewhere
+    count: 700,                            // points on a phone screen (same density on any screen)
+    span: [14, 34],                        // s: how long a point lives before it reappears elsewhere
     speed: 0.16,                           // flight speed (screen heights per second)
     spin: 2.4,                             // fastest turn around a small ring (radians per second)
-    pace: [0.6, 1.4],                      // each bird's own speed (× speed)
-    turn: [0.5, 1.5],                      // each bird's own turn rate around a small ring (× spin)
-    surge: 0.3,                            // each bird speeds up and slows down by up to this share,
+    pace: [0.6, 1.4],                      // each point's own speed (× speed)
+    turn: [0.5, 1.5],                      // each point's own turn rate around a small ring (× spin)
+    surge: 0.3,                            // each point speeds up and slows down by up to this share,
     surgeRate: [0.25, 0.85],               //   on its own slow wave (radians per second)
     band: 0.035,                           // lanes: up to this far inside or outside the ring
-    approach: 2.5,                         // how hard a bird closes in on its lane (per second)
-    steer: 2.6,                            // how fast a bird turns to its wanted velocity
+    approach: 2.5,                         // how hard a point closes in on its lane (per second)
+    steer: 2.6,                            // how fast a point turns to its wanted velocity
     hop: 0.03,                             // chance per second to leave for another ring
-    wander: 0.35,                          // a bird without a ring drifts at this share of speed
+    wander: 0.35,                          // a point without a ring drifts at this share of speed
     alpha: 0.24,                           // brightness
     tail: 0.006,                           // s of motion shown as a streak
   };
-  const birds = [];
-  function spawnBird(g, W, H, fresh) {
+  const flockPoints = [];
+  function spawnPoint(g, W, H, fresh) {
     g.x = Math.random() * W; g.y = Math.random() * H;
     const a = Math.random() * Math.PI * 2, v = FLOCK.speed * H * 0.5;
     g.vx = Math.cos(a) * v; g.vy = Math.sin(a) * v; g.wa = a;
     g.span = FLOCK.span[0] + Math.random() * (FLOCK.span[1] - FLOCK.span[0]);
-    g.age = fresh ? Math.random() * g.span : 0;   // spread start times, so birds don't change together
+    g.age = fresh ? Math.random() * g.span : 0;   // spread start times, so points don't change together
     g.lane = Math.random() * 2 - 1;
-    // Each bird its own speed, turn rate and slow surge, so birds on one ring don't move in unison.
+    // Each point its own speed, turn rate and slow surge, so points on one ring don't move in unison.
     g.pace = mix(FLOCK.pace, Math.random());
     g.turn = mix(FLOCK.turn, Math.random());
     g.surge = Math.random() * Math.PI * 2;
@@ -3053,7 +2968,7 @@
     g.shine = shine();
     return g;
   }
-  // A ring for a bird: louder and nearer rings are likelier.
+  // A ring for a point: louder and nearer rings are likelier.
   function pickRing(g, rings, H) {
     let total = 0;
     for (const o of rings) { o.wt = (0.05 + o.amp) / (0.25 * H + Math.hypot(g.x - o.x, g.y - o.y)); total += o.wt; }
@@ -3062,7 +2977,7 @@
     return rings[rings.length - 1];
   }
   // The flock fades out with the sound (stopped, Volume at 0, or no voice sounding) and
-  // back in when it returns (τ 0.8 s). The birds keep flying meanwhile.
+  // back in when it returns (τ 0.8 s). The points keep flying meanwhile.
   let flockFade = 0;
   function drawFlock(list, dt) {
     const W = layer.width, H = layer.height;
@@ -3070,15 +2985,15 @@
     const want = state.playing ? Math.min(1, sounding / 0.05) * Math.min(1, (state.settings.volume || 0) / 0.1) : 0;
     flockFade += (want - flockFade) * (1 - Math.exp(-dt / 0.8));
     const target = Math.round(FLOCK.count * phoneAreas());
-    while (birds.length < target) birds.push(spawnBird({}, W, H, true));
-    if (birds.length > target) birds.length = target;
+    while (flockPoints.length < target) flockPoints.push(spawnPoint({}, W, H, true));
+    if (flockPoints.length > target) flockPoints.length = target;
     const rings = list.map((n) => ({ ...ringOf(n, W, H), track: n.track, spin: n.track ? n.track.spin : 1, amp: n.amplitude, hue: n.hue }));
     const byTrack = new Map(rings.map((o) => [o.track, o]));
     const step = Math.min(dt, 1 / 30);     // keep the steering stable on slow frames
     const out = 0.05 * H, band = FLOCK.band * H;
     lg.lineCap = 'round';
     lg.lineWidth = 1.6 * 1.8 * dpr;        // as heavy as Ring's lines (a moving dot looks thinner)
-    for (const g of birds) {
+    for (const g of flockPoints) {
       let o = g.track && byTrack.get(g.track);
       if (rings.length && (!o || Math.random() < FLOCK.hop * dt)) { o = pickRing(g, rings, H); g.track = o.track; }
       const speed = FLOCK.speed * H * g.pace;
@@ -3093,7 +3008,7 @@
         const inward = Math.max(-1.5 * speed, Math.min(1.5 * speed, (d - lane) * FLOCK.approach));
         wx = -uy * o.spin * along - ux * inward;
         wy = ux * o.spin * along - uy * inward;
-        if (o.hue !== undefined) g.hue = o.hue;   // Rainbow: the bird takes its ring's color
+        if (o.hue !== undefined) g.hue = o.hue;   // Rainbow: the point takes its ring's color
       } else {
         g.wa += (Math.random() - 0.5) * 1.6 * Math.sqrt(dt) * 2;
         wx = Math.cos(g.wa) * speed * FLOCK.wander; wy = Math.sin(g.wa) * speed * FLOCK.wander;
@@ -3101,7 +3016,7 @@
       g.vx += (wx - g.vx) * FLOCK.steer * step; g.vy += (wy - g.vy) * FLOCK.steer * step;
       g.x += g.vx * dt; g.y += g.vy * dt;
       g.age += dt;
-      if (g.age >= g.span || g.x < -out || g.x > W + out || g.y < -out || g.y > H + out) spawnBird(g, W, H, false);
+      if (g.age >= g.span || g.x < -out || g.x > W + out || g.y < -out || g.y > H + out) spawnPoint(g, W, H, false);
       const envelope = Math.min(1, g.age, g.span - g.age);   // fade in and out over 1 s
       lg.strokeStyle = light(g, FLOCK.alpha * (0.4 + 0.6 * g.shine) * envelope * flockFade);
       lg.beginPath();
@@ -3111,42 +3026,42 @@
     }
   }
 
-  // Noise stars: small stars behind any shape. Louder noise shows more and brighter
-  // stars; brighter noise (Tone) makes them twinkle faster. Each star drifts slowly on its
+  // Noise particles: small particles behind any shape. Louder noise shows more and brighter
+  // particles; brighter noise (Tone) makes them twinkle faster. Each particle drifts slowly on its
   // own turning heading (faster with a louder and brighter noise) and shimmers a little
-  // around its place, like the static it shows (more with louder noise). The stars keep
+  // around its place, like the static it shows (more with louder noise). The particles keep
   // their places when the level changes (the first `target` of a fixed list show); each
   // one moves to a new place when it has twinkled out. Sizes and speeds in CSS px.
-  const STARS = { count: 1600, level: 0.25, alpha: 1, life: [7, 1.6],   // alpha: no glow adds to them now
-                  drift: [3, 16],          // px/s at full level: dark .. bright Tone
-                  turn: 0.8,               // radians per √second: how fast a heading drifts
-                  shimmer: 0.7 };          // px of jitter each frame at full level
-  const stars = [];
-  // The Custom theme's noise (star) paint: its own color, the line color, or Rainbow (each star's hue).
-  function starInk() {
-    const d = state.display, turn = d.colorCycle ? cyclePhase * 360 : 0;
-    const which = d.themeNoise === 'lines' ? d.themeLines : d.themeNoise || d.themeLines;
-    const fixed = which === 'rainbow' ? null : turnHue(hexRgb(which), turn);
+  const PARTICLES = { count: 1600, level: 0.25, alpha: 1, life: [7, 1.6],   // alpha: no glow adds to them now
+                      drift: [3, 16],          // px/s at full level: dark .. bright Tone
+                      turn: 0.8,               // radians per √second: how fast a heading drifts
+                      shimmer: 0.7 };          // px of jitter each frame at full level
+  const noiseParticles = [];
+  // The Custom theme's noise particle paint: its own color, the line color, or Rainbow (each particle's hue).
+  function particleInk() {
+    const d = state.display;
+    const which = d.themeNoise === 'lines' ? d.themeLines : d.themeNoise;
+    const fixed = which === 'rainbow' ? null : hexRgb(which);
     return (st, alpha) => {
-      const c = fixed || hslRgb(st.hue + turn);
+      const c = fixed || hslRgb(st.hue);
       return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, alpha))})`;
     };
   }
-  function drawStars(ctx, level, dt, sweep, paint = light) {
+  function drawParticles(ctx, level, dt, sweep, paint = light) {
     const W = layer.width, H = layer.height;
     const bright = Math.min(1, Math.max(0, state.settings.noiseTone + 0.4 * (sweep || 0)));
-    const amount = Math.min(1, level / STARS.level);
-    const max = Math.round(STARS.count * phoneAreas());
-    while (stars.length < max) stars.push({ x: Math.random() * W, y: Math.random() * H, age: Math.random(),
+    const amount = Math.min(1, level / PARTICLES.level);
+    const max = Math.round(PARTICLES.count * phoneAreas());
+    while (noiseParticles.length < max) noiseParticles.push({ x: Math.random() * W, y: Math.random() * H, age: Math.random(),
       life: 1, hue: Math.random() * 360, shine: shine(), size: 0.8 + Math.random() * Math.random(),
       a: Math.random() * Math.PI * 2, pace: 0.4 + 0.6 * Math.random() });
-    if (stars.length > max) stars.length = max;
+    if (noiseParticles.length > max) noiseParticles.length = max;
     const target = Math.round(max * Math.sqrt(amount));
-    const life = mix(STARS.life, bright);
-    const drift = mix(STARS.drift, bright) * (0.25 + 0.75 * amount) * dpr * dt;
-    const turn = STARS.turn * Math.sqrt(dt) * 2, jitter = STARS.shimmer * amount * dpr;
+    const life = mix(PARTICLES.life, bright);
+    const drift = mix(PARTICLES.drift, bright) * (0.25 + 0.75 * amount) * dpr * dt;
+    const turn = PARTICLES.turn * Math.sqrt(dt) * 2, jitter = PARTICLES.shimmer * amount * dpr;
     for (let i = 0; i < target; i++) {
-      const st = stars[i];
+      const st = noiseParticles[i];
       st.a += (Math.random() - 0.5) * turn;
       st.x += Math.cos(st.a) * drift * st.pace; st.y += Math.sin(st.a) * drift * st.pace;
       if (st.x < 0) st.x += W; else if (st.x > W) st.x -= W;
@@ -3157,7 +3072,7 @@
         st.life = 0.6 + 0.8 * Math.random(); st.hue = Math.random() * 360; st.shine = shine();
       }
       const twinkle = Math.sin(Math.PI * st.age);
-      ctx.fillStyle = paint(st, STARS.alpha * (0.3 + 0.7 * amount) * st.shine * twinkle * starsFade);
+      ctx.fillStyle = paint(st, PARTICLES.alpha * (0.3 + 0.7 * amount) * st.shine * twinkle * particlesFade);
       const r = st.size * dpr;
       const jx = (Math.random() - 0.5) * jitter, jy = (Math.random() - 0.5) * jitter;
       ctx.fillRect(st.x + jx - r / 2, st.y + jy - r / 2, r, r);
@@ -3166,8 +3081,8 @@
   const mix = (r, t) => r[0] + (r[1] - r[0]) * t;
 
   let blank = false;
-  // Noise stars fade in and out when the switch changes (τ 0.5 s), not at once.
-  let starsFade = 0;
+  // Noise particles fade in and out when the switch changes (τ 0.5 s), not at once.
+  let particlesFade = 0;
   function frame(now) {
     const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
@@ -3175,7 +3090,7 @@
     if (!canvas.width || !canvas.height) {
       // Hidden or zero-size viewport (background tab, thumbnail): nothing to draw yet,
       // and drawImage would throw and stop this loop for good.
-    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.particles && starsFade < 0.002) {
+    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.particles && particlesFade < 0.002) {
       animateSweepControls(currentVisual());
       if (!blank) {                                            // nothing to draw: clear once
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -3192,7 +3107,7 @@
       if (rainbowOn()) assignHues(list, now);
       placeNodes(list, dt);
       const traced = (m) => ['traces', 'columns', 'weave'].includes(m);
-      begin(traced(state.viz) ? burnRate(18, 4) : burnRate(26, 4), 0, dt);
+      begin(traced(state.viz) ? burnRate(18, 4) : burnRate(26, 4), dt);
       const draw = (m, alpha) => {
         lg.globalAlpha = alpha;
         if (traced(m)) drawTraces(list, m);
@@ -3207,22 +3122,22 @@
         if (p >= 1) vizFade = null;
       } else draw(state.viz, 1);
       lg.globalAlpha = 1;
-      if (state.viz !== 'flock' && !(vizFade && vizFade.from === 'flock')) birds.length = 0;   // start fresh next time
-      // Noise stars behind every shape. They skip the glow: drawn on the screen after the
-      // glow pass, so a star stays a crisp point. (The glow is made at 1/6 and 1/24 size,
-      // so a star there was a soft blob that jumped from cell to cell as it drifted.) The
-      // Custom theme paints the whole picture on the GPU, so there stars still go in the layer.
-      starsFade += ((state.display.particles ? 1 : 0) - starsFade) * (1 - Math.exp(-dt / 0.5));
-      if (!state.display.particles && starsFade < 0.002) starsFade = 0;
-      const starsOn = starsFade > 0 && v && v.noise > 0.001;
+      if (state.viz !== 'flock' && !(vizFade && vizFade.from === 'flock')) flockPoints.length = 0;   // start fresh next time
+      // Noise particles behind every shape. They skip the glow: drawn on the screen after the
+      // glow pass, so a particle stays a crisp point. (The glow is made at 1/6 and 1/24 size,
+      // so a particle there was a soft blob that jumped from cell to cell as it drifted.) The
+      // Custom theme paints the whole picture on the GPU, so there particles still go in the layer.
+      particlesFade += ((state.display.particles ? 1 : 0) - particlesFade) * (1 - Math.exp(-dt / 0.5));
+      if (!state.display.particles && particlesFade < 0.002) particlesFade = 0;
+      const particlesOn = particlesFade > 0 && v && v.noise > 0.001;
       // In the Custom theme they take the Noise color and are drawn over the painted picture
-      // (normal blending, so dark stars show on a pale background).
+      // (normal blending, so dark particles show on a pale background).
       const custom = phosphor && state.display.theme === 3;
       composite(dt);
-      if (starsOn) {
+      if (particlesOn) {
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = custom ? 'source-over' : 'lighter';
-        drawStars(g, v.noise, dt, v.sweep, custom ? starInk() : light);
+        drawParticles(g, v.noise, dt, v.sweepTone, custom ? particleInk() : light);
         g.globalCompositeOperation = 'source-over';
       }
     }
@@ -3232,7 +3147,7 @@
   // ---- saved setups ----------------------------------------------------------------------
 
   function savedList() {
-    try { return JSON.parse(store.get(SAVED_STORE) || '[]'); } catch (e) { return []; }
+    try { return JSON.parse(store.get(SAVED_STORE) || '[]').filter((i) => i && typeof i.link === 'string'); } catch (e) { return []; }
   }
 
   // Saved: the × to delete shows only while editing (Edit → Done).
@@ -3301,11 +3216,7 @@
     const item = {
       at: Date.now(),
       label: typeof name === 'string' ? `${name} (${scene})` : scene,
-      query: query(),
       link: shareLink().split('#')[1],
-      view: VIEWS.indexOf(state.viz),
-      display: { ...state.display },
-      auto: state.autoMinutes,
     };
     const list = [item, ...savedList()].slice(0, 30);
     store.set(SAVED_STORE, JSON.stringify(list));
@@ -3313,10 +3224,7 @@
     renderSaved();
   }
 
-  // A saved item's share link: kept with it (items saved from Recent, or since links), else
-  // made from its stored settings.
-  const savedLink = (item) => (item.link ? `${SHARE_BASE}#${item.link}`
-    : linkFor(item.query, Number.isInteger(item.view) ? item.view : 0, displayFrom(item.display || {})));
+  const savedLink = (item) => `${SHARE_BASE}#${item.link}`;
 
   // Recent → Saved: a history step becomes a saved item (named by its scene: key · bpm).
   function saveStep(step) {
@@ -3325,7 +3233,7 @@
       const parsed = parse(step.link), sc = state.local && state.local.preview(step.link, parsed.seed);
       if (sc && sc.key) label = `${sc.key} · ${Math.round(sc.tempo)} bpm`;
     } catch (e) { /* keep the step's label */ }
-    const item = { at: Date.now(), label, link: step.link, query: step.link, view: VIEWS.indexOf(state.viz), display: { ...state.display }, auto: state.autoMinutes };
+    const item = { at: Date.now(), label, link: step.link };
     const list = [item, ...savedList()].slice(0, 30);
     store.set(SAVED_STORE, JSON.stringify(list));
     renderSaved();
@@ -3334,25 +3242,7 @@
   }
 
   function loadSaved(item) {
-    if (item.link) {   // the whole state, as a link
-      applyFragment(item.link);
-      recordStep(`Load ${item.label}`);
-      return;
-    }
-    const parsed = parse(item.query);
-    state.settings = parsed.traits;
-    state.seed = parsed.seed;
-    syncControls();
-    if (Number.isInteger(item.view)) setViz(VIEWS[item.view] || VIEWS[0]);
-    if (item.display) setDisplay(displayFrom(item.display));
-    lookInclude();
-    state.autoMinutes = snapAuto(Number(item.auto));
-    store.set(AUTO_STORE, String(state.autoMinutes));
-    $('auto-regen').value = String(state.autoMinutes);
-    setVolume(state.settings.volume);
-    save();
-    preview();
-    if (state.playing) play();
+    applyFragment(item.link);
     recordStep(`Load ${item.label}`);
   }
 
@@ -3393,7 +3283,6 @@
 
   async function pointerDown(e) {
     if (!state.touchPlay) { setPanel(!panelOpen()); return; }
-    if (state.kind === 'js') { status('Play by touch needs the WebAssembly engine.'); return; }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     const id = e.pointerId;
@@ -3426,11 +3315,11 @@
   }
 
   // ---- share links ---------------------------------------------------------------------
-  // Schema v1 (docs/share-links.md): https://<host>/#v=1&<sound keys>&<look keys>. The
+  // docs/share-links.md: https://<host>/#v=2&<sound keys>&<look keys>&allowed=<JSON>. The
   // settings are in the fragment (a browser never sends it to a server); every key is
-  // written, so a later change of a default can't change an old link.
-  const SHARE_BASE = 'https://inhalation.amplib.app/';   // the owner's domain (confirmed 2026-11-22)
-  const SHARE_VERSION = 2;   // 2: the allowed values (`allowed`, JSON) and the explicit keys
+  // written, so a later change of a default can't change a link.
+  const SHARE_BASE = 'https://inhalation.amplib.app/';
+  const SHARE_VERSION = 2;
   const hex6 = (c) => String(c || '').replace('#', '').toLowerCase();
 
   function shareLink() { return linkFor(query(), VIEWS.indexOf(state.viz), state.display, state.spec); }
@@ -3438,7 +3327,7 @@
   function linkFor(soundQuery, shape, d, allowed) {
     const n = (v) => Number(Number(v).toFixed(3));
     let look = `&shape=${shape}&particles=${d.particles}&theme=${d.theme}&color=${hex6(d.color)}` +
-      `&rainbow=${d.rainbow ? 1 : 0}&colorCycle=${d.colorCycle ? 1 : 0}&colorCycleSeconds=${Math.round(d.colorCycleSeconds)}` +
+      `&rainbow=${d.rainbow ? 1 : 0}` +
       `&glow=${n(d.glow)}&burnIn=${n(d.burnIn)}`;
     if (d.theme === 3) {
       const keep = (v, words) => (words.includes(v) ? v : hex6(v));
@@ -3487,11 +3376,10 @@
   // Applies a link's settings (sound and look): shared links and history steps.
   function applyFragment(fragment) {
     const p = new URLSearchParams(fragment);
-    const parsed = parse(fragment);   // the sound keys (old names too); look keys are ignored there
+    const parsed = parse(fragment);   // the sound keys; the look keys are ignored there
     state.settings = parsed.traits;
     state.seed = parsed.seed;
-    // The allowed values (v2). Without them (v1 links, older Saved items) every setting is
-    // fixed at the link's value.
+    // The allowed values. Without them every setting is fixed at the link's value.
     let allowed = null;
     try { allowed = JSON.parse(p.get('allowed') || 'null'); } catch (e) { /* unreadable: fixed */ }
     state.spec = specClean(allowed, state.settings);
@@ -3508,12 +3396,10 @@
     const id = (k, ids, f) => (ids.includes(Number(p.get(k))) && p.get(k) !== '' ? Number(p.get(k)) : f);
     setViz(VIEWS[id('shape', [0, 2, 3, 4, 5, 6], 0)]);
     const change = {
-      particles: id('particles', [0, 1, 2], D.particles),
+      particles: id('particles', [0, 1], D.particles),
       theme: id('theme', [0, 1, 2, 3], D.theme),
       color: hex('color', D.color),
       rainbow: p.get('rainbow') === '1',
-      colorCycle: p.get('colorCycle') === '1',
-      colorCycleSeconds: num('colorCycleSeconds', CYCLE_MIN, CYCLE_MAX, D.colorCycleSeconds),
       glow: num('glow', 0, 1.25, D.glow),
       burnIn: num('burnIn', 0, 1.25, D.burnIn),
     };
@@ -3528,7 +3414,7 @@
     lookInclude();
     syncControls();
     setVolume(state.settings.volume);
-    if (state.kind === 'wasm' && state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
+    if (state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
     save();
     preview();
     if (state.playing) play();
@@ -3547,12 +3433,10 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.bytes = await res.arrayBuffer();
       state.local = new InHalationWasm(await WebAssembly.compile(state.bytes), 48000);
-      state.moods = state.local.moods();
     } catch (e) {
-      console.warn('WebAssembly unavailable, using the Web Audio engine', e);
-      state.local = null;
-      state.js = await import('./in-halation.mjs');
-      state.moods = state.js.MOODS.map((m) => ({ value: m.value, label: m.label, description: m.description }));
+      console.error(e);
+      status('This browser can\'t run in halation (it needs WebAssembly and AudioWorklet).');
+      return;
     }
     const parsed = parse(store.get(STORE) || `seed=${randomSeed()}`);
     state.settings = parsed.traits;
@@ -3566,7 +3450,7 @@
     syncControls();
     if (fresh) for (const [lib] of LIBRARIES) applyPreset(lib, PRESETS[lib][0].id);   // a first visit: the first presets
     preview();
-    $('engine-label').textContent = state.local ? 'Native core · WebAssembly' : 'Web Audio engine';
+    $('engine-label').textContent = 'Core · WebAssembly';
     $('play-btn').disabled = false;
     $('regen-btn').disabled = false;
     $('play-btn').addEventListener('click', () => (state.playing ? pause() : play()));
@@ -3614,20 +3498,6 @@
       set('pause', pause);
       set('nexttrack', regen);
     }
-    // Test hook: render offline through the same worklet and wasm (used by the parity check).
-    window.__inHalationOffline = async (q, seconds) => {
-      const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: Math.round(seconds * 48000), sampleRate: 48000 });
-      await ctx.audioWorklet.addModule('worklet.js');
-      const node = new AudioWorkletNode(ctx, 'in-halation', { numberOfInputs: 0, outputChannelCount: [2] });
-      const ready = new Promise((r) => { node.port.onmessage = (e) => e.data.type === 'ready' && r(); });
-      node.port.postMessage({ type: 'init', bytes: state.bytes.slice(0) });
-      await ready;
-      node.port.postMessage({ type: 'play', query: q, randomSeed: 0.5 });
-      await new Promise((r) => setTimeout(r, 50));
-      node.connect(ctx.destination);
-      const buf = await ctx.startRendering();
-      return [buf.getChannelData(0), buf.getChannelData(1)];
-    };
   }
 
   init();

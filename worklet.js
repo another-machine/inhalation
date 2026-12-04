@@ -3,6 +3,14 @@
 // Defines globalThis.InHalationWasm.
 (function () {
   const VOICE_FLOATS = 68; // frequency, amplitude, pan, roughness/progress, waveform[64]
+  // ih_traits (in_halation_c.h): these doubles, then these ints, no padding. The size and
+  // offsets are checked in in_halation_c.cpp.
+  const TRAIT_DOUBLES = ['volume', 'light', 'energy', 'padLength', 'padDrift', 'padOverlap', 'padWidth',
+    'motifDensity', 'motifNoteLength', 'motifArticulation', 'motifReverb', 'noiseTone', 'noisePan', 'noiseWidth',
+    'motifLevel', 'padLevel', 'noiseLevel', 'motifFxAmount', 'padFxAmount', 'noiseFxAmount'];
+  const TRAIT_INTS = ['padOctaveLow', 'padOctaveHigh', 'padTransition', 'motifOctaveLow', 'motifOctaveHigh',
+    'noiseSweep', 'motifFx', 'padFx', 'noiseFx'];
+  const TRAITS_SIZE = 200;
 
   function utf8Decode(bytes) {
     let out = '';
@@ -59,53 +67,17 @@
       try { return fn(ptr); } finally { this.x.ih_free(ptr); }
     }
 
-    moods() {
-      const out = [];
-      for (let i = 0; i < this.x.ih_mood_count(); i++) {
-        out.push({ value: this.string(this.x.ih_mood_value(i)), label: this.string(this.x.ih_mood_label(i)),
-                   description: this.string(this.x.ih_mood_description(i)) });
-      }
-      return out;
-    }
-
-    /** Parses a query string (new or old keys) into settings, like parseSceneQuery(). */
+    /** Parses a query string into settings (clamped; unknown keys ignored). */
     parseQuery(query, randomSeed) {
-      const ptr = this.x.ih_alloc(248);  // sizeof(ih_traits) on wasm32 (checked in in_halation_c.cpp)
+      const ptr = this.x.ih_alloc(TRAITS_SIZE);
       try {
         const seed = this.withString(query, (q) => this.x.ih_parse_query(q, randomSeed, ptr));
-        const d = new DataView(this.memory.buffer, ptr, 248);
-        const traits = {
-          mood: d.getInt32(0, true), volume: d.getFloat64(8, true), brightness: d.getFloat64(16, true),
-          padDrift: d.getFloat64(24, true), padOverlap: d.getFloat64(32, true), noiseLevel: d.getFloat64(40, true),
-          padOctaveLow: d.getInt32(48, true), padOctaveHigh: d.getInt32(52, true), padWidth: d.getFloat64(56, true),
-          motifDensity: d.getFloat64(64, true), phraseSoftness: d.getFloat64(72, true), padRevoice: true,
-          noiseSweep: d.getInt32(84, true), useMap: d.getInt32(88, true) !== 0, light: d.getFloat64(96, true),
-          energy: d.getFloat64(104, true), noiseTone: d.getFloat64(112, true),
-          padTransition: d.getInt32(124, true), padLevel: d.getFloat64(128, true),
-          motifLevel: d.getFloat64(136, true), motifNoteLength: d.getFloat64(144, true),
-          motifArticulation: d.getFloat64(152, true),
-          noisePan: d.getFloat64(168, true), noiseWidth: d.getFloat64(176, true),
-          motifReverb: d.getFloat64(184, true),
-          motifOctaveLow: d.getInt32(192, true), motifOctaveHigh: d.getInt32(196, true),
-          motifFxAmount: d.getFloat64(200, true), padFxAmount: d.getFloat64(208, true), motifFx: d.getInt32(220, true),
-          padFx: d.getInt32(232, true), noiseFx: d.getInt32(236, true), noiseFxAmount: d.getFloat64(240, true),
-          padLength: d.getFloat64(224, true),   // has_pad_length (216) is always 1 here
-        };
+        const d = new DataView(this.memory.buffer, ptr, TRAITS_SIZE);
+        const traits = {};
+        TRAIT_DOUBLES.forEach((key, i) => { traits[key] = d.getFloat64(i * 8, true); });
+        TRAIT_INTS.forEach((key, i) => { traits[key] = d.getInt32(TRAIT_DOUBLES.length * 8 + i * 4, true); });
         return { traits, seed };
       } finally { this.x.ih_free(ptr); }
-    }
-
-    /**
-     * Randomization by section (the iOS app; the web app uses sampleAllowed): `sections` is a
-     * bit mask (1 Mood, 2 Motifs, 4 Sound bed, 8 Noise bed, 16 Mix levels, 32 Mix FX). Returns
-     * the query with this seed; every other setting is kept.
-     */
-    randomizeQuery(query, seed, sections = 15) {
-      const size = 1024, buf = this.x.ih_alloc(size);
-      try {
-        this.withString(query, (q) => this.x.ih_randomize_query(q, seed, sections, buf, size));
-        return this.string(buf);
-      } finally { this.x.ih_free(buf); }
     }
 
     /**
@@ -123,16 +95,12 @@
     }
 
     /** The specimen sheet: how many instruments of a kind (0 chord, 1 melody). */
-    instrumentCount(kind) {
-      return this.x.ih_instrument_count ? this.x.ih_instrument_count(kind) : 0;
-    }
+    instrumentCount(kind) { return this.x.ih_instrument_count(kind); }
 
     /** Sets one field of an instrument (fields: see ih_set_instrument). Returns true if set. */
-    setInstrument(kind, index, field, value) {
-      return !!(this.x.ih_set_instrument && this.x.ih_set_instrument(kind, index, field, value));
-    }
+    setInstrument(kind, index, field, value) { return !!this.x.ih_set_instrument(kind, index, field, value); }
 
-    /** Parses a query (new or old keys), generates the scene and crossfades to it. */
+    /** Parses a query, generates the scene and crossfades to it. */
     play(query, randomSeed) {
       const seed = this.withString(query, (q) => this.x.ih_engine_play_query(this.engine, q, randomSeed));
       return { ...this.scene(), seed };
@@ -157,11 +125,7 @@
       for (let i = 0; i < x.ih_scene_chord_count(e); i++) chords.push(this.string(x.ih_scene_chord_label(e, i)));
       const pool = [];
       for (let i = 0; i < x.ih_scene_pool_count(e); i++) pool.push(x.ih_scene_pool_at(e, i));
-      return {
-        name: this.string(x.ih_scene_name(e)), key: this.string(x.ih_scene_key(e)),
-        mood: this.string(x.ih_scene_mood(e)), profile: this.string(x.ih_scene_profile(e)),
-        texture: this.string(x.ih_scene_texture(e)), tempo: x.ih_scene_tempo(e), chords, pool,
-      };
+      return { key: this.string(x.ih_scene_key(e)), tempo: x.ih_scene_tempo(e), chords, pool };
     }
 
     /** Renders 128 frames into two Float32Arrays. */
@@ -172,7 +136,7 @@
       right.set(new Float32Array(buf, this.rightPtr, 128));
     }
 
-    /** Latest visual snapshot, shaped like the web engine's getVisualState() + spectrum. */
+    /** The latest visual snapshot: voices, touches, noise level, Sweep positions, spectrum. */
     visualState() {
       const x = this.x, v = this.visual;
       const fresh = x.ih_engine_visual_state(this.engine, v) !== 0;
@@ -193,8 +157,8 @@
       }
       const spectrum = x.ih_visual_has_spectrum(v)
         ? Array.from(new Uint8Array(buf, x.ih_visual_spectrum(v), 128)) : null;
-      return { fresh, time: x.ih_visual_time(v), noise: x.ih_visual_noise(v), sweep: x.ih_visual_sweep(v),
-               sweepNoise: x.ih_visual_sweep_noise(v), sweepRes: x.ih_visual_sweep_res(v), voices, touches, spectrum };
+      return { fresh, time: x.ih_visual_time(v), noise: x.ih_visual_noise(v), sweepTone: x.ih_visual_sweep_tone(v),
+               sweepPan: x.ih_visual_sweep_pan(v), sweepWidth: x.ih_visual_sweep_width(v), voices, touches, spectrum };
     }
   }
 
