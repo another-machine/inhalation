@@ -238,7 +238,9 @@ if (typeof registerProcessor === 'function') {
           this.playing = true;
           if (this.together) { this.join(); return; }
           this.autoLeft = this.autoFrames;   // the countdown restarts when the scene changes
-          this.port.postMessage({ type: 'scene', scene: this.ng.play(msg.query, msg.randomSeed) });
+          const scene = this.ng.play(msg.query, msg.randomSeed);
+          this.seed = scene.seed;
+          this.port.postMessage({ type: 'scene', scene });
         } else if (msg.type === 'autoRegen') {
           this.autoFrames = Math.round(msg.seconds * sampleRate);
           this.autoLeft = this.autoFrames;
@@ -281,7 +283,10 @@ if (typeof registerProcessor === 'function') {
     // from the message.
     autoRegen() {
       this.autoLeft = this.autoFrames;
-      const seed = Number((0.000001 + Math.random() * 0.999998).toFixed(6));
+      // The next seed follows from this scene's (host.js togetherSeed(seed, 'next')), so the page
+      // knows the next scene ahead and the chord strip shows it before it plays.
+      const seed = togetherSeed(this.seed, 'next');
+      this.seed = seed;
       const sampled = this.spec ? this.ng.sampleAllowed(this.spec, seed) : null;
       this.query = sampled ? sampled + this.extra : this.query.replace(/seed=[^&]*/, `seed=${seed.toFixed(6)}`);
       this.port.postMessage({ type: 'scene', auto: true, query: this.query, scene: this.ng.play(this.query, seed) });
@@ -294,6 +299,7 @@ if (typeof registerProcessor === 'function') {
     // Plays scene k (a crossfade, like Regen) and tells the page.
     playScene(k) {
       const seed = this.togetherSeed(k);
+      this.seed = seed;
       const sampled = this.together.spec ? this.ng.sampleAllowed(this.together.spec, seed) : null;
       this.query = sampled ? sampled + this.together.extra : this.query.replace(/seed=[^&]*/, `seed=${seed.toFixed(6)}`);
       this.port.postMessage({ type: 'scene', auto: true, together: true, k, start: k * this.together.period, query: this.query, scene: this.ng.play(this.query, seed) });
