@@ -61,6 +61,12 @@
      1 and 2 invert the canvas. 1 draws each color so it shows with its lightness flipped
      (white shows black, amber dark amber; Rainbow hues too). 2 draws white (shown black) and a color layer
      multiplies the white background to the chosen color. The panel stays dark. */
+  /* The chord strip (Picture → Chord strip): what plays and what comes, over the picture. */
+  #strip { position: fixed; left: 0; right: 0; top: max(8px, env(safe-area-inset-top)); width: 100%; height: 96px;
+           pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; }
+  #strip.on { opacity: 1; }
+  body.bg-light #strip, body.bg-color #strip { filter: invert(1); }
+  @media (min-width: 900px) { body:has(.panel.open) #strip { right: 440px; width: auto; } }
   #viz-tint { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; display: none; }
   body.bg-light #viz, body.bg-color #viz { filter: invert(1); }
   body.bg-light { background: #fff; }
@@ -366,8 +372,27 @@
   .preset-list span { grid-row: 2; font-size: 12.5px; color: var(--dim); }
   .preset-list i { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 14px; visibility: hidden; }
   .preset-list button[aria-selected="true"] i { visibility: visible; }
-  .feel-levels { display: grid; gap: 10px; }
-  .feel-level { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 14px; }
+  .tuning-seg { margin: 2px 0 12px; max-width: 260px; }
+  /* Scale | Chakra: controls that do nothing in the other tuning are hidden, and the layers
+     are named for what they play (Sound bed / Drone, Motifs / Bells). */
+  /* Listen together: the clock changes the scene, so Regen, Keep sound and Auto regen rest. */
+  .together-label { display: none; font-size: 13px; }
+  body.together .together-label { display: inline; }
+  body.together #auto-regen { display: none; }
+  body.together .auto-chip { pointer-events: none; }
+  body.tuning-chakra .scale-only, body:not(.tuning-chakra) .chakra-only,
+  body.tuning-chakra .lbl-scale, body:not(.tuning-chakra) .lbl-chakra { display: none !important; }
+  /* Details: every control of a tab, under its presets. */
+  .fold-body { display: grid; gap: 22px; margin-top: 14px; }
+  .fold-body > .subhead:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  body.tuning-chakra .more-fold.chakra-open > summary { display: none; }
+  .chakras { display: grid; gap: 6px; }
+  .chakra-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .chakra-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+  .chakra-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line); }
+  .tuning-chakra #light-color-rows, .tuning-chakra .lines-row { display: none; }   /* the chakra sets the color */
+  .chakra-hz { margin-left: auto; font: 13px var(--mono); opacity: 0.7; font-variant-numeric: tabular-nums; }
   .fx { display: grid; gap: 22px; }
   .transport .btn.icon { width: 34px; padding: 0; flex: none; }
   /* Phones: Play, Regen, Keep sound and the Auto chip fit on one row at 375 px (words only, no icons). */
@@ -380,6 +405,7 @@
 </head>
 <body>
 <canvas id="viz" aria-label="Visualization. Tap to show or hide the controls."></canvas>
+<canvas id="strip" aria-hidden="true"></canvas>
 <div id="viz-tint" aria-hidden="true"></div>
 <div id="tip" role="tooltip" hidden></div>
 <button class="handle" id="handle" aria-label="Show controls" aria-controls="panel" aria-expanded="true" hidden></button>
@@ -421,6 +447,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
     </button>
     <label class="chip auto-chip" title="Auto regen: a new scene after this time (the countdown shows the time left)">
+      <span class="together-label">Together</span>
       <span class="auto-next" id="auto-next" aria-live="off"></span>
       <select id="auto-regen" aria-label="Auto regen">
         <option value="0">Auto off</option>
@@ -437,87 +464,110 @@
 
   <p class="status" id="status" role="status"></p>
 
+  <div class="seg two tuning-seg" id="tuning-seg" role="radiogroup" aria-label="Tuning">
+    <button type="button" role="radio" data-tuning="scale" aria-checked="true" title="Scale: chords and phrases in a key and scale">Scale</button>
+    <button type="button" role="radio" data-tuning="chakra" aria-checked="false" title="Chakra: a drone on a chakra's Solfeggio frequency, with bells">Chakra</button>
+  </div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
   <form id="settings-form" autocomplete="off">
-    <section class="pane" id="pane-feel" data-tab="feel" data-name="Controls" role="tabpanel" aria-labelledby="tab-feel" hidden>
+    <section class="pane" id="pane-tuning" data-tab="tuning" data-name="Tuning" role="tabpanel" aria-labelledby="tab-tuning" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <div class="presets" id="presets"></div>
-        <p class="subhead">Levels</p>
-        <div class="feel-levels" id="feel-levels"></div>
-      </div>
-    </section>
-    <section class="pane" id="pane-mood" data-tab="mood" data-name="Mood" role="tabpanel" aria-labelledby="tab-mood" hidden>
-      <div class="pane-head"></div>
-      <div class="group">
-        <div class="map-wrap">
-          <div class="map" id="mood-map" tabindex="0" role="group"
-               aria-label="Mood map. Left to right: dark to bright scale. Bottom to top: calm to active. Arrow keys move the point."
-               aria-describedby="map-readout">
-            <span class="map-axis top">Active</span><span class="map-axis bottom">Calm</span>
-            <span class="map-axis left">Dark</span><span class="map-axis right">Bright</span>
-            <span class="map-range" id="map-range" hidden></span>
-            <span class="map-dot" id="map-dot"></span>
+        <div class="presets scale-only" data-lib="tuning"></div>
+        <details class="more-fold scale-only" data-fold="tuning"><summary>Details</summary>
+          <div class="fold-body">
+            <div class="map-wrap">
+              <div class="map" id="mood-map" tabindex="0" role="group"
+                   aria-label="Mood map. Left to right: dark to bright scale. Bottom to top: calm to active. Arrow keys move the point."
+                   aria-describedby="map-readout">
+                <span class="map-axis top">Active</span><span class="map-axis bottom">Calm</span>
+                <span class="map-axis left">Dark</span><span class="map-axis right">Bright</span>
+                <span class="map-range" id="map-range" hidden></span>
+                <span class="map-dot" id="map-dot"></span>
+              </div>
+            </div>
+            <p class="note" id="map-readout" aria-live="polite"></p>
+            <label class="switch"><span data-info="Off: the mood stays at the point. On: drag on the map to draw an area; Regen picks a point inside it.">Area</span>
+              <input type="checkbox" role="switch" id="map-area"></label>
+            <div class="picks-row" data-pick="key"></div>
+            <div class="picks-row" data-pick="scale"></div>
+            <div class="picks-row" data-pick="progression"></div>
+            <div class="row" data-key="tempo"></div>
           </div>
+        </details>
+        <div class="chakra-only">
+          <div class="row-top"><span data-info="A drone on the chakra's Solfeggio frequency (two octaves down), with its fifth and octave. The bells ring on the same pitch. The light takes the chakra's color. Tick more than one: Regen picks one of them.">Chakra</span><output id="chakra-out"></output></div>
+          <div class="chakras" id="chakras" role="group" aria-label="Chakra"></div>
         </div>
-        <p class="note" id="map-readout" aria-live="polite"></p>
-        <label class="switch"><span data-info="Off: the mood stays at the point. On: drag on the map to draw an area; Regen picks a point inside it.">Area</span>
-          <input type="checkbox" role="switch" id="map-area"></label>
-        <div class="picks-row" data-pick="key"></div>
-        <div class="picks-row" data-pick="scale"></div>
-        <div class="picks-row" data-pick="progression"></div>
-        <div class="row" data-key="tempo"></div>
       </div>
     </section>
-    <section class="pane" id="pane-motifs" data-tab="motifs" data-name="Motifs" role="tabpanel" aria-labelledby="tab-motifs" hidden>
+    <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" role="tabpanel" aria-labelledby="tab-instruments" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <p class="subhead">Instruments</p>
-        <div class="picks-row" data-pick="motifSounds"></div>
-        <div class="row" data-weights="motif"></div>
-        <p class="subhead">Phrases</p>
-        <div class="row" data-key="motifDensity"></div>
-        <div class="row" data-key="motifNoteLength"></div>
-        <div class="row" data-key="motifArticulation"></div>
-        <p class="subhead">Effects</p>
-        <div class="row" data-key="motifReverb"></div>
-        <div class="fx" data-fx="motif"><div class="picks-row" data-pick="motifFx"></div><div class="row" data-key="motifFxAmount"></div></div>
+        <div class="presets" data-lib="instruments"></div>
+        <details class="more-fold" data-fold="instruments"><summary>Details</summary>
+          <div class="fold-body">
+            <p class="subhead"><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></p>
+            <div class="row" id="pad-cells-row">
+              <div class="row-top"><span data-info="The chord sounds Regen may use for low, mid and high notes. Each box holds two sounds. A column with nothing on uses every sound. Chakra: the drone uses one sound from the Low and Mid columns.">Sounds</span><output id="pad-cells-out"></output></div>
+              <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
+            </div>
+            <div class="row scale-only" data-weights="pad"></div>
+            <div class="row scale-only" data-key="padWidth"></div>
+            <div class="row scale-only" data-key="padOverlap"></div>
+            <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
+            <div class="picks-row" data-pick="motifSounds"></div>
+            <div class="row scale-only" data-weights="motif"></div>
+          </div>
+        </details>
       </div>
     </section>
-    <section class="pane" id="pane-pad" data-tab="pad" data-name="Sound bed" role="tabpanel" aria-labelledby="tab-pad" hidden>
+    <section class="pane" id="pane-movement" data-tab="movement" data-name="Movement" role="tabpanel" aria-labelledby="tab-movement" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <p class="subhead">Instruments</p>
-        <div class="row" id="pad-cells-row">
-          <div class="row-top"><span data-info="The chord sounds Regen may use for low, mid and high notes. Each box holds two sounds. A column with nothing on uses every sound.">Sounds</span><output id="pad-cells-out"></output></div>
-          <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
-        </div>
-        <div class="row" data-weights="pad"></div>
-        <p class="subhead">Chords</p>
-        <div class="row" data-key="padLength"></div>
-        <div class="row" data-key="padDrift"></div>
-        <div class="row" data-key="padWidth"></div>
-        <div class="row" data-key="padOverlap"></div>
-        <div class="picks-row" data-pick="padTransition"></div>
-        <p class="subhead">Effects</p>
-        <div class="fx" data-fx="pad"><div class="picks-row" data-pick="padFx"></div><div class="row" data-key="padFxAmount"></div></div>
+        <div class="presets scale-only" data-lib="movement"></div>
+        <details class="more-fold chakra-open" data-fold="movement"><summary>Details</summary>
+          <div class="fold-body">
+            <p class="subhead"><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></p>
+            <div class="row scale-only" data-key="padLength"></div>
+            <div class="row" data-key="padDrift"></div>
+            <div class="picks-row scale-only" data-pick="padTransition"></div>
+            <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
+            <div class="row scale-only" data-key="motifDensity"></div>
+            <div class="row scale-only" data-key="motifNoteLength"></div>
+            <div class="row scale-only" data-key="motifArticulation"></div>
+            <div class="row chakra-only" data-key="bellRate"></div>
+          </div>
+        </details>
       </div>
     </section>
-    <section class="pane" id="pane-noise" data-tab="noise" data-name="Noise bed" role="tabpanel" aria-labelledby="tab-noise" hidden>
+    <section class="pane" id="pane-space" data-tab="space" data-name="Space" role="tabpanel" aria-labelledby="tab-space" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <p class="subhead">Sound</p>
-        <div class="row" data-key="noiseTone"></div>
-        <div class="row" data-key="noisePan"></div>
-        <div class="row" data-key="noiseWidth"></div>
-        <div class="picks-row" data-pick="noiseSweep"></div>
-        <p class="subhead">Effects</p>
-        <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
+        <div class="presets" data-lib="space"></div>
+        <details class="more-fold" data-fold="space"><summary>Details</summary>
+          <div class="fold-body">
+            <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
+            <div class="row" data-key="motifReverb"></div>
+            <div class="fx" data-fx="motif"><div class="picks-row" data-pick="motifFx"></div><div class="row" data-key="motifFxAmount"></div></div>
+            <p class="subhead"><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></p>
+            <div class="fx" data-fx="pad"><div class="picks-row" data-pick="padFx"></div><div class="row" data-key="padFxAmount"></div></div>
+            <p class="subhead">Noise bed</p>
+            <div class="row" data-key="noiseTone"></div>
+            <div class="row" data-key="noisePan"></div>
+            <div class="row" data-key="noiseWidth"></div>
+            <div class="picks-row" data-pick="noiseSweep"></div>
+            <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
+          </div>
+        </details>
       </div>
     </section>
     <section class="pane" id="pane-view" data-tab="view" data-name="Picture" role="tabpanel" aria-labelledby="tab-view" hidden>
       <div class="pane-head"></div>
       <div class="group" id="view-group">
+        <div class="presets" data-lib="picture"></div>
+        <details class="more-fold" data-fold="view"><summary>Details</summary>
+          <div class="fold-body">
         <p class="subhead"><span data-info="The shape the sound draws. Tick more than one: Regen picks one.">Shape</span></p>
         <div class="picks-row" data-look="shape"></div>
         <p class="subhead">Color</p>
@@ -529,7 +579,7 @@
         <div class="theme-rows" id="theme-rows" hidden>
           <div class="auto"><span data-info="The color that fills the screen.">Background color</span>
             <div class="swatches"><label class="custom" id="theme-bg" title="Background color">+<input type="color" aria-label="Background color"></label></div></div>
-          <div class="auto"><span data-info="The color of the lines: one color, or Rainbow (a random color for each voice).">Line color</span>
+          <div class="auto lines-row"><span data-info="The color of the lines: one color, or Rainbow (a random color for each voice).">Line color</span>
             <div class="swatches" role="radiogroup" aria-label="Line color">
               <button type="button" class="swatch rainbow" role="radio" id="theme-lines-rainbow" aria-label="Rainbow lines"></button>
               <label class="custom" id="theme-lines" role="radio" title="Line color">+<input type="color" aria-label="Line color"></label></div></div>
@@ -548,6 +598,8 @@
         <p class="subhead">Background</p>
         <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
           <input type="checkbox" role="switch" id="particles-on"></label>
+        <label class="switch"><span data-info="A band at the top of the screen with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, and a line at now. In Together it also shows the next scene before it plays.">Chord strip</span>
+          <input type="checkbox" role="switch" id="strip-on"></label>
         <p class="subhead">Light</p>
         <div class="row">
           <div class="row-top"><label for="glow" data-info="How much the light blooms around each line.">Glow</label><output id="glow-out" for="glow"></output></div>
@@ -558,6 +610,8 @@
           <input type="range" id="burn" min="0" max="1.25" step="0.01">
         </div>
         </div>
+          </div>
+        </details>
       </div>
     </section>
     <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" role="tabpanel" aria-labelledby="tab-mix" hidden>
@@ -593,8 +647,6 @@
     <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
       <div class="pane-head"></div>
       <div class="group">
-        <label class="switch"><span data-info="On: every setting, in a tab for each part: Mood, Motifs, Sound bed, Noise bed, Picture and Mix. Off: the presets and levels in the Controls tab.">Advanced controls</span>
-          <input type="checkbox" role="switch" class="advanced-switch" aria-label="Advanced controls: show every setting"></label>
         <div class="auto">
           <span data-info="Light or dark controls. System follows the phone or computer setting. The visualization keeps its own Theme.">Appearance</span>
           <div class="seg bg" role="radiogroup" aria-label="Appearance">
@@ -605,6 +657,13 @@
         </div>
         <label class="switch" for="touch-play"><span data-info="Press the screen for a note where its pitch is drawn. Hold and drag to glide.">Play by touch</span>
           <input type="checkbox" id="touch-play" role="switch"></label>
+      </div>
+      <div class="group">
+        <p class="subhead">Listen together</p>
+        <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the Auto regen time (at most 15 min), so Regen and Keep sound rest. A change to the sound stops Together on this device. Volume and the Picture stay your own.">Together</span>
+          <input type="checkbox" id="together" role="switch"></label>
+        <div class="line"><span class="fine" id="together-out"></span>
+          <button type="button" class="btn small" id="together-share">Share link</button></div>
         <div class="line"><span class="fine"><span id="seed-label">Seed</span> · <span id="engine-label"></span></span>
           <button type="button" class="btn small" id="reset-btn">Reset to defaults</button></div>
       </div>
@@ -619,7 +678,7 @@
     padLength: 'Length', padDrift: 'Drift', padWidth: 'Width', padOverlap: 'Blend', noiseLevel: 'Noise bed', noiseTone: 'Tone', noisePan: 'Pan', noiseWidth: 'Width',
     motifDensity: 'Density', motifNoteLength: 'Note length', motifArticulation: 'Smoothness', motifReverb: 'Reverb', motifLevel: 'Motifs',
     padLevel: 'Sound bed', volume: 'Volume', tempo: 'Tempo',
-    motifFxAmount: 'Amount', padFxAmount: 'Amount', noiseFxAmount: 'Amount',
+    motifFxAmount: 'Amount', padFxAmount: 'Amount', noiseFxAmount: 'Amount', bellRate: 'How often',
   };
   // Slider limits ([min, max, step]); every other slider is 0 … 1 in 0.01 steps.
   const LIMITS = { volume: [0, 1.5, 0.01], tempo: [30, 140, 1] };
@@ -632,19 +691,19 @@
     motifDensity: ['rare', 'often'], motifNoteLength: ['short', 'long'], motifArticulation: ['detached', 'smooth'],
     motifReverb: ['dry', 'spacious'],
     padLength: ['short', 'long'], padDrift: ['still', 'moving'], padWidth: ['close', 'wide'], padOverlap: ['separate', 'blended'],
-    noiseTone: ['dark', 'bright'], noisePan: ['left', 'right'], noiseWidth: ['narrow', 'wide'],
+    noiseTone: ['dark', 'bright'], noisePan: ['left', 'right'], noiseWidth: ['narrow', 'wide'], bellRate: ['rare', 'often'],
   };
   // Hover info for each slider row (labels with data-info show it as a tooltip).
   const INFO = {
     padLength: 'How long each chord lasts: low is short, high is long.',
-    padDrift: 'How much the sound bed moves: how fast and how deep its notes waver, and how far a note may leap to the next chord.',
+    padDrift: 'How much the sound bed (or the drone) moves: how fast and how deep its notes waver, and how far a note may leap to the next chord.',
     padWidth: 'How wide each chord is: low keeps its notes close; high spreads them out over the octave range.',
     padOverlap: 'How much each chord fades into the next: low changes cleanly, high blends them together.',
     noiseLevel: 'How loud the noise bed is.',
     noiseTone: 'How bright the noise bed is: low is a dark rumble, high is a bright hiss.',
     noisePan: 'Where the noise bed sits, from left (L) through the centre (C) to right (R).',
     noiseWidth: 'How far apart the two sides of the noise bed are: low is one narrow point, high is wide left and right.',
-    motifReverb: 'How much room the motifs ring in: low is dry and close, high is a large space that sets them back.',
+    motifReverb: 'How much room the motifs (or the bells) ring in: low is dry and close, high is a large space that sets them back.',
     motifDensity: 'How often motifs (short melodies and runs, over every octave, bass included) play.',
     motifNoteLength: 'How long each motif note lasts.',
     motifArticulation: 'Short, detached notes with gaps (left) to smooth notes that flow into each other (right).',
@@ -654,6 +713,7 @@
     tempo: 'The speed in beats per minute. Auto: from the mood (calm is slow, active is fast).',
     motifFxAmount: 'How strong the motifs\' effect is.', padFxAmount: 'How strong the sound bed\'s effect is.',
     noiseFxAmount: 'How strong the noise bed\'s effect is.',
+    bellRate: 'How often a bell rings: from about every 30 seconds (rare) to about every 6 seconds (often).',
   };
   // The sound names (from core/data/instruments.json; written by tools/instruments.py).
   // @instruments app begin
@@ -694,7 +754,12 @@
   // Pick lists: [value, label]. Keys with `auto` can also follow the mood map (not in the spec).
   const NOTES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
   const SCALE_NAMES = ['Phrygian', 'Aeolian', 'Dorian', 'Mixolydian', 'Ionian', 'Lydian', 'Locrian', 'Harmonic minor', 'Melodic minor'];
+  // Chakra tuning: name, Solfeggio Hz (the core's kChakraHz) and the light color, Root .. Crown.
+  const CHAKRAS = [['Root', 396, '#ff4d4d'], ['Sacral', 417, '#ff9a3d'], ['Solar plexus', 528, '#ffd84d'], ['Heart', 639, '#5fe08a'],
+                   ['Throat', 741, '#4db8ff'], ['Third eye', 852, '#7470ff'], ['Crown', 963, '#c27dff']];
   const PICKS = {
+    chakra: { label: 'Chakra', items: CHAKRAS.map(([name], i) => [i, name]),
+              info: 'The chakra: its Solfeggio frequency and color. Tick more than one: Regen picks one of them.' },
     key: { label: 'Key', auto: true, items: NOTES.map((n, i) => [i, n]),
            info: 'The home note. Auto: picked by the seed. Tick more than one: Regen picks one of them.' },
     scale: { label: 'Scale', auto: true, items: SCALE_NAMES.map((n, i) => [i, n]),
@@ -712,34 +777,37 @@
   // Settings that are a slider (one value or a range) in the allowed values.
   const SLIDER_KEYS = ['light', 'energy', 'motifLevel', 'padLevel', 'noiseLevel', 'motifFxAmount', 'padFxAmount', 'noiseFxAmount',
     'motifDensity', 'motifNoteLength', 'motifArticulation', 'motifReverb', 'padLength', 'padDrift', 'padWidth', 'padOverlap',
-    'noiseTone', 'noisePan', 'noiseWidth'];
+    'noiseTone', 'noisePan', 'noiseWidth', 'bellRate'];
   const FX_KEYS = ['motifFx', 'padFx', 'noiseFx'];
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
   const LOOK_STORE = 'in-halation.look';   // the Picture's allowed values: { shape: [ids], theme: [ids], color: [hex | 'rainbow'] }
-  const ADVANCED_STORE = 'in-halation.advanced';      // '1' = the detail tabs show instead of Controls (id feel)
-  const ADVANCED_TABS = ['mood', 'motifs', 'pad', 'noise', 'view', 'mix'];
-  const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { instruments, mood, effects, picture } (ids)
+  const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { tuning, instruments, movement, space, picture } (ids)
+  const FOLDS_STORE = 'in-halation.folds';      // the tabs whose Details are open: [tab ids]
   const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
-  // The keys each preset library sets (the Controls tab's rows).
+  const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
+  const TOGETHER_MAX = 900;
+  const STRIP_STORE = 'in-halation.strip';       // the chord strip: '1' on (default), '0' off                       // s: the longest scene (a join seeks through at most this)
+  // The tabs (and their preset libraries): Tuning (what decides the pitches), Instruments
+  // (which sounds play), Movement (how the layers move), Space (reverb, effects, the noise
+  // bed), then Picture and Mix. Each key is in one tab.
   const LIBRARY_KEYS = {
+    tuning: ['light', 'energy', 'key', 'scale', 'progression', 'tempo'],
     instruments: ['padCells', 'padOctaveWeights', 'padWidth', 'padOverlap', 'motifSounds', 'motifOctaveWeights'],
-    mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo', 'padLength', 'padDrift', 'padTransition',
-           'motifDensity', 'motifNoteLength', 'motifArticulation'],
-    effects: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
-              'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
+    movement: ['padLength', 'padDrift', 'padTransition', 'motifDensity', 'motifNoteLength', 'motifArticulation'],
+    space: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
+            'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
   };
-  // The keys of each advanced tab (its ⋯ menu). The tabs follow the layers; the preset
-  // libraries keep their own groups (LIBRARY_KEYS).
+  // Keys used by one tuning only: the other tuning hides them, and its Regen keeps them.
+  const SCALE_ONLY = ['light', 'energy', 'key', 'scale', 'progression', 'tempo', 'padLength', 'padTransition', 'padWidth',
+                      'padOverlap', 'padOctaveWeights', 'motifOctaveWeights', 'motifDensity', 'motifNoteLength', 'motifArticulation'];
+  const CHAKRA_ONLY = ['chakra', 'bellRate'];
+  // The keys of each tab's ⋯ menu in the current tuning.
   const SECTION_KEYS = {
-    mood: ['light', 'energy', 'key', 'scale', 'progression', 'tempo'],
-    motifs: ['motifSounds', 'motifOctaveWeights', 'motifDensity', 'motifNoteLength', 'motifArticulation',
-             'motifReverb', 'motifFx', 'motifFxAmount'],
-    pad: ['padCells', 'padOctaveWeights', 'padLength', 'padDrift', 'padWidth', 'padOverlap', 'padTransition',
-          'padFx', 'padFxAmount'],
-    noise: ['noiseTone', 'noisePan', 'noiseWidth', 'noiseSweep', 'noiseFx', 'noiseFxAmount'],
-    mix: ['motifLevel', 'padLevel', 'noiseLevel'],
+    tuning: [...LIBRARY_KEYS.tuning, 'chakra'], instruments: LIBRARY_KEYS.instruments,
+    movement: [...LIBRARY_KEYS.movement, 'bellRate'], space: LIBRARY_KEYS.space, mix: ['motifLevel', 'padLevel', 'noiseLevel'],
   };
-  const SECTION_NAMES = { mood: 'Mood', motifs: 'Motifs', pad: 'Sound bed', noise: 'Noise bed', mix: 'Mix' };
+  const sectionKeys = (id) => SECTION_KEYS[id].filter((k) => !(chakraOn() ? SCALE_ONLY : CHAKRA_ONLY).includes(k));
+  const SECTION_NAMES = { tuning: 'Tuning', instruments: 'Instruments', movement: 'Movement', space: 'Space', mix: 'Mix' };
   // Mood map: light (x) picks one of six scales, dark to bright; energy (y) sets tempo
   // (about 42 + 70 × energy bpm), how much the chords move, and timbre roughness.
   const SCALES = ['Phrygian', 'Aeolian', 'Dorian', 'Mixolydian', 'Ionian', 'Lydian'];
@@ -768,8 +836,16 @@
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    remove: (k) => { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } },
   };
 
+  // Tuning: 'scale' or 'chakra' (in-halation.tuning). One set of settings: the Scale keys
+  // and the Chakra keys (chakra, bellRate) are separate, the rest is shared. The query has
+  // `chakra` only in the Chakra tuning (the core plays the drone when it is there); the
+  // chosen chakra is kept in the spec.
+  const TUNING_STORE = 'in-halation.tuning';
+  let tuning = store.get(TUNING_STORE) === 'chakra' ? 'chakra' : 'scale';
+  const chakraOn = () => tuning === 'chakra';
   const state = {
     local: null, bytes: null, settings: null, seed: 0.5, scene: null,
     ctx: null, node: null, playing: false, visual: null,
@@ -781,9 +857,17 @@
     // The allowed values (what Regen may pick); read in init, after the settings.
     spec: null, look: null, freeze: store.get(FREEZE_STORE) === '1',
     pending: 0, suspendTimer: 0,
+    together: togetherFrom((() => { try { return JSON.parse(store.get(TOGETHER_STORE) || 'null'); } catch (e) { return null; } })()),
     viz: VIEWS[Number(store.get(VIZ_STORE))] || VIEWS[0],   // stored as a shape id
   };
 
+  // Listen together, from storage or a link: { period, seed, spec } with sane values, or null.
+  function togetherFrom(t) {
+    if (!t || typeof t !== 'object') return null;
+    const period = Math.round(Number(t.period)), seed = Number(t.seed);
+    if (!(period >= 30 && period <= TOGETHER_MAX) || !(seed > 0 && seed < 1) || !t.spec || typeof t.spec !== 'object') return null;
+    return { period, seed, spec: t.spec };
+  }
   const randomSeed = () => Number((0.000001 + Math.random() * 0.999998).toFixed(6));
   function status(text) { $('status').textContent = text || ''; }
 
@@ -803,7 +887,8 @@
       `&padTransition=${s.padTransition}` +
       `&noiseSweep=${s.noiseSweep}&noiseTone=${n(s.noiseTone)}&noisePan=${n(s.noisePan)}&noiseWidth=${n(s.noiseWidth)}` +
       `&motifFx=${s.motifFx}&motifFxAmount=${n(s.motifFxAmount)}&padFx=${s.padFx}&padFxAmount=${n(s.padFxAmount)}` +
-      `&noiseFx=${s.noiseFx}&noiseFxAmount=${n(s.noiseFxAmount)}` + explicitQuery(s);
+      `&noiseFx=${s.noiseFx}&noiseFxAmount=${n(s.noiseFxAmount)}&bellRate=${n(s.bellRate)}` +
+      (chakraOn() ? `&chakra=${s.chakra}` : '') + explicitQuery(s);
   }
   // The explicit picks (unset = from the seed and the mood map): key, scale, chord pattern,
   // tempo, the allowed sounds and the octave weights.
@@ -829,8 +914,10 @@
       while (a.length < n) a.push(0);
       return a.some((x) => x > 0) ? a : null;
     };
-    const t = Number(p.get('tempo'));
-    return { key: int('key', -1, -1, 11), scale: int('scale', -1, -1, 8), progression: int('progression', -1, -1, 7),
+    const t = Number(p.get('tempo')), rate = Number(p.get('bellRate'));
+    return { chakra: int('chakra', state.settings ? state.settings.chakra : 0, 0, CHAKRAS.length - 1),
+             bellRate: p.get('bellRate') && Number.isFinite(rate) ? Math.min(1, Math.max(0, rate)) : 0.5,
+             key: int('key', -1, -1, 11), scale: int('scale', -1, -1, 8), progression: int('progression', -1, -1, 7),
              tempo: p.get('tempo') && t > 0 ? Math.min(140, Math.max(30, Math.round(t))) : 0,
              padCells: int('padCells', 0, 0, 4095), motifSounds: int('motifSounds', 0, 0, 255),
              padOctaveWeights: weights('padOctaveWeights', 6), motifOctaveWeights: weights('motifOctaveWeights', 7) };
@@ -852,14 +939,15 @@
   function showScene() {
     const sc = state.scene;
     if (!sc) return;
-    $('scene-meta').textContent = `${sc.key} · ${Math.round(sc.tempo)} bpm`;
-    $('scene-chords').replaceChildren(...sc.chords.map((c) => Object.assign(document.createElement('span'), { textContent: c })));
+    const chakra = chakraOn();
+    $('scene-meta').textContent = chakra ? sc.key : `${sc.key} · ${Math.round(sc.tempo)} bpm`;
+    $('scene-chords').replaceChildren(...(chakra ? ['Drone · bells · noise'] : sc.chords).map((c) => Object.assign(document.createElement('span'), { textContent: c })));
     $('seed-label').textContent = `Seed ${state.seed.toFixed(6)}`;
     if (state.spec && $('tempo-out')) { syncPicks(); syncMoodMap(); }   // Auto keys show the scene's values
     if ('mediaSession' in navigator && 'MediaMetadata' in window) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: `${sc.key} · ${Math.round(sc.tempo)} bpm`, artist: 'in halation' });
+          title: chakra ? sc.key : `${sc.key} · ${Math.round(sc.tempo)} bpm`, artist: 'in halation' });
       } catch (e) { /* unsupported */ }
     }
   }
@@ -910,21 +998,28 @@
         }
         if (!state.freeze) sampleLook();
         save();
-        recordStep('Auto regen');
-        state.autoAt = Date.now() + state.autoMinutes * 60000;
+        recordStep(m.together ? 'Together' : 'Auto regen');
+        if (!m.together) state.autoAt = Date.now() + state.autoMinutes * 60000;
       }
       state.scene = m.scene;
+      // When the scene starts, on the clock as heard (the strip): Together gives it exactly.
+      state.sceneStart = m.together ? m.start : Date.now() / 1000 + audioLatency();
+      state.sceneQuery = m.query || query();   // what plays (the strip's planner plays it too)
+      state.sceneSeed = m.scene.seed;
       showScene();
     }
+    else if (m.type === 'joined') { if ($('status').textContent === 'Joining…') status(''); }
     else if (m.type === 'error') status(m.message);
   }
 
   async function play() {
     try {
       await ensureAudio();
+      sendAllowed();   // the allowed values and Together go first: a Together play joins the clock
       state.node.port.postMessage({ type: 'play', query: query(), randomSeed: state.seed });
       state.playing = true;
-      status('');
+      if (state.together) status('Joining…');
+      else if (!$('status').textContent.startsWith('Together is off')) status('');
       updatePlayButton();
       armAutoRegen();
     } catch (e) {
@@ -958,6 +1053,7 @@
       state.node.port.postMessage({ type: 'autoRegen', seconds });
     }
     if (seconds) state.autoAt = Date.now() + seconds * 1000;
+    if (state.playing && state.together) state.autoAt = Date.now() + 1000;   // the worklet's autoLeft sets it
   }
   // Back from the background: wake the audio if the phone suspended it.
   document.addEventListener('visibilitychange', () => {
@@ -993,7 +1089,7 @@
     for (const key of SLIDER_KEYS) out[key] = s[key] ?? 0.5;
     for (const key of ['key', 'scale', 'progression']) if (s[key] >= 0) out[key] = { pick: [s[key]] };
     if (s.tempo > 0) out.tempo = s.tempo;
-    for (const key of ['padTransition', 'noiseSweep', ...FX_KEYS]) out[key] = { pick: [s[key] || 0] };
+    for (const key of ['chakra', 'padTransition', 'noiseSweep', ...FX_KEYS]) out[key] = { pick: [s[key] || 0] };
     out.padCells = s.padCells || 0;
     out.motifSounds = s.motifSounds || 0;
     out.padOctaveWeights = s.padOctaveWeights || octWeights(s.padOctaveLow, s.padOctaveHigh, 6);
@@ -1032,24 +1128,224 @@
     return out;
   }
   function storeSpec() {
+    leaveTogether();
     store.set(SPEC_STORE, JSON.stringify(state.spec));
     sendAllowed();
     noteChange();
-    syncFeel();   // a preset row shows "Edited" when its keys no longer match
+    syncPresets();   // a preset row shows "Edited" when its keys no longer match
   }
   // What Regen samples: the spec, or with Keep sound (code: freeze) on every setting fixed where it is (Key,
   // Scale and Tempo too, from the scene when they are Auto), so only the seed changes.
+  // The other tuning's keys stay where they are (Chakra: the Scale keys; Scale: no chakra,
+  // so the sampled query plays the chords).
   function activeSpec() {
-    if (!state.freeze) return state.spec;
-    const s = state.settings, out = specFrom(s);
-    for (const key of ['key', 'scale']) if (!(s[key] >= 0)) { const v = sceneValue(key); if (v >= 0) out[key] = { pick: [v] }; }
-    if (!(s.tempo > 0)) { const v = sceneValue('tempo'); if (v > 0) out.tempo = v; }
+    const s = state.settings, fixed = specFrom(s);
+    const out = state.freeze ? fixed : { ...state.spec };
+    if (state.freeze && !chakraOn()) {
+      for (const key of ['key', 'scale']) if (!(s[key] >= 0)) { const v = sceneValue(key); if (v >= 0) out[key] = { pick: [v] }; }
+      if (!(s.tempo > 0)) { const v = sceneValue('tempo'); if (v > 0) out.tempo = v; }
+    }
+    if (chakraOn()) for (const key of SCALE_ONLY) { if (key in fixed) out[key] = fixed[key]; else delete out[key]; }
+    else delete out.chakra;
     return out;
   }
   // The worklet's auto regen samples the same spec (Volume is never random: it is added).
   function sendAllowed() {
-    if (state.node)
-      state.node.port.postMessage({ type: 'allowed', spec: JSON.stringify(activeSpec()), extra: `&volume=${Number(state.settings.volume.toFixed(3))}` });
+    if (!state.node) return;
+    const extra = `&volume=${Number(state.settings.volume.toFixed(3))}`;
+    state.node.port.postMessage({ type: 'allowed', spec: JSON.stringify(activeSpec()), extra });
+    const t = state.together, ctx = state.ctx;
+    state.node.port.postMessage({ type: 'together', on: !!t, period: t && t.period, seed: t && t.seed,
+      spec: t && JSON.stringify(t.spec), extra, latency: (ctx.outputLatency || 0) + (ctx.baseLatency || 0) });
+  }
+
+  const audioLatency = () => (state.ctx ? (state.ctx.outputLatency || 0) + (state.ctx.baseLatency || 0) : 0);
+
+  // ---- chord strip ----------------------------------------------------------------------
+  // A band over the top of the picture with what plays and what comes, on a time line (12 s
+  // back, 96 s ahead) and a pitch axis: the chord voices as soft bands, the motif notes as thin
+  // marks, the chord names as plain text, a line at now, and where the next scene starts. The
+  // notes are the engine's own: a silent planner engine (12 kHz, the same notes as 48 kHz) plays
+  // the scene and seeks ahead of now, recording each note as it is scheduled (Engine::
+  // setPlanning). In Together the next scene is known too (the clock and the link's seed), so
+  // its notes show before they play; with Auto regen only the time of the change is known.
+  const STRIP = { back: 12, ahead: 96, h: 96, top: 18, rate: 12000, step: 20 };
+  const stripCanvas = $('strip'), sg = stripCanvas.getContext('2d');
+  let stripOn = store.get(STRIP_STORE) !== '0', nextScene = null;
+  const plans = [];   // {id, start, query, seed, chords, chord, engine, upto, notes}
+  const chordSeconds = (tempo, padLength) => Math.max(7, (60 / tempo) * (12 - (1 - padLength) * 5));
+  // The plan of one scene (start: seconds on the clock as heard), made once and kept for two.
+  function planFor(start, q, seed, sc) {
+    const id = `${start.toFixed(3)}|${seed}`;
+    let p = plans.find((x) => x.id === id);
+    if (p) return p;
+    const engine = plans.length >= 2 ? plans.shift().engine : new InHalationWasm(state.module, STRIP.rate);
+    engine.setPlanning(true);
+    engine.play(q, seed);
+    engine.takePlan();
+    p = { id, start, query: q, seed, key: sc.key, tempo: sc.tempo, chords: sc.chords,
+          chord: chordSeconds(sc.tempo, parse(q).traits.padLength), engine, upto: 0, notes: [] };
+    plans.push(p);
+    return p;
+  }
+  // Plans ahead to `until` (s on the clock), at most STRIP.step s of the scene per frame.
+  function planAhead(p, until) {
+    const need = Math.min(until - p.start, 3600) - p.upto;
+    if (need <= 0) return;
+    const s = Math.min(STRIP.step, need);
+    p.engine.seek(s);
+    p.upto += s;
+    for (const n of p.engine.takePlan()) p.notes.push(n);
+    const old = Date.now() / 1000 - STRIP.back - p.start;   // drop what has scrolled away
+    if (p.notes.length > 400 && p.notes[0].time + p.notes[0].duration < old) p.notes = p.notes.filter((n) => n.time + n.duration >= old);
+  }
+  // The next Together scene (worked out once per scene, on the page's own engine).
+  function upcoming() {
+    const t = state.together;
+    if (!t || !state.local || state.sceneStart === undefined) return null;
+    const k = Math.round(state.sceneStart / t.period) + 1;
+    if (nextScene && nextScene.k === k) return nextScene;
+    const seed = togetherSeed(t.seed, k);
+    const sampled = state.local.sampleAllowed(JSON.stringify(t.spec), seed);
+    if (!sampled) return null;
+    const q = `${sampled}&volume=${Number(state.settings.volume.toFixed(3))}`;
+    nextScene = { k, start: k * t.period, query: q, seed, scene: state.local.preview(q, seed) };
+    return nextScene;
+  }
+  let pitchLo = Math.log2(110), pitchHi = Math.log2(1760);   // the pitch axis (eased)
+  function drawStrip(dt) {
+    const show = stripOn && state.playing && state.scene && !chakraOn() && state.sceneStart !== undefined && state.module;
+    stripCanvas.classList.toggle('on', !!show);
+    if (!show) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = stripCanvas.clientWidth, H = STRIP.h;
+    if (stripCanvas.width !== Math.round(W * dpr) || stripCanvas.height !== Math.round(H * dpr)) {
+      stripCanvas.width = Math.round(W * dpr); stripCanvas.height = Math.round(H * dpr);
+    }
+    sg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sg.clearRect(0, 0, W, H);
+    const now = Date.now() / 1000, t0 = now - STRIP.back, t1 = now + STRIP.ahead, pad = 16;
+    const x = (t) => pad + ((t - t0) / (t1 - t0)) * (W - 2 * pad);
+    const cur = planFor(state.sceneStart, state.sceneQuery || query(), state.sceneSeed ?? state.seed, state.scene);
+    const up = upcoming();
+    const next = up ? planFor(up.start, up.query, up.seed, up.scene) : null;
+    const end = next ? next.start : state.autoAt ? state.autoAt / 1000 : Infinity;
+    planAhead(cur, Math.min(end, t1) + 2);
+    if (next && next.start < t1) planAhead(next, t1 + 2);
+    // The pitch axis follows the notes in view (eased, so it doesn't jump).
+    let lo = Infinity, hi = -Infinity;
+    for (const p of [cur, next]) {
+      if (!p) continue;
+      for (const n of p.notes) {
+        const a = p.start + n.time;
+        if (a > t1 || a + n.duration < t0) continue;
+        const f = Math.log2(n.frequency);
+        lo = Math.min(lo, f); hi = Math.max(hi, f);
+      }
+    }
+    if (lo <= hi) {
+      const mid = (lo + hi) / 2, half = Math.max(1, (hi - lo) / 2 + 0.25), k = 1 - Math.exp(-dt / 1.5);
+      pitchLo += (mid - half - pitchLo) * k;
+      pitchHi += (mid + half - pitchHi) * k;
+    }
+    const y = (f) => H - 8 - ((Math.log2(f) - pitchLo) / (pitchHi - pitchLo)) * (H - STRIP.top - 16);
+    const d = pic(), ink = d.theme === 3 ? (d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines) : d.rainbow ? '#ffffff' : d.color;
+    sg.fillStyle = sg.strokeStyle = ink;
+    // One scene's notes between `from` and `to` (on the clock); dim = the next scene.
+    const notes = (p, from, to, dim) => {
+      for (const kind of [0, 1]) {
+        for (const n of p.notes) {
+          if (n.kind !== kind) continue;
+          const a = Math.max(p.start + n.time, from), b = Math.min(p.start + n.time + n.duration, to);
+          if (b < t0 || a > t1 || b <= a) continue;
+          const xa = x(a), xb = Math.max(x(b), xa + 2), yy = y(n.frequency);
+          const sounding = now >= a && now < b, past = b < now;
+          if (kind === 0) {   // a chord voice: a soft band
+            sg.globalAlpha = dim ? 0.1 : sounding ? 0.3 : past ? 0.08 : 0.16;
+            sg.fillRect(xa, yy - 2.5, xb - xa, 5);
+          } else {            // a motif note: a thin mark, bright while it sounds
+            sg.globalAlpha = dim ? 0.4 : sounding ? 1 : past ? 0.3 : 0.75;
+            sg.fillRect(xa, yy - 0.75, Math.max(2, xb - xa), 1.5);
+          }
+        }
+      }
+      // The chord names, as plain text where each chord starts.
+      sg.font = '11px system-ui, sans-serif';
+      sg.textAlign = 'left';
+      sg.textBaseline = 'top';
+      const first = Math.max(0, Math.floor((Math.max(from, t0) - p.start - 0.08) / p.chord));
+      for (let i = first; p.chords.length; i++) {
+        const a = p.start + 0.08 + i * p.chord;
+        if (a >= Math.min(to, t1)) break;
+        const playing = !dim && now >= a && now < a + p.chord;
+        sg.globalAlpha = dim ? 0.4 : playing ? 0.95 : a < now ? 0.3 : 0.55;
+        sg.fillText(p.chords[i % p.chords.length], x(Math.max(a, from)) + 2, 2);
+      }
+    };
+    notes(cur, cur.start, end, false);
+    if (end < t1) {   // where the scene changes
+      const xe = x(end);
+      sg.globalAlpha = 0.5;
+      sg.setLineDash([2, 3]);
+      sg.beginPath(); sg.moveTo(xe + 0.5, 0); sg.lineTo(xe + 0.5, H); sg.stroke();
+      sg.setLineDash([]);
+      sg.globalAlpha = 0.7;
+      sg.textBaseline = 'bottom';
+      sg.fillText(next ? `next · ${next.key} · ${Math.round(next.tempo)} bpm` : 'new scene', xe + 6, H);
+      if (next) notes(next, next.start, Infinity, true);
+    }
+    const xn = x(now);   // now
+    sg.globalAlpha = 0.85;
+    sg.fillRect(Math.round(xn) - 0.5, STRIP.top - 2, 1, H - STRIP.top);
+    sg.globalAlpha = 1;   // soft edges
+    sg.globalCompositeOperation = 'destination-out';
+    for (const [a, b] of [[0, pad * 3], [W, W - pad * 3]]) {
+      const grad = sg.createLinearGradient(a, 0, b, 0);
+      grad.addColorStop(0, 'rgba(0,0,0,1)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      sg.fillStyle = grad;
+      sg.fillRect(Math.min(a, b), 0, Math.abs(b - a), H);
+    }
+    sg.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- listen together ----------------------------------------------------------------
+  // Devices with the same Together link play the same scenes at the same time, with no server:
+  // scene k = floor(clock / period) starts at k × period on each device's clock, and its seed
+  // comes from the link's seed and k (the worklet: join, togetherSeed). Play joins mid-scene.
+  function setTogether(t, note) {
+    state.together = t;
+    if (t) store.set(TOGETHER_STORE, JSON.stringify(t)); else store.remove(TOGETHER_STORE);
+    syncTogether();
+    sendAllowed();
+    if (t && state.playing) { play(); status('Joining…'); }
+    else armAutoRegen();
+    if (note !== undefined) status(note);
+  }
+  // Together on: the timeline uses what Regen would sample now, and the scene length of Auto
+  // regen (Off: 3 min; at most 15 min, so a join stays quick).
+  function startTogether() {
+    const minutes = state.autoMinutes || 3;
+    setTogether({ period: Math.min(TOGETHER_MAX, Math.round(minutes * 60)), seed: state.seed, spec: activeSpec() },
+      'Together is on. Share the link: every device that opens it and taps Play hears the same sound.');
+  }
+  // A change to the sound leaves the timeline (this device only).
+  function leaveTogether() {
+    if (state.together) setTogether(null, 'Together is off: you changed the sound on this device.');
+  }
+  function syncTogether() {
+    const t = state.together;
+    document.body.classList.toggle('together', !!t);
+    $('together').checked = !!t;
+    $('together-share').disabled = !t;
+    $('regen-btn').disabled = !!t || !state.local;
+    $('freeze-btn').disabled = !!t;
+    const len = t ? (t.period >= 60 ? `${t.period / 60} min` : `${t.period} s`) : '';
+    $('together-out').textContent = t ? `A new scene every ${len}, on the clock` : 'Off';
+  }
+  // The Together link: the normal link with the timeline's seed and allowed values, and its period.
+  function togetherLink() {
+    const t = state.together;
+    const q = query().replace(/seed=[^&]*/, `seed=${t.seed.toFixed(6)}`);
+    return `${linkFor(q, VIEWS.indexOf(state.viz), state.display, t.spec)}&together=${t.period}`;
   }
   function setFreeze(on) {
     state.freeze = on;
@@ -1177,7 +1473,7 @@
     storeLook();
     fitLook();
     syncLook();
-    syncFeel();
+    syncPresets();
   }
   // A tap on a chip or swatch: tick or clear it (at least one stays ticked).
   function toggleLook(key, v) {
@@ -1188,7 +1484,7 @@
   // Regen: a value from each list (theme first, as Color has no Rainbow).
   function sampleLook() {
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    for (const key of ['shape', 'theme', 'color']) {
+    for (const key of chakraOn() ? ['shape', 'theme'] : ['shape', 'theme', 'color']) {   // Chakra: the chakra sets the color
       let list = state.look[key];
       if (key === 'theme' && !phosphor) list = list.filter((v) => v !== 3);
       if (key === 'color' && state.display.theme === 2) list = list.filter((v) => v !== 'rainbow');
@@ -1212,7 +1508,7 @@
                      : lookFrom();
     storeLook();
     syncLook();
-    syncFeel();
+    syncPresets();
   }
   function resetLook() {
     setViz(VIEWS[0]);
@@ -1263,6 +1559,7 @@
 
   // Regen: a new seed, and a new pick inside the allowed values (Volume is kept).
   function regen() {
+    if (state.together) return;   // the clock picks the scenes
     state.seed = randomSeed();
     const sampled = state.local.sampleAllowed(activeSpec(), state.seed);
     if (sampled) {
@@ -1299,7 +1596,7 @@
     shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color',
     glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', motifSounds: 'Motif sounds',
-    padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
+    padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves', chakra: 'Chakra', bellRate: 'Bell rate',
   });
   function describe(before, after) {
     const a = new URLSearchParams(before || ''), b = new URLSearchParams(after), names = KEY_NAMES(), out = [];
@@ -1430,7 +1727,7 @@
     syncLook();
     // A new shape fades in while the old one fades out (both are drawn), over VIZ_FADE s.
     if (from && from !== mode) vizFade = { from, t: 0 };
-    syncFeel();
+    syncPresets();
   }
   const VIZ_FADE = 1.2;   // seconds
   let vizFade = null;     // { from, t }: a shape change in progress
@@ -1583,6 +1880,20 @@
   // a library whose keys no longer match its preset shows "Edited".
   // @presets begin (written by tools/presets.py from core/data/presets.json; don't edit here)
   const PRESETS = {
+    tuning: [
+      {"id": "night-drift", "name": "Night drift", "group": "Calm", "blurb": "Dark scale, slow tempo", "spec": {"light": {"range": [0, 0.3]}, "energy": {"range": [0, 0.25]}}},
+      {"id": "harmonic-night", "name": "Harmonic night", "group": "Calm", "blurb": "Harmonic minor, slow", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.15, 0.35]}, "scale": {"pick": [7]}}},
+      {"id": "lullaby", "name": "Lullaby", "group": "Calm", "blurb": "Major, slow", "spec": {"light": {"range": [0.67, 0.83]}, "energy": {"range": [0, 0.15]}, "tempo": {"range": [46, 58]}}},
+      {"id": "still-dawn", "name": "Still dawn", "group": "Calm", "blurb": "Bright scale, very slow", "spec": {"light": {"range": [0.8, 1]}, "energy": {"range": [0, 0.15]}}},
+      {"id": "dusk", "name": "Dusk", "group": "Steady", "blurb": "Dark scale, steady tempo", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.35, 0.55]}}},
+      {"id": "rain-window", "name": "Rain on the window", "group": "Steady", "blurb": "Minor, gentle tempo", "spec": {"light": {"range": [0.17, 0.4]}, "energy": {"range": [0.2, 0.4]}}},
+      {"id": "deep-focus", "name": "Deep focus", "group": "Steady", "blurb": "Mixolydian, steady", "spec": {"light": {"range": [0.5, 0.65]}, "energy": {"range": [0.25, 0.4]}}},
+      {"id": "lydian-float", "name": "Lydian float", "group": "Steady", "blurb": "Lydian, bright and open", "spec": {"light": {"range": [0.7, 1]}, "energy": {"range": [0.3, 0.5]}, "scale": {"pick": [5]}}},
+      {"id": "walking", "name": "Walking", "group": "Active", "blurb": "Dorian, moving along", "spec": {"light": {"range": [0.34, 0.5]}, "energy": {"range": [0.4, 0.6]}}},
+      {"id": "pulse", "name": "Pulse", "group": "Active", "blurb": "Fast, a middle scale", "spec": {"light": {"range": [0.4, 0.7]}, "energy": {"range": [0.8, 1]}}},
+      {"id": "bright-day", "name": "Bright day", "group": "Active", "blurb": "Major, quick", "spec": {"light": {"range": [0.6, 0.85]}, "energy": {"range": [0.6, 0.9]}}},
+      {"id": "anywhere", "name": "Anywhere", "group": "Any", "blurb": "Any scale, any tempo", "spec": {"light": {"range": [0, 1]}, "energy": {"range": [0, 1]}}},
+    ],
     instruments: [
       {"id": "glass-bells", "name": "Glass and bells", "group": "High", "blurb": "Glass pads, ringing bells", "spec": {"padCells": 48, "padOctaveWeights": [0, 0, 1, 1, 1, 0], "padWidth": {"range": [0.55, 0.8]}, "padOverlap": 0.75, "motifSounds": 5, "motifOctaveWeights": [0, 0, 0, 1, 1, 1, 0]}},
       {"id": "airy-strings", "name": "Airy strings", "group": "High", "blurb": "High strings, light bells", "spec": {"padCells": 3076, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.5, 0.9]}, "padOverlap": 0.7, "motifSounds": 33, "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
@@ -1596,21 +1907,20 @@
       {"id": "singing-bowls", "name": "Singing bowls", "group": "Low", "blurb": "Warm low pads, bowls and deep bells", "spec": {"padCells": 193, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.6, 0.9]}, "padOverlap": 0.9, "motifSounds": 10, "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
       {"id": "everything", "name": "Everything", "group": "Any", "blurb": "Any sound, any register", "spec": {"padCells": 0, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.3, 0.9]}, "padOverlap": {"range": [0.6, 0.9]}, "motifSounds": 0, "motifOctaveWeights": [0, 0, 1, 1, 1, 1, 0]}},
     ],
-    mood: [
-      {"id": "night-drift", "name": "Night drift", "group": "Calm", "blurb": "Dark, calm and slow", "spec": {"light": {"range": [0, 0.3]}, "energy": {"range": [0, 0.25]}, "padLength": {"range": [0.7, 1]}, "padDrift": {"range": [0.2, 0.4]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.6, 0.85]}, "motifArticulation": 0.3}},
-      {"id": "harmonic-night", "name": "Harmonic night", "group": "Calm", "blurb": "Harmonic minor, slow and dark", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.15, 0.35]}, "scale": {"pick": [7]}, "padLength": {"range": [0.7, 0.9]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.25, 0.4]}, "motifNoteLength": {"range": [0.55, 0.75]}, "motifArticulation": 0.3}},
-      {"id": "lullaby", "name": "Lullaby", "group": "Calm", "blurb": "Major, slow, long notes", "spec": {"light": {"range": [0.67, 0.83]}, "energy": {"range": [0, 0.15]}, "tempo": {"range": [46, 58]}, "padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15}},
-      {"id": "still-dawn", "name": "Still dawn", "group": "Calm", "blurb": "Bright and very slow", "spec": {"light": {"range": [0.8, 1]}, "energy": {"range": [0, 0.15]}, "padLength": {"range": [0.85, 1]}, "padDrift": {"range": [0.05, 0.2]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.1, 0.25]}, "motifNoteLength": {"range": [0.7, 0.9]}, "motifArticulation": 0.2}},
-      {"id": "dusk", "name": "Dusk", "group": "Steady", "blurb": "Dark, with chords that step", "spec": {"light": {"range": [0.1, 0.3]}, "energy": {"range": [0.35, 0.55]}, "padLength": {"range": [0.5, 0.7]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.35, 0.5]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.35}},
-      {"id": "rain-window", "name": "Rain on the window", "group": "Steady", "blurb": "Minor, soft and a little busy", "spec": {"light": {"range": [0.17, 0.4]}, "energy": {"range": [0.2, 0.4]}, "padLength": {"range": [0.6, 0.85]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.35, 0.55]}, "motifArticulation": 0.55}},
-      {"id": "deep-focus", "name": "Deep focus", "group": "Steady", "blurb": "Even and steady, for work", "spec": {"light": {"range": [0.5, 0.65]}, "energy": {"range": [0.25, 0.4]}, "padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.2, 0.35]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.45}},
-      {"id": "lydian-float", "name": "Lydian float", "group": "Steady", "blurb": "Bright and open, slowly moving", "spec": {"light": {"range": [0.7, 1]}, "energy": {"range": [0.3, 0.5]}, "scale": {"pick": [5]}, "padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.4}},
-      {"id": "walking", "name": "Walking", "group": "Active", "blurb": "Dorian, moving along", "spec": {"light": {"range": [0.34, 0.5]}, "energy": {"range": [0.4, 0.6]}, "padLength": {"range": [0.4, 0.6]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.45, 0.65]}, "motifNoteLength": {"range": [0.3, 0.5]}, "motifArticulation": 0.6}},
-      {"id": "pulse", "name": "Pulse", "group": "Active", "blurb": "Fast, short notes, chords that move", "spec": {"light": {"range": [0.4, 0.7]}, "energy": {"range": [0.8, 1]}, "padLength": {"range": [0.1, 0.3]}, "padDrift": {"range": [0.6, 0.9]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.75, 0.95]}, "motifNoteLength": {"range": [0.2, 0.4]}, "motifArticulation": 0.7}},
-      {"id": "bright-day", "name": "Bright day", "group": "Active", "blurb": "Major and active", "spec": {"light": {"range": [0.6, 0.85]}, "energy": {"range": [0.6, 0.9]}, "padLength": {"range": [0.2, 0.45]}, "padDrift": {"range": [0.5, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.6, 0.85]}, "motifNoteLength": {"range": [0.35, 0.6]}, "motifArticulation": 0.5}},
-      {"id": "anywhere", "name": "Anywhere", "group": "Any", "blurb": "Any mood at all", "spec": {"light": {"range": [0, 1]}, "energy": {"range": [0, 1]}, "padLength": {"range": [0.2, 1]}, "padDrift": {"range": [0, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.2, 0.8]}, "motifNoteLength": {"range": [0.3, 0.8]}, "motifArticulation": {"range": [0.2, 0.7]}}},
+    movement: [
+      {"id": "slow-drift", "name": "Slow drift", "group": "Calm", "blurb": "Long chords that waver a little", "spec": {"padLength": {"range": [0.7, 1]}, "padDrift": {"range": [0.2, 0.4]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.6, 0.85]}, "motifArticulation": 0.3}},
+      {"id": "very-still", "name": "Very still", "group": "Calm", "blurb": "Long chords, few notes", "spec": {"padLength": {"range": [0.85, 1]}, "padDrift": {"range": [0.05, 0.2]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.1, 0.25]}, "motifNoteLength": {"range": [0.7, 0.9]}, "motifArticulation": 0.2}},
+      {"id": "long-tones", "name": "Long tones", "group": "Calm", "blurb": "Long chords, long smooth notes", "spec": {"padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15}},
+      {"id": "even", "name": "Even", "group": "Steady", "blurb": "Steady chords, a few notes", "spec": {"padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.2, 0.35]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.45}},
+      {"id": "gentle-rain", "name": "Gentle rain", "group": "Steady", "blurb": "Many short, light notes", "spec": {"padLength": {"range": [0.6, 0.85]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.35, 0.55]}, "motifArticulation": 0.55}},
+      {"id": "stepping", "name": "Stepping", "group": "Steady", "blurb": "Chords that step from note to note", "spec": {"padLength": {"range": [0.5, 0.7]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.35, 0.5]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.35}},
+      {"id": "floating", "name": "Floating", "group": "Steady", "blurb": "Slow chords, glides and steps", "spec": {"padLength": {"range": [0.6, 0.8]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.4, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.4}},
+      {"id": "walking-pace", "name": "Walking pace", "group": "Active", "blurb": "Shorter chords, notes that move along", "spec": {"padLength": {"range": [0.4, 0.6]}, "padDrift": {"range": [0.3, 0.5]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.45, 0.65]}, "motifNoteLength": {"range": [0.3, 0.5]}, "motifArticulation": 0.6}},
+      {"id": "lively", "name": "Lively", "group": "Active", "blurb": "Quick chords, many notes", "spec": {"padLength": {"range": [0.2, 0.45]}, "padDrift": {"range": [0.5, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.6, 0.85]}, "motifNoteLength": {"range": [0.35, 0.6]}, "motifArticulation": 0.5}},
+      {"id": "pulse-notes", "name": "Pulse", "group": "Active", "blurb": "Short chords, fast short notes", "spec": {"padLength": {"range": [0.1, 0.3]}, "padDrift": {"range": [0.6, 0.9]}, "padTransition": {"pick": [1]}, "motifDensity": {"range": [0.75, 0.95]}, "motifNoteLength": {"range": [0.2, 0.4]}, "motifArticulation": 0.7}},
+      {"id": "anything", "name": "Anything", "group": "Any", "blurb": "Any movement at all", "spec": {"padLength": {"range": [0.2, 1]}, "padDrift": {"range": [0, 0.8]}, "padTransition": {"pick": [0, 1]}, "motifDensity": {"range": [0.2, 0.8]}, "motifNoteLength": {"range": [0.3, 0.8]}, "motifArticulation": {"range": [0.2, 0.7]}}},
     ],
-    effects: [
+    space: [
       {"id": "close-room", "name": "Close room", "group": "Rooms", "blurb": "Dry and clean", "spec": {"motifReverb": 0.15, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.5}},
       {"id": "cathedral", "name": "Cathedral", "group": "Rooms", "blurb": "Long and spacious", "spec": {"motifReverb": {"range": [0.8, 1]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.3, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9}},
       {"id": "shimmer-hall", "name": "Shimmer hall", "group": "Rooms", "blurb": "Big reverb, bright moving air", "spec": {"motifReverb": {"range": [0.65, 0.85]}, "motifFx": {"pick": [0]}, "padFx": {"pick": [0]}, "noiseFx": {"pick": [0]}, "noiseSweep": {"pick": [3]}, "noiseTone": {"range": [0.6, 0.8]}, "noisePan": 0.5, "noiseWidth": 1}},
@@ -1638,8 +1948,7 @@
     ],
   };
   // @presets end
-  const LIBRARIES = [['instruments', 'Instruments'], ['mood', 'Mood'], ['effects', 'Effects'], ['picture', 'Picture']];
-  const FEEL_LEVELS = [['volume', 'Volume'], ['motifLevel', 'Motifs'], ['padLevel', 'Sound bed'], ['noiseLevel', 'Noise bed']];
+  const LIBRARIES = [['tuning', 'Tuning'], ['instruments', 'Instruments'], ['movement', 'Movement'], ['space', 'Space'], ['picture', 'Picture']];
   const chosen = (() => { try { return JSON.parse(store.get(PRESETS_STORE) || '{}') || {}; } catch (e) { return {}; } })();
   const presetOf = (lib, id) => PRESETS[lib].find((p) => p.id === id);
 
@@ -1702,7 +2011,7 @@
       if (s.noiseSweep !== sweep && state.node) state.node.port.postMessage({ type: 'sweep', value: s.noiseSweep });
       soundChanged();
     }
-    syncFeel();
+    syncPresets();
     recordStep(`${LIBRARIES.find(([l]) => l === lib)[1]}: ${preset.name}`);
   }
 
@@ -1716,58 +2025,117 @@
     return out;
   }
 
-  function buildFeel() {
+  // ---- tuning ---------------------------------------------------------------------------
+  // The Picture as drawn: in the Chakra tuning the light takes the chakra's color (the stored
+  // color and the color list stay, for the Scale tuning).
+  function pic() {
+    const d = state.display;
+    if (!chakraOn() || !state.settings) return d;
+    const c = CHAKRAS[state.settings.chakra][2];
+    const own = (v) => (v === 'rainbow' ? 'lines' : v);
+    return { ...d, color: c, rainbow: false, themeLines: c, themeGlow: own(d.themeGlow), themeNoise: own(d.themeNoise) };
+  }
+  // The Scale | Chakra switch: the other tuning's keys stay as they are. quiet: no step and
+  // no replay (opening a link or a history step does those).
+  function setTuning(next, quiet) {
+    if (next === tuning) return;
+    if (!quiet) leaveTogether();
+    tuning = next;
+    store.set(TUNING_STORE, next);
+    if (next === 'chakra') fitSettings(['chakra']);
+    syncControls();
+    syncDisplay();
+    sendAllowed();
+    if (quiet) return;
+    save();
+    preview();
+    if (state.playing) play();
+    recordStep(next === 'chakra' ? 'Chakra' : 'Scale');
+  }
+  // The chakra pick list: a tap ticks or clears one (at least one stays); the current chakra
+  // is always a ticked one.
+  function buildChakras() {
+    $('chakras').innerHTML = CHAKRAS.map(([name, hz, color], i) =>
+      `<button type="button" class="chakra-btn" aria-pressed="false" data-chakra="${i}">` +
+      `<span class="chakra-dot" style="background:${color}"></span><span>${name}</span><span class="chakra-hz">${hz} Hz</span></button>`).join('');
+    $('chakras').querySelectorAll('[data-chakra]').forEach((b) => b.addEventListener('click', () => {
+      const v = Number(b.dataset.chakra), list = picksOf('chakra') || [state.settings.chakra];
+      const next = list.includes(v) ? list.filter((x) => x !== v) : [...list, v].sort((x, y) => x - y);
+      if (!next.length) return;
+      setSpec('chakra', { pick: next });
+      if (next.includes(v) && next.length > list.length) {   // a new tick plays that chakra
+        state.settings.chakra = v;
+        syncControls();
+        syncDisplay();
+        soundChanged();
+      }
+    }));
+    $('tuning-seg').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setTuning(b.dataset.tuning)));
+  }
+  function syncTuning() {
+    const on = chakraOn(), s = state.settings;
+    document.body.classList.toggle('tuning-chakra', on);
+    $('tuning-seg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.tuning === tuning)));
+    const list = picksOf('chakra') || [s.chakra];
+    $('chakras').querySelectorAll('[data-chakra]').forEach((b) => b.setAttribute('aria-pressed', String(list.includes(Number(b.dataset.chakra)))));
+    $('chakra-out').textContent = list.length > 1 ? `now ${CHAKRAS[s.chakra][0]}` : '';
+    // The layers are named for what they play.
+    for (const [key, scale, chakra] of [['padLevel', 'Sound bed', 'Drone'], ['motifLevel', 'Motifs', 'Bells']]) {
+      const label = document.querySelector(`label[for="${key}"]`);
+      if (label) label.textContent = on ? chakra : scale;
+    }
+    // Details: open as left (stored); Movement in Chakra has no presets, so it is always open.
+    const open = folds();
+    document.querySelectorAll('.more-fold').forEach((f) => { f.open = (on && f.classList.contains('chakra-open')) || open.includes(f.dataset.fold); });
+  }
+  const folds = () => { try { return JSON.parse(store.get(FOLDS_STORE) || '[]'); } catch (e) { return []; } };
+
+  // The preset rows, one library at the top of each tab.
+  function buildPresets() {
     const chevron = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
-    $('presets').innerHTML = LIBRARIES.map(([lib, title]) => `<div class="preset" data-lib="${lib}">
+    const boxes = document.querySelectorAll('.presets[data-lib]');
+    boxes.forEach((host) => {
+      const lib = host.dataset.lib, title = LIBRARIES.find(([l]) => l === lib)[1];
+      host.innerHTML = `<div class="preset" data-lib="${lib}">
         <div class="preset-top">
           <button type="button" class="preset-head" aria-expanded="false" aria-controls="preset-list-${lib}">
-            <span class="preset-title">${title}</span><span class="preset-name"></span>${chevron}</button>
+            <span class="preset-title">Preset</span><span class="preset-name"></span>${chevron}</button>
           <button type="button" class="range-btn" data-revert hidden>Revert</button>
         </div>
         <ul class="preset-list" id="preset-list-${lib}" role="listbox" aria-label="${title} presets" hidden>` +
         presetGroups(lib).map(([group, list], i) => `<li role="group" aria-labelledby="preset-group-${lib}-${i}"><div class="preset-group" id="preset-group-${lib}-${i}">${group}</div><ul role="none">` +
           list.map((p) => `<li role="none"><button type="button" role="option" data-id="${p.id}"><b>${p.name}</b><span>${p.blurb}</span><i aria-hidden="true">✓</i></button></li>`).join('') +
           '</ul></li>').join('') +
-        '</ul></div>').join('');
+        '</ul></div>';
+    });
     // One list open at a time; a pick closes it.
-    const open = (lib) => $('presets').querySelectorAll('.preset').forEach((box) => {
+    const all = () => document.querySelectorAll('.presets .preset');
+    const open = (lib) => all().forEach((box) => {
       const on = box.dataset.lib === lib;
       box.querySelector('.preset-head').setAttribute('aria-expanded', String(on));
       box.querySelector('.preset-list').hidden = !on;
     });
-    $('presets').querySelectorAll('.preset').forEach((box) => {
+    all().forEach((box) => {
       const lib = box.dataset.lib, head = box.querySelector('.preset-head');
       head.addEventListener('click', () => open(head.getAttribute('aria-expanded') === 'true' ? null : lib));
       box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { open(null); applyPreset(lib, b.dataset.id); head.focus(); }));
       box.querySelector('[data-revert]').addEventListener('click', () => applyPreset(lib, chosen[lib]));
     });
-    // Levels (and Volume): one value each (a range set in the Mix becomes one value here).
-    $('feel-levels').innerHTML = FEEL_LEVELS.map(([key, label]) => {
-      const [min, max, step] = limitsOf(key);
-      return `<label class="feel-level"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" data-feel-level="${key}" aria-label="${label}"></label>`;
-    }).join('');
-    $('feel-levels').querySelectorAll('input').forEach((input) => input.addEventListener('input', () => {
-      const key = input.dataset.feelLevel, v = Number(input.value);
-      state.settings[key] = v;
-      $(key).value = v;
-      if (key === 'volume') { setVolume(v); save(); sendAllowed(); return; }
-      state.spec[key] = v;
-      storeSpec();
-      syncRange(key);
-      soundChanged();
+    document.querySelectorAll('.more-fold').forEach((f) => f.addEventListener('toggle', () => {
+      if (chakraOn() && f.classList.contains('chakra-open')) return;
+      const list = folds().filter((id) => id !== f.dataset.fold);
+      if (f.open) list.push(f.dataset.fold);
+      store.set(FOLDS_STORE, JSON.stringify(list));
     }));
   }
 
-  function syncFeel() {
-    if (!$('presets') || !$('presets').firstChild || !state.spec) return;
-    $('presets').querySelectorAll('.preset').forEach((box) => {
+  function syncPresets() {
+    if (!document.querySelector('.presets .preset') || !state.spec) return;
+    document.querySelectorAll('.presets .preset').forEach((box) => {
       const lib = box.dataset.lib, match = matchingPreset(lib), was = presetOf(lib, chosen[lib]);
       box.querySelector('.preset-name').textContent = match ? match.name : was ? `Edited from ${was.name}` : 'Custom';
       box.querySelector('[data-revert]').hidden = !!match || !was;
       box.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-selected', String(!!match && b.dataset.id === match.id)));
-    });
-    $('feel-levels').querySelectorAll('input').forEach((input) => {
-      if (document.activeElement !== input) input.value = state.settings[input.dataset.feelLevel];
     });
   }
 
@@ -1831,7 +2199,8 @@
     });
     buildPadCells();
     document.querySelectorAll('.row[data-weights]').forEach(buildWeights);
-    buildFeel();
+    buildPresets();
+    buildChakras();
     $('map-area').addEventListener('change', (e) => {
       const s = state.settings, r = (x) => Number(Math.min(1, Math.max(0, x)).toFixed(3));
       if (e.target.checked) {
@@ -1900,7 +2269,7 @@
     $('lib-saved').addEventListener('click', () => libTab(true));
     $('save-btn').addEventListener('click', () => libTab(true));
     // Section tabs: one section at a time; the row scrolls sideways. The open tab is kept.
-    const TAB_ORDER = ['feel', 'mood', 'motifs', 'pad', 'noise', 'view', 'mix', 'library', 'settings'];
+    const TAB_ORDER = ['tuning', 'instruments', 'movement', 'space', 'view', 'mix', 'library', 'settings'];
     const nav = $('tabs');
     const showTab = (id, focus) => {
       document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
@@ -1921,27 +2290,15 @@
       b.addEventListener('click', () => showTab(id));
       nav.append(b);
     }
-    // Advanced off: Controls (id feel), Library and Settings. On: the detail tabs
-    // (Mood … Mix) take its place. Hidden tabs keep their settings.
-    let advanced = store.get(ADVANCED_STORE) === '1';
-    const visibleTabs = () => TAB_ORDER.filter((id) => (ADVANCED_TABS.includes(id) ? advanced : id === 'feel' ? !advanced : true));
-    const setAdvanced = (on) => {
-      advanced = on;
-      store.set(ADVANCED_STORE, on ? '1' : '0');
-      document.querySelectorAll('.advanced-switch').forEach((input) => { input.checked = on; });
-      for (const id of TAB_ORDER) $(`tab-${id}`).hidden = !visibleTabs().includes(id);
-      if (!visibleTabs().includes(store.get(TAB_STORE))) showTab(on ? 'mood' : 'feel');
-    };
-    document.querySelectorAll('.advanced-switch').forEach((input) => input.addEventListener('change', () => setAdvanced(input.checked)));
+    // The same tabs in both tunings (each hides the controls the tuning does not use).
     nav.addEventListener('keydown', (e) => {   // arrow keys move between tabs
-      const tabs = visibleTabs(), i = tabs.indexOf(store.get(TAB_STORE) || 'feel');
+      const tabs = TAB_ORDER, i = tabs.indexOf(store.get(TAB_STORE) || 'tuning');
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!d) return;
       e.preventDefault();
       showTab(tabs[(i + d + tabs.length) % tabs.length], true);
     });
-    showTab(TAB_ORDER.includes(store.get(TAB_STORE)) ? store.get(TAB_STORE) : 'feel');
-    setAdvanced(advanced);
+    showTab(TAB_ORDER.includes(store.get(TAB_STORE)) ? store.get(TAB_STORE) : 'tuning');
     // Mood map with Area on: a drag draws the rectangle that Regen's mood points stay in.
     {
       const map = $('mood-map');
@@ -1978,7 +2335,7 @@
     // Scale, Chord pattern and Tempo follow the map). Fix all: every key at its current value.
     // The octave weights stay.
     const allowSection = (id, all) => {
-      const s = state.settings, keys = SECTION_KEYS[id];
+      const s = state.settings, keys = sectionKeys(id);
       for (const key of keys) {
         if (key.endsWith('OctaveWeights')) continue;
         if (PICKS[key]?.auto || key === 'tempo') {
@@ -1999,16 +2356,16 @@
     // Reset one section to its defaults, as fixed values (the seed and the other sections stay).
     resetSection = (id) => {
       const defaults = parse('light=0.6').traits, fresh = specFrom(defaults);
-      for (const key of SECTION_KEYS[id]) {
+      for (const key of sectionKeys(id)) {
         if (key in fresh) state.spec[key] = fresh[key]; else delete state.spec[key];
         state.settings[key] = defaults[key];
       }
-      if (id === 'motifs' || id === 'pad') for (const p of [id === 'pad' ? 'pad' : 'motif']) {
+      if (id === 'instruments' && !chakraOn()) for (const p of ['pad', 'motif']) {
         state.settings[`${p}OctaveLow`] = defaults[`${p}OctaveLow`];
         state.settings[`${p}OctaveHigh`] = defaults[`${p}OctaveHigh`];
       }
       storeSpec();
-      specChanged(SECTION_KEYS[id]);
+      specChanged(sectionKeys(id));
       setVolume(state.settings.volume);
       soundChanged();
       recordStep(`Reset ${SECTION_NAMES[id]}`);
@@ -2056,7 +2413,7 @@
       soundChanged();
       recordStep('Reset to defaults');
     });
-    $('share-btn').addEventListener('click', () => shareUrl(shareLink(), $('share-btn')));
+    $('share-btn').addEventListener('click', () => shareUrl(state.together ? togetherLink() : shareLink(), $('share-btn')));
     $('settings-form').addEventListener('submit', (e) => e.preventDefault());
     buildDisplayControls();
     // Screen readers: give each control its label's hover info as a description.
@@ -2143,6 +2500,8 @@
     box.append(custom);
     // Noise particles: on or off (stored as `particles`).
     $('particles-on').addEventListener('change', (e) => setDisplay({ particles: e.target.checked ? 1 : 0 }));
+    $('strip-on').checked = stripOn;
+    $('strip-on').addEventListener('change', (e) => { stripOn = e.target.checked; store.set(STRIP_STORE, stripOn ? '1' : '0'); });
     buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
     $('theme-lines').querySelector('input').addEventListener('input', (e) => setDisplay({ themeLines: e.target.value }));
@@ -2208,8 +2567,8 @@
     $('particles-on').checked = d.particles === 1;
     $('burn').value = d.burnIn;
     $('burn-out').textContent = d.burnIn.toFixed(2);
-    syncFeel();
-    const hex = d.color.replace('#', '');
+    syncPresets();
+    const hex = pic().color.replace('#', '');
     // A 00 channel stays 0 (only an unreadable channel falls back to white).
     ink.base = [0, 2, 4].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Number.isNaN(v) ? 255 : v; });
     ink.baseHue = hueOf(ink.base);
@@ -2263,13 +2622,13 @@
   // Rainbow hues are drawn for the Rainbow light color, or in the Custom theme when the
   // lines or the glow are Rainbow.
   function rainbowOn() {
-    const d = state.display;
+    const d = pic();
     return d.theme === 3 && phosphor ? d.themeLines === 'rainbow' || d.themeGlow === 'rainbow' : !!d.rainbow;
   }
 
   // The Custom theme's colors (0..1).
   function themeParams() {
-    const d = state.display;
+    const d = pic();
     const color = (hex) => hexRgb(hex).map((v) => v / 255);
     const linesRainbow = d.themeLines === 'rainbow';
     const lines = linesRainbow ? [1, 1, 1] : color(d.themeLines);
@@ -2292,7 +2651,7 @@
   let tintColor = '';   // last color set on the tint layer and page background
 
   function stepColor(dt) {
-    const d = state.display;
+    const d = pic();
     // A new color eases in (τ 0.35 s), so a Regen with the same shape changes smoothly.
     const k = 1 - Math.exp(-dt / 0.35);
     ink.shown = ink.shown ? ink.shown.map((v, i) => v + (ink.base[i] - v) * k) : [...ink.base];
@@ -2467,7 +2826,8 @@
     });
     $('map-area').checked = isRange('light') || isRange('energy');
     syncSweepControls();
-    syncFeel();
+    syncPresets();
+    syncTuning();
   }
 
   // ---- visualizations ---------------------------------------------------------------
@@ -2747,6 +3107,7 @@
   const axisTracks = [];
   let axisClock = 0;
   function targetAxis(touch) {
+    if (chakraOn()) return touch ? [12 * 4, 12 * 8] : [12 * 3, 12 * 6];   // the drone: C2 … B4; bells: C3 … B6
     const s = state.settings;
     return touch ? [12 * ((s.motifOctaveLow ?? 1) + 1), 12 * ((s.motifOctaveHigh ?? 7) + 2)]
       : [12 * (s.padOctaveLow + 1), 12 * (s.padOctaveHigh + 2)];
@@ -3039,7 +3400,7 @@
   const noiseParticles = [];
   // The Custom theme's noise particle paint: its own color, the line color, or Rainbow (each particle's hue).
   function particleInk() {
-    const d = state.display;
+    const d = pic();
     const which = d.themeNoise === 'lines' ? d.themeLines : d.themeNoise;
     const fixed = which === 'rainbow' ? null : hexRgb(which);
     return (st, alpha) => {
@@ -3087,6 +3448,7 @@
     const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
     stepColor(dt);
+    drawStrip(dt);
     if (!canvas.width || !canvas.height) {
       // Hidden or zero-size viewport (background tab, thumbnail): nothing to draw yet,
       // and drawImage would throw and stop this loop for good.
@@ -3161,7 +3523,8 @@
   function swatchFor(fragment) {
     const p = {};
     for (const pair of String(fragment || '').split('&')) { const [k, v] = pair.split('='); if (!(k in p)) p[k] = v; }
-    const lines = p.theme === '3' ? p.themeLines : (p.rainbow === '1' ? 'rainbow' : p.color);
+    const chakra = CHAKRAS[Number(p.chakra)];
+    const lines = chakra ? chakra[2].slice(1) : p.theme === '3' ? p.themeLines : (p.rainbow === '1' ? 'rainbow' : p.color);
     const dot = Object.assign(document.createElement('span'), { className: 'swatch' });
     dot.setAttribute('aria-hidden', 'true');
     dot.style.background = lines === 'rainbow' ? 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)'
@@ -3369,6 +3732,7 @@
     status(version > SHARE_VERSION
       ? 'This link is from a newer version of in halation; some settings may not apply.'
       : 'Opened a shared link. Your earlier settings are in Saved.');
+    if (state.together) status('Opened a Together link. Tap Play to join: every device with this link plays the same sound.');
     window.history.replaceState(null, '', location.pathname + location.search);   // a reload keeps your later changes
     recordStep('Shared link');
   }
@@ -3376,6 +3740,16 @@
   // Applies a link's settings (sound and look): shared links and history steps.
   function applyFragment(fragment) {
     const p = new URLSearchParams(fragment);
+    // A Together link joins its timeline; any other link or step leaves it.
+    let together = null;
+    try { together = p.has('together') ? togetherFrom({ period: p.get('together'), seed: p.get('seed'), spec: JSON.parse(p.get('allowed')) }) : null; }
+    catch (e) { /* unreadable: not together */ }
+    state.together = together;
+    if (together) store.set(TOGETHER_STORE, JSON.stringify(together)); else store.remove(TOGETHER_STORE);
+    syncTogether();
+    // A link with a chakra is a Chakra tuning link; else Scale.
+    tuning = p.has('chakra') ? 'chakra' : 'scale';
+    store.set(TUNING_STORE, tuning);
     const parsed = parse(fragment);   // the sound keys; the look keys are ignored there
     state.settings = parsed.traits;
     state.seed = parsed.seed;
@@ -3383,6 +3757,7 @@
     let allowed = null;
     try { allowed = JSON.parse(p.get('allowed') || 'null'); } catch (e) { /* unreadable: fixed */ }
     state.spec = specClean(allowed, state.settings);
+    if (p.has('chakra') && !(picksOf('chakra') || []).includes(state.settings.chakra)) state.spec.chakra = { pick: [state.settings.chakra] };
     fitSettings(Object.keys(state.spec));
     store.set(SPEC_STORE, JSON.stringify(state.spec));
     syncControls();
@@ -3432,7 +3807,8 @@
       const res = await fetch('in-halation-core.wasm');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.bytes = await res.arrayBuffer();
-      state.local = new InHalationWasm(await WebAssembly.compile(state.bytes), 48000);
+      state.module = await WebAssembly.compile(state.bytes);   // also for the chord strip's planners
+      state.local = new InHalationWasm(state.module, 48000);
     } catch (e) {
       console.error(e);
       status('This browser can\'t run in halation (it needs WebAssembly and AudioWorklet).');
@@ -3452,7 +3828,7 @@
     preview();
     $('engine-label').textContent = 'Core · WebAssembly';
     $('play-btn').disabled = false;
-    $('regen-btn').disabled = false;
+    syncTogether();   // Regen rests while Together is on
     $('play-btn').addEventListener('click', () => (state.playing ? pause() : play()));
     $('regen-btn').addEventListener('click', regen);
     $('freeze-btn').addEventListener('click', () => {
@@ -3477,6 +3853,9 @@
       store.set(AUTO_STORE, String(state.autoMinutes));
       armAutoRegen();
     });
+    syncTogether();
+    $('together').addEventListener('change', (e) => (e.target.checked ? startTogether() : setTogether(null, '')));
+    $('together-share').addEventListener('click', () => { if (state.together) shareUrl(togetherLink(), $('together-share')); });
     setInterval(showAutoCountdown, 500);
     $('collapse').addEventListener('click', () => setPanel(false));
     $('grip').addEventListener('click', () => setPanel(false));

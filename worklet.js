@@ -116,6 +116,25 @@
     touchBegin(id, frequency, character, pan) { this.x.ih_engine_touch_begin(this.engine, id, frequency, character, pan); }
     touchMove(id, frequency) { this.x.ih_engine_touch_move(this.engine, id, frequency); }
     touchEnd(id) { this.x.ih_engine_touch_end(this.engine, id); }
+    /** The specimen sheet: hold one note of an instrument (kind 0 chord, voice 0..2; 1 melody). */
+    auditionBegin(id, kind, index, frequency, voice) { this.x.ih_engine_audition_begin(this.engine, id, kind, index, frequency, voice || 0); }
+    auditionEnd(id) { this.x.ih_engine_audition_end(this.engine, id); }
+    /** Moves time on without sound (Listen together: join a scene mid-way). */
+    seek(seconds) { this.x.ih_engine_seek(this.engine, seconds); }
+    /** Planning (a silent engine of its own): record each scheduled note of the playing scene. */
+    setPlanning(on) { this.x.ih_engine_set_planning(this.engine, on ? 1 : 0); }
+    /** The recorded notes: [{time (s from the scene's start), duration, frequency, kind 0 pad / 1 motif}]. */
+    takePlan() {
+      const out = [], max = 256, ptr = this.x.ih_alloc(max * 16);
+      try {
+        for (;;) {
+          const n = this.x.ih_engine_take_plan(this.engine, ptr, max);
+          const f = new Float32Array(this.memory.buffer, ptr, n * 4), k = new Int32Array(this.memory.buffer, ptr, n * 4);
+          for (let i = 0; i < n; i++) out.push({ time: f[i * 4], duration: f[i * 4 + 1], frequency: f[i * 4 + 2], kind: k[i * 4 + 3] });
+          if (n < max) return out;
+        }
+      } finally { this.x.ih_free(ptr); }
+    }
     get playing() { return this.x.ih_engine_is_playing(this.engine) !== 0; }
     collectGarbage() { this.x.ih_engine_collect_garbage(this.engine); }
 
@@ -164,6 +183,17 @@
 
   globalThis.InHalationWasm = InHalationWasm;
 })();
+
+/** Listen together: the seed of scene k of a timeline with this link seed. FNV-1a (32 bit) of
+ *  "<seed to 6 places>:<k>", then (1 + floor(h × 999999 / 2^32)) / 10^6, in whole numbers so
+ *  iOS (Together.seed(of:)) gets the same seed: 0.000001 … 0.999999, like Regen. Used by the
+ *  worklet (the timeline) and the page (the chord strip's next scene). */
+function togetherSeed(base, k) {
+  const text = `${Number(base).toFixed(6)}:${k}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; ++i) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return (1 + Math.floor((h * 999999) / 4294967296)) / 1e6;
+}
 // AudioWorklet side: runs the WebAssembly engine on the audio rendering thread.
 // Appended to host.js to make app/worklet.js (see web/wasm/build.sh).
 if (typeof registerProcessor === 'function') {
@@ -181,6 +211,14 @@ if (typeof registerProcessor === 'function') {
       this.query = '';
       this.spec = null;       // the allowed values sampled on each auto regen (null = only the seed)
       this.extra = '';
+      // Listen together: every device with the same link plays scene k = floor(clock / period)
+      // from k·period on the wall clock, with a seed made from the link's seed and k. A join
+      // seeks into the current scene without sound, then fades in.
+      this.together = null;   // {period, seed, spec, extra}
+      this.latency = 0;       // s from render to the speaker (the page's outputLatency)
+      this.tl = null;         // {k, start, frames, seeking}
+      this.fade = 1;          // output gain after a join (0 → 1)
+      this.hold = 0;          // frames of silence when the audio ran ahead of the clock
       this.port.onmessage = (event) => this.handle(event.data);
     }
 
@@ -191,9 +229,14 @@ if (typeof registerProcessor === 'function') {
           this.port.postMessage({ type: 'ready', sampleRate });
         } else if (!this.ng) {
           return;
+        } else if (msg.type === 'together') {
+          this.latency = Number(msg.latency) || 0;
+          this.together = msg.on ? { period: msg.period, seed: msg.seed, spec: msg.spec, extra: msg.extra || '' } : null;
+          if (!this.together) { this.tl = null; this.fade = 1; this.hold = 0; }
         } else if (msg.type === 'play') {
           this.query = msg.query;
           this.playing = true;
+          if (this.together) { this.join(); return; }
           this.autoLeft = this.autoFrames;   // the countdown restarts when the scene changes
           this.port.postMessage({ type: 'scene', scene: this.ng.play(msg.query, msg.randomSeed) });
         } else if (msg.type === 'autoRegen') {
@@ -209,6 +252,8 @@ if (typeof registerProcessor === 'function') {
           this.ng.setSweep(msg.value);
         } else if (msg.type === 'pause') {
           this.playing = false;
+          this.tl = null;
+          this.fade = 1;
           this.ng.pause();
         } else if (msg.type === 'touchBegin') {
           this.ng.touchBegin(msg.id, msg.frequency, msg.character, msg.pan);
@@ -216,6 +261,10 @@ if (typeof registerProcessor === 'function') {
           this.ng.touchMove(msg.id, msg.frequency);
         } else if (msg.type === 'touchEnd') {
           this.ng.touchEnd(msg.id);
+        } else if (msg.type === 'auditionBegin') {
+          this.ng.auditionBegin(msg.id, msg.kind, msg.index, msg.frequency, msg.voice);
+        } else if (msg.type === 'auditionEnd') {
+          this.ng.auditionEnd(msg.id);
         } else if (msg.type === 'instrument') {
           // The specimen sheet: {kind, index, field, value}, or {kind, index, fields: {field: value}}.
           const f = msg.fields || { [msg.field]: msg.value };
@@ -238,21 +287,86 @@ if (typeof registerProcessor === 'function') {
       this.port.postMessage({ type: 'scene', auto: true, query: this.query, scene: this.ng.play(this.query, seed) });
     }
 
+    // ---- Listen together ----
+    wall() { return Date.now() / 1000 + this.latency; }
+    position() { return this.tl.start + this.tl.frames / sampleRate; }
+    togetherSeed(k) { return togetherSeed(this.together.seed, k); }   // host.js
+    // Plays scene k (a crossfade, like Regen) and tells the page.
+    playScene(k) {
+      const seed = this.togetherSeed(k);
+      const sampled = this.together.spec ? this.ng.sampleAllowed(this.together.spec, seed) : null;
+      this.query = sampled ? sampled + this.together.extra : this.query.replace(/seed=[^&]*/, `seed=${seed.toFixed(6)}`);
+      this.port.postMessage({ type: 'scene', auto: true, together: true, k, start: k * this.together.period, query: this.query, scene: this.ng.play(this.query, seed) });
+    }
+    // Joins the timeline: the scene of the clock's period, then a silent seek to the clock.
+    join() {
+      const k = Math.floor(this.wall() / this.together.period);
+      this.playScene(k);
+      this.tl = { k, start: k * this.together.period, frames: 0, seeking: true };
+      this.fade = 0;
+      this.hold = 0;
+    }
+    // A seek of at most `max` blocks toward the clock; true when caught up.
+    catchUp(max) {
+      const blocks = Math.min(max, Math.floor((this.wall() - this.position()) * sampleRate / 128));
+      if (blocks <= 0) return true;
+      this.ng.seek(blocks * 128 / sampleRate);
+      this.tl.frames += blocks * 128;
+      return blocks < max;
+    }
+    // Every 2 s: keep the audio on the clock. A big gap (the phone stopped the audio, the clock
+    // was changed) is a new join; a small one is a short jump forward or a short silence.
+    checkDrift() {
+      const drift = this.wall() - this.position();
+      if (Math.floor(this.wall() / this.together.period) !== this.tl.k || drift > 2) this.join();
+      else if (drift > 0.08) this.catchUp(Infinity);
+      else if (drift < -0.08) this.hold = Math.round(-drift * sampleRate);
+    }
+    stepTimeline() {
+      this.tl.frames += 128;
+      const next = this.tl.start + this.together.period;
+      if (this.position() >= next) {
+        this.tl.k += 1;
+        this.tl.frames = Math.round((this.position() - next) * sampleRate);
+        this.tl.start = next;
+        this.playScene(this.tl.k);
+      }
+    }
+
     process(inputs, outputs) {
       const out = outputs[0];
       if (!this.ng || !out || out.length === 0) return true;
       const left = out[0];
       const right = out.length > 1 ? out[1] : this.spare;
+      const tl = this.playing && this.together ? this.tl : null;
+      if (tl && (tl.seeking || this.hold > 0)) {   // joining (silent seek, about 4 s of sound per call) or holding
+        left.fill(0);
+        right.fill(0);
+        if (tl.seeking && this.catchUp(1500)) { tl.seeking = false; this.port.postMessage({ type: 'joined' }); }
+        if (this.hold > 0) this.hold -= 128;
+        return true;
+      }
       if (left.length === 128) {
         this.ng.render(left, right);
+        if (this.fade < 1) {   // fade in over 2 s after a join
+          for (let j = 0; j < 128; ++j) {
+            this.fade = Math.min(1, this.fade + 1 / (2 * sampleRate));
+            left[j] *= this.fade;
+            right[j] *= this.fade;
+          }
+        }
       }
-      if (this.playing && this.autoFrames > 0 && (this.autoLeft -= 128) <= 0) this.autoRegen();
+      if (tl) {
+        this.stepTimeline();
+        if (this.blocks % 750 === 0) this.checkDrift();
+      } else if (this.playing && this.autoFrames > 0 && (this.autoLeft -= 128) <= 0) this.autoRegen();
       this.blocks += 1;
       if ((this.blocks & 1) === 0) {
         const v = this.ng.visualState();
         // autoLeft: seconds to the next auto regen on the audio clock (-1 = none), so the
         // page's countdown follows the worklet instead of the page's own clock.
-        const autoLeft = this.playing && this.autoFrames > 0 ? this.autoLeft / sampleRate : -1;
+        const autoLeft = this.playing && this.together && this.tl ? this.tl.start + this.together.period - this.position()
+          : this.playing && this.autoFrames > 0 ? this.autoLeft / sampleRate : -1;
         if (v.fresh) this.port.postMessage({ type: 'visual', visual: v, autoLeft });
       }
       if (this.blocks % 400 === 0) this.ng.collectGarbage();
