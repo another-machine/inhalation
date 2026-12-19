@@ -8,45 +8,57 @@
 </script>
 <title>in halation</title>
 <style>
-  /* Monochrome instrument: the visualization fills the screen; everything else lives in one
-     collapsible panel (bottom sheet on phones, right-hand panel on wide screens). */
+  /* The visualization fills the screen. Over it: a top bar (the name; Library, Share and
+     Fine-tune), a bottom bar (Play, Regen, Keep sound, the scene, Volume, Auto regen, more),
+     and one panel (a right-hand panel on wide screens, a bottom sheet on phones) with the
+     Fine-tune list, its sections, the Library and the Settings. The controls' accent is the
+     picture's light color (--light, set by script). */
   :root {
     --black: #000;
+    --light: #ffffff;   /* the picture's light color (script) */
     /* The panel is translucent over a frosted blur when its tone matches the visualization's
        (dark on dark, light on pale); over the opposite tone it stays nearly solid, so text
        keeps its contrast. body.bg-light / bg-color / theme-pale mark a pale visualization. */
-    --panel-on-dark: rgba(10, 10, 10, 0.55); --panel-on-pale: rgba(10, 10, 10, 0.94);
+    --panel-on-dark: rgba(16, 15, 14, 0.62); --panel-on-pale: rgba(16, 15, 14, 0.94);
     --panel: var(--panel-on-dark);
+    --bar-on-dark: rgba(18, 17, 16, 0.66); --bar-on-pale: rgba(18, 17, 16, 0.92);
+    --bar-bg: var(--bar-on-dark);
     --ink: #f2f2f2;
-    --dim: #a3a3a3;   /* lighter than before: the panel is see-through over bright light */
-    --line: #2b2b2b;
-    --surface: rgb(10, 10, 10);       /* the panel's solid color (fades, backings, swatch rings) */
-    --on-ink: #000;                    /* text and knobs on an ink-filled control */
-    --accent: #d9d9d9;                 /* slider and switch fill */
-    --tooltip: #161616;
+    --dim: #a3a3a3;
+    --line: rgba(255, 255, 255, 0.12);
+    --card: rgba(255, 255, 255, 0.05);
+    --card-hover: rgba(255, 255, 255, 0.09);
+    --surface: rgb(16, 15, 14);
+    --on-ink: #000;
+    --accent: var(--light);
+    --on-accent: #000;
+    --sel-bg: color-mix(in srgb, var(--accent) 16%, transparent);
+    --sel-line: color-mix(in srgb, var(--accent) 55%, transparent);
+    --danger: #ff8a7a;
+    --tooltip: #1b1a19;
     --shadow: rgba(0, 0, 0, 0.5);
     --map-tint: rgba(255, 255, 255, 0.05);
-    --dot-glow: rgba(242, 242, 242, 0.18);
-    --dot-halo: rgba(242, 242, 242, 0.35);
     --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --panel-w: 440px;
     color-scheme: dark;
   }
   /* Appearance (the interface only; the visualization keeps its Theme): follows the
-     system unless set to Light or Dark (html[data-appearance]). */
+     system unless set to Light or Dark (html[data-appearance]). On a light panel the accent
+     is the light color, darkened, so it reads on white. */
   :root[data-appearance="light"] {
-    --panel-on-dark: rgba(246, 246, 244, 0.94); --panel-on-pale: rgba(246, 246, 244, 0.62); --ink: #151515; --dim: #6b6b6b; --line: #d2d2d0;
-    --surface: rgb(246, 246, 244); --on-ink: #fff; --accent: #3a3a3a; --tooltip: #fff;
-    --shadow: rgba(0, 0, 0, 0.18); --map-tint: rgba(0, 0, 0, 0.04);
-    --dot-glow: rgba(21, 21, 21, 0.12); --dot-halo: rgba(21, 21, 21, 0.2);
+    --panel-on-dark: rgba(246, 245, 243, 0.94); --panel-on-pale: rgba(246, 245, 243, 0.66); --bar-on-dark: rgba(246, 245, 243, 0.92); --bar-on-pale: rgba(246, 245, 243, 0.72);
+    --ink: #151515; --dim: #6b6b6b; --line: rgba(0, 0, 0, 0.12); --card: rgba(0, 0, 0, 0.04); --card-hover: rgba(0, 0, 0, 0.07);
+    --surface: rgb(246, 245, 243); --on-ink: #fff; --accent: color-mix(in oklab, var(--light) 50%, #000); --on-accent: #fff;
+    --danger: #c0392b; --tooltip: #fff; --shadow: rgba(0, 0, 0, 0.18); --map-tint: rgba(0, 0, 0, 0.04);
     color-scheme: light;
   }
   @media (prefers-color-scheme: light) {
     :root:not([data-appearance="dark"]) {
-      --panel-on-dark: rgba(246, 246, 244, 0.94); --panel-on-pale: rgba(246, 246, 244, 0.62); --ink: #151515; --dim: #6b6b6b; --line: #d2d2d0;
-      --surface: rgb(246, 246, 244); --on-ink: #fff; --accent: #3a3a3a; --tooltip: #fff;
-      --shadow: rgba(0, 0, 0, 0.18); --map-tint: rgba(0, 0, 0, 0.04);
-      --dot-glow: rgba(21, 21, 21, 0.12); --dot-halo: rgba(21, 21, 21, 0.2);
+      --panel-on-dark: rgba(246, 245, 243, 0.94); --panel-on-pale: rgba(246, 245, 243, 0.66); --bar-on-dark: rgba(246, 245, 243, 0.92); --bar-on-pale: rgba(246, 245, 243, 0.72);
+      --ink: #151515; --dim: #6b6b6b; --line: rgba(0, 0, 0, 0.12); --card: rgba(0, 0, 0, 0.04); --card-hover: rgba(0, 0, 0, 0.07);
+      --surface: rgb(246, 245, 243); --on-ink: #fff; --accent: color-mix(in oklab, var(--light) 50%, #000); --on-accent: #fff;
+      --danger: #c0392b; --tooltip: #fff; --shadow: rgba(0, 0, 0, 0.18); --map-tint: rgba(0, 0, 0, 0.04);
       color-scheme: light;
     }
   }
@@ -54,250 +66,401 @@
   html, body { height: 100%; margin: 0; }
   body { background: var(--black); color: var(--ink); font: 15px/1.45 var(--body); overflow: hidden;
          -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }   /* the hidden attribute wins over display rules */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  button:focus-visible, input:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
   #viz { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; transition: filter 0.8s ease;
          touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   body.touch-play #viz { cursor: crosshair; }
-  /* Background (ids: 0 dark, 1 light, 2 color).
-     1 and 2 invert the canvas. 1 draws each color so it shows with its lightness flipped
-     (white shows black, amber dark amber; Rainbow hues too). 2 draws white (shown black) and a color layer
-     multiplies the white background to the chosen color. The panel stays dark. */
-  /* The timeline (Picture → Timeline, code names strip): what plays and what comes, over the
-     bottom of the picture, on a see-through band for contrast (dark on a dark picture, pale on a
-     pale one) whose edges fade out. The padding is the fade; the 96 px drawing sits inside it. */
-  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 10px); width: 100%; height: 96px;
+  /* Background (ids: 0 dark, 1 light, 2 color). 1 and 2 invert the canvas. 1 draws each
+     color so it shows with its lightness flipped; 2 draws white (shown black) and a color
+     layer multiplies the white background to the chosen color. */
+  /* The timeline (Picture → Timeline, code names strip): over the bottom of the picture,
+     above the bar, on a see-through band whose edges fade out. */
+  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); width: 100%; height: 96px;
            box-sizing: content-box; padding: 20px 0;
            background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.5) 20px, rgba(0,0,0,0.58) 50%, rgba(0,0,0,0.5) calc(100% - 20px), rgba(0,0,0,0));
-           pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; }
+           pointer-events: none; opacity: 0; transition: opacity 0.8s ease, bottom 0.3s ease; z-index: 1; }
   #strip.on { opacity: 1; }
+  body.chrome-off #strip { bottom: max(12px, env(safe-area-inset-bottom)); }
   body.bg-light #strip, body.bg-color #strip, body.theme-pale #strip {
     background: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.62) 20px, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0.62) calc(100% - 20px), rgba(255,255,255,0)); }
-  @media (min-width: 900px) { body:has(.panel.open) #strip { right: auto; width: calc(100% - 440px); } }
   #viz-tint { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; display: none; }
   body.bg-light #viz, body.bg-color #viz { filter: invert(1); }
   body.bg-light { background: #fff; }
-  body.bg-light, body.bg-color, body.theme-pale { --panel: var(--panel-on-pale); }
-  body:not(.bg-light):not(.bg-color):not(.theme-pale) { --panel: var(--panel-on-dark); }
+  body.bg-light, body.bg-color, body.theme-pale { --panel: var(--panel-on-pale); --bar-bg: var(--bar-on-pale); }
+  body:not(.bg-light):not(.bg-color):not(.theme-pale) { --panel: var(--panel-on-dark); --bar-bg: var(--bar-on-dark); }
   body.bg-color #viz-tint { display: block; }
-  body.bg-light .handle::before, body.bg-color .handle::before, body.theme-pale .handle::before { background: #111; }
 
-  .handle {
-    position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    width: 64px; height: 28px; border: 0; background: none; cursor: pointer; display: grid; place-items: center;
-    opacity: 0.45; transition: opacity 200ms;
+  /* ---- bars over the picture ---- */
+  .chrome { transition: opacity 0.25s ease, transform 0.25s ease; }
+  body.chrome-off .chrome { opacity: 0; pointer-events: none; }
+  body.chrome-off .topbar { transform: translateY(-8px); }
+  body.chrome-off .playbar { transform: translateY(8px); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 0; background: none; color: var(--ink); cursor: pointer;
+              display: inline-grid; place-items: center; flex: none; padding: 0; }
+  .icon-btn:hover { background: var(--card-hover); }
+  .icon-btn:disabled { opacity: 0.35; cursor: default; background: none; }
+  .icon-btn[aria-pressed="true"] { background: var(--sel-bg); color: var(--accent); }
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between;
+            padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); pointer-events: none; }
+  .topbar > * { pointer-events: auto; }
+  .brand { font: 600 16px var(--body); letter-spacing: 0.01em; color: #f2f2f2; text-shadow: 0 1px 8px rgba(0,0,0,0.5); }
+  body.bg-light .brand, body.bg-color .brand, body.theme-pale .brand { color: #111; text-shadow: none; }
+  .top-actions { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--bar-bg);
+                 backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); border: 1px solid var(--line); }
+  .top-actions .icon-btn[aria-expanded="true"] { background: var(--sel-bg); color: var(--accent); }
+  .playbar { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom));
+         width: min(860px, calc(100% - 24px)); display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 6px;
+         border-radius: 18px; background: var(--bar-bg); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+         backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); }
+  body.chrome-off .playbar { transform: translate(-50%, 8px); }
+  .play-btn { width: 48px; height: 48px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent);
+              display: grid; place-items: center; cursor: pointer; flex: none; }
+  .play-btn svg { width: 22px; height: 22px; stroke: none; fill: currentColor; }
+  .play-btn:disabled { opacity: 0.45; cursor: default; }
+  .bar-scene { flex: 1; min-width: 0; display: grid; padding: 0 8px; }
+  #scene-meta { font: 500 15px/1.25 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .chords { color: var(--dim); font: 12px var(--mono); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chords span + span::before { content: "·"; margin: 0 0.5em; opacity: 0.5; }
+  .bar-volume { display: flex; align-items: center; gap: 6px; width: 150px; flex: none; color: var(--dim); }
+  .bar-volume .row { flex: 1; display: block; }
+  .bar-volume .row .row-top, .bar-volume .rules { display: none; }
+  .auto-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border-radius: 12px;
+               color: var(--ink); font: 500 13px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; flex: none; }
+  .auto-chip:hover { background: var(--card-hover); }
+  .auto-chip.on svg { color: var(--accent); }
+  .auto-chip select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; font-size: 16px; }
+  .auto-chip:has(select:disabled) { opacity: 0.45; }
+  .together-label { display: none; font: 500 13px var(--body); }
+  body.together .together-label { display: inline; }
+  body.together #auto-regen { display: none; }
+  body.together .auto-chip { pointer-events: none; }
+  .notes { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px);
+           width: min(600px, calc(100% - 24px)); display: grid; gap: 6px; justify-items: center; pointer-events: none; }
+  .notes p { margin: 0; padding: 7px 14px; border-radius: 12px; background: var(--bar-bg); border: 1px solid var(--line); font-size: 13px;
+             backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-align: center; }
+  .status:empty { display: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+           margin: 0; padding: 8px 14px; border-radius: 999px; background: var(--bar-bg); color: var(--ink);
+           border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+           font-size: 13px; z-index: 6; pointer-events: none; transition: opacity 400ms; }
+  @media (min-width: 900px) {
+    body.panel-open .topbar { right: var(--panel-w); }
+    body.panel-open .playbar { left: calc((100% - var(--panel-w)) / 2); width: min(860px, calc(100% - var(--panel-w) - 24px)); }
+    body.panel-open .notes { left: calc((100% - var(--panel-w)) / 2); }
+    body.panel-open #strip { right: auto; width: calc(100% - var(--panel-w)); }
   }
-  /* The handle sits on the visualization, so it follows the visualization, not the interface. */
-  .handle::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: #f2f2f2; }
-  .handle:hover, .handle:focus-visible { opacity: 0.9; }
-  .handle[hidden] { display: none; }
-  /* Without Play by touch, a tap anywhere opens the panel, so the handle is not drawn
-     (it stays for keyboard users: it shows when it has keyboard focus). */
-  body:not(.touch-play) .handle:not(:focus-visible) { opacity: 0; }
+  /* Phones: the scene on its own line over the buttons; a shorter volume slider. */
+  @media (max-width: 640px) {
+    .playbar { flex-wrap: wrap; gap: 4px; padding: 8px 8px 6px; }
+    .bar-scene { order: -1; flex-basis: 100%; padding: 0 6px 2px; }
+    .bar-volume { flex: 1; width: auto; min-width: 0; gap: 4px; }
+    .play-btn { width: 44px; height: 44px; }
+    .icon-btn { width: 36px; height: 36px; }
+    .auto-chip { padding: 0 4px; gap: 4px; }
+    #strip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); }
+    .notes { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); }
+  }
 
+  /* ---- the panel ---- */
   .panel {
     position: fixed; left: 0; right: 0; bottom: 0; height: 80%; overflow-y: auto; z-index: 5; align-content: start;
     background: var(--panel); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%);
-    border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
-    padding: 6px max(18px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left));
-    transform: translateY(105%); transition: transform 260ms ease; display: grid; gap: 14px;
-    grid-auto-rows: max-content;   /* rows never shrink to fit: a tall section makes the panel scroll */
+    border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+    padding: 6px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left));
+    transform: translateY(105%); transition: transform 260ms ease; display: grid; gap: 14px; grid-auto-rows: max-content;
+    font-size: 14px;
   }
   .panel.open { transform: none; }
   @media (min-width: 900px) {
-    .panel { left: auto; top: 0; width: 440px; height: auto; border-radius: 0; border-top: 0;
-             border-left: 1px solid var(--line); transform: translateX(105%); align-content: start; padding-top: 18px; }
+    .panel { left: auto; top: 0; width: var(--panel-w); height: auto; border-radius: 0; border-top: 0;
+             border-left: 1px solid var(--line); transform: translateX(105%); padding-top: max(12px, env(safe-area-inset-top)); }
   }
-  @media (prefers-reduced-motion: reduce) { .panel, .handle { transition: none; } }
-
+  @media (prefers-reduced-motion: reduce) { .panel, .chrome { transition: none; } }
   /* The grabber stays at the top of the sheet; content scrolls under it and fades out. */
-  .grip { position: sticky; top: -6px; z-index: 2; justify-self: stretch; height: 34px; border: 0; cursor: pointer;
-          margin: -6px calc(-1 * max(18px, env(safe-area-inset-right))) -12px calc(-1 * max(18px, env(safe-area-inset-left)));
-          padding-top: 9px; display: grid; place-items: start center;
-          background: linear-gradient(to bottom, var(--panel) 55%, transparent); }
+  .grip { position: sticky; top: -6px; z-index: 2; justify-self: stretch; height: 22px; border: 0; cursor: pointer;
+          margin: -6px calc(-1 * max(16px, env(safe-area-inset-right))) -14px calc(-1 * max(16px, env(safe-area-inset-left)));
+          padding-top: 8px; display: grid; place-items: start center; background: none; }
   .grip::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
   @media (min-width: 900px) { .grip { display: none; } }
-  /* On phones the grabber closes the panel, so the head has no close chevron (more room for the title). */
-  @media (max-width: 899.98px) { #collapse { display: none; } }
+  .panel-head { position: sticky; top: -6px; z-index: 1; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 4px;
+                margin: 0 calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
+                padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+                background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .panel-head h2 { margin: 0; text-align: center; font: 600 16px var(--body); }
+  .panel-head #panel-back[hidden] { display: block !important; visibility: hidden; }
+  @media (min-width: 900px) { .panel-head { top: calc(-1 * max(12px, env(safe-area-inset-top))); } }
 
-  .head { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
-  .head-actions { display: flex; gap: 6px; }
-  .head-actions .collapse:disabled { opacity: 0.35; cursor: default; }
-  .head-actions .collapse svg { width: 16px; height: 16px; }
-  /* Chips: small pill selects (Auto regen, layer FX). */
-  .chip { position: relative; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px;
-          height: 30px; padding: 0 10px; color: var(--ink); font: 500 12.5px var(--body); white-space: nowrap; }
-  .chip select { appearance: none; -webkit-appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
-  .chip select:disabled { cursor: default; }
-  .chip:has(select:disabled) { opacity: 0.45; }
-  .chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-  .auto-chip { margin-left: auto; height: 34px; padding: 0 12px; }
-  /* Play and Regen: the size of the other buttons (34 px), not larger. */
-  .transport .btn { height: 34px; padding: 0 14px; font-size: 13px; gap: 6px; }
-  .transport .btn svg { width: 15px; height: 15px; }
-  .transport .btn.primary { min-width: 84px; }
-  .fine { color: var(--dim); font: 12px var(--mono); }
-  .adv-view { display: grid; gap: 14px; }
-  /* Section menus (⋯ in a header): Allow all, Fix all at current, Reset. */
-  .pane-head .more { margin-right: 0; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--dim);
-                  cursor: pointer; font: 600 15px var(--body); line-height: 1; }
-  .pane-head .more:hover, .pane-head .more[aria-expanded="true"] { background: var(--surface); color: var(--ink); }
-  .menu { position: fixed; z-index: 20; min-width: 170px; padding: 4px; border: 1px solid var(--line); border-radius: 12px;
-          background: var(--tooltip); box-shadow: 0 8px 24px var(--shadow); display: grid; }
-  .menu button { text-align: left; border: 0; background: none; color: var(--ink); font: 14px var(--body); padding: 9px 12px; border-radius: 8px; cursor: pointer; }
-  .menu button:hover, .menu button:focus-visible { background: var(--surface); outline: none; }
-  .scene h1 { font: 500 17px/1.3 var(--body); margin: 0; text-wrap: balance; font-variant-numeric: tabular-nums; }
-  .meta { margin: 4px 0 0; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
-  .chords { margin: 4px 0 0; color: var(--dim); font: 13px var(--mono); letter-spacing: 0.06em; }
-  .chords span + span::before { content: "·"; margin: 0 0.55em; opacity: 0.5; }
-  .collapse { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: none;
-              color: var(--ink); cursor: pointer; display: grid; place-items: center; }
-  .collapse svg { width: 16px; height: 16px; }
+  /* The Fine-tune list: groups of rows (icon, name, a check at the open section, a chevron). */
+  .index { display: grid; gap: 18px; }
+  .index h3 { margin: 0 0 6px 4px; font: 600 12px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+  .index ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; border-radius: 14px; overflow: hidden; background: var(--line); }
+  .index button { width: 100%; display: grid; grid-template-columns: 24px 1fr auto 18px; align-items: center; gap: 12px; padding: 13px 14px;
+                  border: 0; background: var(--surface); background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink);
+                  font: 500 15px var(--body); text-align: left; cursor: pointer; }
+  .index button:hover { background: var(--card-hover); }
+  .index button svg { color: var(--dim); }
+  .index button .sub { color: var(--dim); font-size: 13px; font-weight: 400; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .index button[aria-current="true"] { color: var(--accent); background: var(--sel-bg); }
+  .index button[aria-current="true"] svg { color: var(--accent); }
 
-  .transport { display: flex; align-items: center; gap: 10px; }
-  .btn { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 999px;
-         font: 500 14px var(--body); padding: 0 16px; height: 44px; cursor: pointer; display: inline-flex;
-         align-items: center; gap: 8px; }
-  .btn svg { width: 18px; height: 18px; }
-  .btn { white-space: nowrap; }
-  .btn.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); min-width: 112px; justify-content: center; }
-  .btn:disabled { opacity: 0.4; cursor: default; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-  .seg button { border: 0; background: none; color: var(--dim); border-radius: 999px; height: 34px; padding: 0 2px;
-                font: 500 12.5px var(--body); cursor: pointer; }
-  .seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
-  button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .status { margin: 0; color: var(--dim); font-size: 13px; }
-  .seg.sweep { grid-template-columns: repeat(4, 1fr); min-width: 230px; }
-  .seg.two { grid-template-columns: repeat(2, 1fr); min-width: 150px; }
-  .theme-rows { display: grid; gap: 12px; }
-  [hidden] { display: none !important; }   /* the hidden attribute wins over display rules */
-  .theme-rows .auto .swatches { flex-wrap: nowrap; }
-  .swatch.same { background: none; color: var(--dim); font: 15px var(--body); display: grid; place-items: center; }
-  .auto { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .auto-right { display: flex; align-items: center; gap: 10px; }
-  .auto-next { font: 13px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
-  .auto select { appearance: none; -webkit-appearance: none; background: none; color: var(--ink);
-                 border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font: 500 13px var(--body); cursor: pointer; }
-  .status:empty { display: none; }
-  .hint { margin: 0; color: var(--ink); font-size: 13px; }
-  .caption { margin: -6px 0 0; font-size: 12.5px; }
-  .reset { justify-self: start; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lib-actions { display: flex; gap: 8px; }
-  .btn.icon { width: 44px; padding: 0; justify-content: center; }
-  /* Allowed values: every setting is one value or a range (a slider) or a pick list (chips).
-     Range: the row's Range button turns its slider into two thumbs; Regen picks inside. */
-  .row-top .end { display: flex; align-items: baseline; gap: 8px; }
-  .range-btn, .pick { border: 1px solid var(--line); background: none; color: var(--dim); border-radius: 999px;
-                      height: 24px; padding: 0 9px; font: 500 11.5px var(--body); cursor: pointer; white-space: nowrap; }
-  .range-btn[aria-pressed="true"], .pick[aria-pressed="true"], .pick[aria-checked="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-  .range-btn:disabled { opacity: 0.4; cursor: default; }
+  .pane { display: grid; gap: 14px; }
+  .pane-head { display: flex; }
+  .pane-head:empty { display: none; }
+  .section-pick { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; border-radius: 10px;
+                  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
+  .section-pick svg { width: 16px; height: 16px; color: var(--dim); }
+  .pane-foot { display: flex; justify-content: center; padding-top: 4px; }
+  .pane-foot:empty { display: none; }
+  .more { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line);
+          background: none; color: var(--dim); font: 500 13.5px var(--body); cursor: pointer; }
+  .more:hover, .more[aria-expanded="true"] { background: var(--card-hover); color: var(--ink); }
+  .menu { position: fixed; z-index: 20; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: 14px;
+          background: var(--tooltip); box-shadow: 0 10px 30px var(--shadow); display: grid; }
+  .menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: var(--ink);
+                 font: 14px var(--body); padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+  .menu button svg { width: 18px; height: 18px; color: var(--dim); }
+  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--card-hover); outline: none; }
+  .menu button:disabled { opacity: 0.4; cursor: default; }
+  .menu button[aria-checked="true"] { color: var(--accent); }
+
+  .group { display: grid; gap: 12px; }
+  .stack { display: grid; gap: 8px; }
+  .subhead { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 2px -4px; font: 600 15px/1.2 var(--body); color: var(--ink); }
+  .subhead output { font: 400 12.5px var(--mono); color: var(--dim); }
+  .card { border-radius: 14px; background: var(--card); border: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 10px; }
+  .note { margin: 0; color: var(--dim); font-size: 13px; }
+  .fine { margin: 0; color: var(--dim); font: 12px/1.6 var(--mono); }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+  /* Groups (Sound bed, Motifs, Noise bed …): a card that opens in place. */
+  details.grp { border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  details.grp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 13px 14px;
+                          font: 600 15px var(--body); color: var(--ink); }
+  details.grp > summary::-webkit-details-marker { display: none; }
+  details.grp > summary svg { color: var(--dim); }
+  details.grp > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 1.6px solid var(--dim); border-bottom: 1.6px solid var(--dim);
+                                 transform: translateY(-2px) rotate(45deg); transition: transform 160ms ease; }
+  details.grp[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  .grp-body { display: grid; gap: 14px; padding: 2px 14px 14px; }
+
+  /* Slider rows: the name, the slider, the value and a chevron on one line; the chevron opens
+     the Regen rules (Fixed | Range, with Tempo also Auto) and Min / Max. */
+  .row { display: grid; grid-template-columns: minmax(78px, 30%) 1fr 54px 26px; grid-template-areas: "label slider value more" "rules rules rules rules";
+         align-items: center; column-gap: 10px; }
+  .stack > .row, .stack > .picks-row, .group.stack > .row { border-radius: 14px; background: var(--card); border: 1px solid var(--line); padding: 8px 8px 8px 14px; }
+  .row .row-top { display: contents; }
+  .row .row-top > :first-child { grid-area: label; font-size: 14px; }
+  .row .row-top .end { grid-area: value; display: contents; }
+  .row output { grid-area: value; justify-self: end; font: 12.5px var(--mono); color: var(--ink); font-variant-numeric: tabular-nums;
+                padding: 4px 6px; border-radius: 7px; background: var(--card); border: 1px solid var(--line); min-width: 48px; text-align: center; }
+  .row > input[type="range"], .row > .dual { grid-area: slider; }
+  .row-more { grid-area: more; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--dim); cursor: pointer;
+              display: grid; place-items: center; padding: 0; }
+  .row-more svg { width: 16px; height: 16px; transition: transform 160ms ease; }
+  .row-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .row-more:hover { background: var(--card-hover); color: var(--ink); }
+  .row.ranged > input[type="range"] { display: none; }
+  .rules { grid-area: rules; display: grid; gap: 10px; padding: 10px 0 4px; }
+  .rules-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 13px; }
+  .rules .seg { min-width: 170px; }
+  .minmax { display: flex; gap: 10px; }
+  .minmax label { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13px; }
+  .minmax input { flex: 1; min-width: 0; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                  font: 13px var(--mono); padding: 0 8px; }
+  .minmax input:disabled { opacity: 0.4; }
+  /* Plain rows (Glow, Burn-in): the name, the slider and the value. */
+  .row.plain { grid-template-columns: minmax(78px, 30%) 1fr 54px; grid-template-areas: "label slider value"; }
+  .row[hidden] { display: none; }
+  .row.swept .row-top > :first-child::after { content: " · sweeping"; font: 11px var(--mono); color: var(--dim); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; min-width: 0; }
+  input[type="range"]:disabled { opacity: 0.55; cursor: default; }
+  .bar-volume input[type="range"] { display: block; }
+
+  /* Pick lists: chips. Key, Scale and Chord pattern open in place (a row with the value). */
   .picks-row { display: grid; gap: 8px; }
-  .picks-row[data-look="shape"] .row-top:has(output:empty) { display: none; }   /* only "now …": none when one shape */
+  .picks-row .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .picks-row .row-top output { font: 12.5px var(--mono); color: var(--dim); }
+  .picks-row[data-look] .row-top:has(output:empty) { display: none; }
+  .picks-row.collapsible .row-top { cursor: pointer; }
+  .picks-row.collapsible .row-top output { color: var(--ink); margin-left: auto; }
+  .picks-row.collapsible:not(.open) .picks { display: none; }
+  .picks-row .row-more { margin-right: -2px; }
   .picks { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pick { height: 30px; padding: 0 11px; font-size: 12.5px; }
+  .pick, .range-btn { border: 1px solid var(--line); background: var(--card); color: var(--dim); border-radius: 9px;
+                      height: 32px; padding: 0 11px; font: 500 12.5px var(--body); cursor: pointer; white-space: nowrap; }
+  .pick[aria-pressed="true"], .pick[aria-checked="true"], .range-btn[aria-pressed="true"] { background: var(--sel-bg); color: var(--accent); border-color: var(--sel-line); }
+  .range-btn:disabled { opacity: 0.4; cursor: default; }
   .pick.auto-pick { border-style: dashed; }
-  .pick.family { font-weight: 600; }
   .picks .gap { flex-basis: 100%; height: 0; }
+  /* Motif sounds: two columns of check rows, each with a play button. */
+  .picks.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .picks.checks .pick { display: flex; align-items: center; gap: 8px; height: 38px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+  .picks.checks .pick::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--dim); flex: none; }
+  .picks.checks .pick[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 80%, transparent); }
+  /* Shapes: tiles with a small picture. */
+  .picks.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .picks.tiles .pick { height: auto; padding: 10px 6px 8px; display: grid; justify-items: center; gap: 6px; border-radius: 12px; position: relative; }
+  .picks.tiles .pick svg { width: 54px; height: 34px; stroke-width: 1.3; }
+  .picks.tiles .pick.now::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  /* Segmented controls. */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: 12px; padding: 3px;
+         background: var(--card); }
+  .seg button { border: 0; background: none; color: var(--dim); border-radius: 9px; height: 34px; padding: 0 4px;
+                font: 500 13px var(--body); cursor: pointer; }
+  .seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: var(--sel-bg); color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--sel-line); }
+  .seg.two { grid-template-columns: repeat(2, 1fr); }
+  .seg.sweep { grid-template-columns: repeat(4, 1fr); }
+  .rules .seg button { height: 28px; font-size: 12.5px; }
   /* Chord sounds: families (rows) × registers (columns); a cell allows its sounds there. */
   .cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
   .cells .col { color: var(--dim); font-size: 12px; text-align: center; align-self: end; }
   .cell { border: 1px solid var(--line); background: none; color: var(--dim); border-radius: 10px; padding: 6px 6px; min-height: 48px;
           font: 11.5px/1.3 var(--body); cursor: pointer; text-align: center; }
-  .cell[aria-pressed="true"] { background: var(--surface); color: var(--ink); border-color: var(--ink); }
+  .cell[aria-pressed="true"] { background: var(--sel-bg); color: var(--ink); border-color: var(--sel-line); }
   .cell[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; }
+  #pad-cells-row, .row[data-weights] { display: grid; grid-template-columns: 1fr; grid-template-areas: none; gap: 8px; }
+  #pad-cells-row .row-top, .row[data-weights] .row-top { display: flex; justify-content: space-between; align-items: baseline; }
+  #pad-cells-row output, .row[data-weights] output { background: none; border: 0; padding: 0; color: var(--dim); min-width: 0; }
   /* Octave weights: a bar per octave; drag a bar up or down (at the bottom = never). */
-  .weights { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: 84px; touch-action: none; cursor: ns-resize; }
+  .weights { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: 72px; touch-action: none; cursor: ns-resize; }
   .weights .bar { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .weights .bar span { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
-  .weights .bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .weights .bar span { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sel-line); }
   .weight-labels { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; color: var(--dim); font: 12px var(--mono); text-align: center; margin-top: -2px; }
-  /* Drawn by hand (two native sliders on top of each other draw two full tracks): one thin
-     track, the range band in the slider color, two round thumbs, a small mark at the value. */
+  /* Drawn by hand: one thin track, the range band in the accent, two round thumbs, a mark at the value. */
   .dual { position: relative; height: 28px; }
-  .dual::before { content: ""; position: absolute; left: 8px; right: 8px; top: 12px; height: 4px; border-radius: 2px;
-                  background: var(--line); }
+  .dual::before { content: ""; position: absolute; left: 8px; right: 8px; top: 12px; height: 4px; border-radius: 2px; background: var(--line); }
   .dual input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 28px; margin: 0; pointer-events: none;
                 -webkit-appearance: none; appearance: none; background: transparent; }
   .dual input::-webkit-slider-runnable-track { height: 28px; background: transparent; border: 0; }
   .dual input::-moz-range-track { height: 28px; background: transparent; border: 0; }
   .dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; margin-top: 6px;
-                                      border-radius: 50%; border: 0; background: var(--ink); box-shadow: 0 0 0 3px var(--surface); cursor: grab; }
+                                      border-radius: 50%; border: 0; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); cursor: grab; }
   .dual input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; border: 0;
-                                  background: var(--ink); box-shadow: 0 0 0 3px var(--surface); cursor: grab; }
+                                  background: var(--accent); box-shadow: 0 0 0 3px var(--surface); cursor: grab; }
   .dual input:focus-visible { outline: none; }
-  .dual input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+  .dual input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
   .dual .band { position: absolute; top: 12px; height: 4px; border-radius: 2px; background: var(--accent); pointer-events: none; }
-  .dual .mark { position: absolute; top: 9px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; background: var(--dim);
-                pointer-events: none; }
-  .row.ranged > input[type="range"] { display: none; }
-  .mix .row .dual { order: 1; }
-  .map-range { position: absolute; border: 1px dashed var(--ink); background: var(--map-tint); pointer-events: none; }
-  .recent-now { color: var(--dim); font: 12px var(--mono); padding: 0 6px; }
-  /* Advanced: the three sound sections, inside one closed group. */
-  .nested { padding: 0 0 8px 12px; border-left: 1px solid var(--line); margin-bottom: 12px; }
-  .nested details:first-child { border-top: 0; }
-  details.sub { border-top: 1px solid var(--line); }
-  details.sub > .group { padding-top: 4px; }
-  /* Shown once, the first time the panel closes. */
-  .toast { position: fixed; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-           margin: 0; padding: 8px 14px; border-radius: 999px; background: var(--panel); color: var(--ink);
-           border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-           font-size: 13px; z-index: 6; pointer-events: none; transition: opacity 400ms; }
-
-  details { border-top: 1px solid var(--line); }
-  /* Section tabs: one row that scrolls sideways (no scroll bar); the open tab is filled. */
-  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-height: max-content; flex: none;
-          margin: 0 calc(-1 * max(18px, env(safe-area-inset-right))) 0 calc(-1 * max(18px, env(safe-area-inset-left)));
-          padding: 2px max(18px, env(safe-area-inset-right)) 4px max(18px, env(safe-area-inset-left));
-          scroll-padding-inline: 18px; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs button { flex: none; border: 1px solid var(--line); background: none; color: var(--dim); border-radius: 999px;
-                 height: 34px; padding: 0 14px; font: 500 13.5px var(--body); cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-  /* The open section's bar: its dice and its ⋯ menu, at the right. */
-  .pane-head { display: flex; justify-content: flex-end; align-items: center; gap: 6px; min-height: 30px; margin: 2px 0 6px; }
-  .pane-head:empty { display: none; }
-  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0;
-            padding: 12px 0; font: 600 14px var(--body); color: var(--ink); }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; font: 400 18px var(--body); letter-spacing: 0; color: var(--dim); }
-  details[open] summary::after { content: "−"; }
-  .group { display: grid; gap: 22px; padding: 0 0 16px; }   /* room between groups of inputs */
-  .note { margin: 0; color: var(--dim); font-size: 13px; }
-  .row { display: grid; gap: 6px; }
-  .row-top { display: flex; justify-content: space-between; align-items: baseline; }
-  /* Mix: one line per level (name, slider, Range). */
-  .mix { gap: 2px; }
-  .group.mix { gap: 22px; }
-  .mix .row { grid-template-columns: 84px 1fr 58px; align-items: center; gap: 10px; }
-  .mix .row-top output { display: none; }   /* no numbers in the Mix: the slider shows the level */
-  .mix .row-top, .mix .row-top .end { display: contents; }
-  .mix .row-top label { order: 0; font-size: 14px; white-space: nowrap; }
-  .mix .row input[type="range"] { order: 1; }
-  .mix .row .range-btn { order: 2; justify-self: end; }
-  .mix .row.swept .row-top label::after { content: none; }
-  .row-top output { font: 13px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
-  input[type="range"]:disabled { opacity: 0.55; cursor: default; }
-  /* End words under a slider (short … long) instead of a number. */
-  .ends { display: flex; justify-content: space-between; margin-top: -4px; color: var(--dim); font-size: 12px; }
-  .row.worded .row-top output { display: none; }
-  .row.swept .row-top label::after { content: "sweeping"; margin-left: 8px; font: 11px var(--mono); color: var(--dim);
-                                     letter-spacing: 0.04em; }
-  .stepper { display: flex; align-items: center; justify-content: space-between; }
-  .stepper .controls { display: flex; align-items: center; gap: 12px; }
-  .stepper button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none;
-                    color: var(--ink); font-size: 18px; cursor: pointer; }
-  .stepper output { font: 15px var(--mono); min-width: 1.5ch; text-align: center; }
-  .switch { display: flex; justify-content: space-between; align-items: center; }
-  /* On/off switches, drawn like iOS's. */
+  .dual .mark { position: absolute; top: 9px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; background: var(--ink); pointer-events: none; }
+  /* Switches, drawn like iOS's. */
+  .switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .switch input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; position: relative; cursor: pointer;
                   width: 46px; height: 28px; border-radius: 14px; background: var(--line); transition: background 0.15s; }
   .switch input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
                           background: var(--dim); transition: transform 0.15s, background 0.15s; }
   .switch input:checked { background: var(--accent); }
   .switch input:checked::before { transform: translateX(18px); background: var(--surface); }
-  /* Peek: while a View control is in use on a phone, the panel goes see-through and only
+  .auto { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .grp-body .auto .seg { min-width: 160px; }
+  .fx { display: grid; gap: 14px; }
+  /* Presets: one row ("Preset … ▾") that opens its list. */
+  .presets { display: grid; }
+  .preset { border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .preset-top { display: flex; align-items: center; gap: 8px; padding-right: 8px; }
+  .preset-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: 0; color: var(--ink);
+                 font: inherit; padding: 12px 6px 12px 14px; cursor: pointer; }
+  .preset-title { color: var(--dim); font-size: 14px; }
+  .preset-name { margin-left: auto; font-size: 14.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preset-head svg { width: 16px; height: 16px; color: var(--dim); transition: transform 160ms ease; }
+  .preset-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .preset-list { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; gap: 2px; }
+  .preset-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .preset-group { padding: 12px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+  .preset-list > li:first-child .preset-group { padding-top: 6px; }
+  .preset-list > li + li .preset-group { border-top: 1px solid var(--line); margin-top: 4px; }
+  .preset-list button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; text-align: left;
+                        background: none; border: 0; border-radius: 10px; color: var(--ink); font: inherit; padding: 9px 10px; cursor: pointer; }
+  .preset-list button:hover, .preset-list button:focus-visible { background: var(--card-hover); outline: none; }
+  .preset-list b { font-weight: 500; font-size: 14px; }
+  .preset-list span { grid-row: 2; font-size: 12.5px; color: var(--dim); }
+  .preset-list i { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 14px; visibility: hidden; color: var(--accent); }
+  .preset-list button[aria-selected="true"] { background: var(--sel-bg); }
+  .preset-list button[aria-selected="true"] b { color: var(--accent); }
+  .preset-list button[aria-selected="true"] i { visibility: visible; }
+  /* Scale | Chakra. Controls that do nothing in the other tuning are hidden, and the layers
+     are named for what they play (Sound bed / Drone, Motifs / Bells). */
+  body.tuning-chakra .scale-only, body:not(.tuning-chakra) .chakra-only,
+  body.tuning-chakra .lbl-scale, body:not(.tuning-chakra) .lbl-chakra { display: none !important; }
+  .chakras { display: grid; gap: 6px; margin-top: 8px; }
+  .chakra-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .chakra-btn::after { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--dim); flex: none; }
+  .chakra-btn[aria-pressed="true"] { background: var(--sel-bg); border-color: var(--sel-line); }
+  .chakra-btn[aria-pressed="true"]::after { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); }
+  .chakra-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line); }
+  .tuning-chakra #light-color-rows, .tuning-chakra .lines-row { display: none; }   /* the chakra sets the color */
+  .chakra-hz { margin-left: auto; font: 13px var(--mono); opacity: 0.7; font-variant-numeric: tabular-nums; }
+  .tuning-seg { margin-bottom: 2px; }
+  /* Mood map: x = dark (left) to bright (right), y = calm (bottom) to active (top). */
+  .map-card .row-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .map-card output { font: 12px var(--mono); color: var(--dim); }
+  .map { position: relative; height: 210px; border: 1px solid var(--line); border-radius: 12px; cursor: crosshair;
+         touch-action: none; -webkit-user-select: none; user-select: none; overflow: hidden;
+         background-color: var(--map-tint);
+         background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+         background-size: 25% 25%; background-position: -1px -1px; }
+  .map-axis { position: absolute; font: 10.5px var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); pointer-events: none; }
+  .map-axis.top { top: 6px; left: 50%; transform: translateX(-50%); }
+  .map-axis.bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .map-axis.left { left: 8px; top: 50%; transform: translateY(-50%); }
+  .map-axis.right { right: 8px; top: 50%; transform: translateY(-50%); }
+  .map-range { position: absolute; border: 1px dashed var(--accent); background: var(--sel-bg); pointer-events: none; }
+  .map-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent);
+             box-shadow: 0 0 0 4px var(--sel-bg), 0 0 16px var(--sel-line); pointer-events: none; }
+  /* Colors. */
+  .theme-rows { display: grid; gap: 12px; }
+  .theme-rows .auto .swatches { flex-wrap: nowrap; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; box-shadow: inset 0 0 0 4px var(--surface); }
+  .swatch[aria-checked="true"] { border-color: var(--ink); border-width: 2px; }
+  .swatch:disabled { opacity: 0.3; cursor: default; }
+  .swatch.same { background: none; color: var(--dim); font: 15px var(--body); display: grid; place-items: center; }
+  .swatch.rainbow { background: conic-gradient(#ff8f8f, #ffd98f, #b8ff8f, #8fffd9, #8fb8ff, #d98fff, #ff8f8f); }
+  .custom { position: relative; width: 32px; height: 32px; border-radius: 50%; border: 1px dashed var(--dim);
+            overflow: hidden; display: grid; place-items: center; color: var(--dim); font-size: 16px; }
+  .custom[aria-checked="true"] { border: 2px solid var(--ink); }
+  .custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  #light-color-rows .row-top { display: flex; justify-content: space-between; align-items: baseline; }
+  #light-color-rows output { font: 12.5px var(--mono); color: var(--dim); }
+  /* Library. */
+  .lib-top { display: flex; align-items: center; gap: 10px; }
+  .lib-top .seg { flex: 1; }
+  .text-btn { border: 0; background: none; color: var(--ink); font: 500 13.5px var(--body); height: 34px; padding: 0 10px; border-radius: 9px; cursor: pointer; }
+  .text-btn:hover { background: var(--card-hover); }
+  .text-btn:disabled { opacity: 0.4; cursor: default; }
+  .text-btn[aria-pressed="true"] { color: var(--accent); }
+  .add-btn { height: 44px; border-radius: 12px; border: 1px dashed var(--sel-line); background: none; color: var(--accent);
+             font: 500 14px var(--body); cursor: pointer; }
+  .add-btn:hover { background: var(--sel-bg); }
+  .saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .saved li { display: grid; grid-template-columns: auto 1fr; grid-auto-flow: column; grid-auto-columns: auto; gap: 6px; align-items: center;
+              padding: 9px 8px 9px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .saved .what { font-size: 14px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+  .saved .when { display: block; color: var(--dim); font: 400 12px var(--body); }
+  .saved .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); box-shadow: none; margin-right: 4px; }
+  .saved .text-btn { height: 32px; padding: 0 9px; }
+  .saved .icon-btn { width: 34px; height: 34px; border-radius: 9px; }
+  .saved .icon-btn svg { width: 18px; height: 18px; }
+  .saved .recent-now { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 13px; padding: 0 8px; }
+  .saved .recent-now svg { width: 15px; height: 15px; }
+  .saved:empty::before { content: "Nothing saved yet."; color: var(--dim); font-size: 13px; }
+  /* Settings. */
+  .danger-btn { height: 44px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); background: none;
+                color: var(--danger); font: 500 14px var(--body); cursor: pointer; margin-top: 6px; }
+  .danger-btn:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  /* Hover (or keyboard focus) on a label shows what the setting does. */
+  [data-info] { position: relative; cursor: help; text-decoration: underline dotted var(--dim);
+                text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  /* One tooltip for the page, placed by script under (or over) the label, inside the screen. */
+  #tip { position: fixed; z-index: 30; max-width: min(280px, calc(100vw - 24px)); padding: 9px 11px;
+         border: 1px solid var(--line); border-radius: 10px; background: var(--tooltip); color: var(--ink);
+         font: 12.5px/1.45 var(--body); pointer-events: none; box-shadow: 0 6px 18px var(--shadow); }
+  /* Peek: while a Picture control is in use on a phone, the panel goes see-through and only
      that control's row stays, so the whole animation shows. */
   .panel { transition: transform 260ms ease, background-color 160ms, border-color 160ms; }
   .panel.peek { background-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-color: transparent; }
@@ -306,213 +469,140 @@
   .panel.peek .peek-keep { background: color-mix(in srgb, var(--surface) 72%, transparent); border-radius: 12px;
                            box-shadow: 0 0 0 8px color-mix(in srgb, var(--surface) 72%, transparent); }
   @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
-  /* Group headings inside a tab (Sound bed, Motifs, Shape, Color …): the largest text in
-     the tab, with a rule above each one after the first, so the groups read at a glance.
-     The controls under them are a step smaller (14 px). */
-  .subhead { margin: 4px 0 -8px; font: 600 17px/1.2 var(--body); color: var(--ink); }
-  .subhead:not(:first-child), .group > :not(:first-child) > .subhead:first-child { margin-top: 10px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .pane { font-size: 14px; }
-  .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim);
-          font: 13px var(--mono); }
-  .small { height: 34px; font-size: 13px; padding: 0 14px; }
-  .saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .saved li { display: grid; grid-template-columns: auto 1fr; grid-auto-flow: column; grid-auto-columns: auto; gap: 8px; align-items: center; }
-  .saved .what { font-size: 14px; }
-  .saved .when { display: block; color: var(--dim); font: 12px var(--mono); }
-  /* The state's main light color (Rainbow as a color wheel), to help tell items apart. */
-  .saved .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); }
-  .saved .x { width: 34px; padding: 0; justify-content: center; }
-  .saved:empty::before { content: "Nothing saved yet."; color: var(--dim); font-size: 13px; }
-  .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .swatch { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer;
-            box-shadow: inset 0 0 0 4px var(--surface); }
-  .swatch[aria-checked="true"] { border-color: var(--ink); border-width: 2px; }
-  .swatch:disabled { opacity: 0.3; cursor: default; }
-  .custom { position: relative; width: 32px; height: 32px; border-radius: 50%; border: 1px dashed var(--dim);
-            overflow: hidden; display: grid; place-items: center; color: var(--dim); font-size: 16px; }
-  .custom[aria-checked="true"] { border: 2px solid var(--ink); }
-  .custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-  .swatch.rainbow { background: conic-gradient(#ff8f8f, #ffd98f, #b8ff8f, #8fffd9, #8fb8ff, #d98fff, #ff8f8f); }
-  .row[hidden] { display: none; }
-  /* Hover (or keyboard focus) on a label shows what the setting does. */
-  [data-info] { position: relative; cursor: help; text-decoration: underline dotted var(--dim);
-                text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  /* One tooltip for the page, placed by script under (or over) the label, inside the screen. */
-  #tip { position: fixed; z-index: 30; max-width: min(260px, calc(100vw - 24px)); padding: 8px 10px;
-         border: 1px solid var(--line); border-radius: 8px; background: var(--tooltip); color: var(--ink);
-         font: 12.5px/1.4 var(--body); pointer-events: none; box-shadow: 0 6px 18px var(--shadow); }
-  /* Mood map: x = dark (left) to bright (right), y = calm (bottom) to active (top). */
-  .map-wrap { display: grid; gap: 6px; }
-  .map { position: relative; height: 230px; border: 1px solid var(--line); border-radius: 12px; cursor: crosshair;
-         touch-action: none; -webkit-user-select: none; user-select: none; overflow: hidden;
-         background: linear-gradient(to top, var(--map-tint), transparent 70%); }
-  .map:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  /* One label at the middle of each edge, all in the same style. */
-  .map-axis { position: absolute; font: 11px var(--body); letter-spacing: 0.08em; text-transform: uppercase;
-              color: var(--dim); pointer-events: none; }
-  .map-axis.top { top: 6px; left: 50%; transform: translateX(-50%); }
-  .map-axis.bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
-  .map-axis.left { left: 8px; top: 50%; transform: translateY(-50%); }
-  .map-axis.right { right: 8px; top: 50%; transform: translateY(-50%); }
-  /* Controls: a row for each preset library (a tap opens its list), then the levels. */
-  .presets { display: grid; gap: 10px; }
-  .preset { border: 1px solid var(--line); border-radius: 14px; }
-  .preset-top { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
-  .preset-head { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px;
-                 text-align: left; background: none; border: 0; color: var(--ink); font: inherit; padding: 12px 6px 12px 14px; cursor: pointer; }
-  .preset-title { font-size: 12px; color: var(--dim); letter-spacing: 0.02em; }
-  .preset-name { grid-row: 2; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .preset-head svg { grid-row: 1 / 3; grid-column: 2; width: 14px; height: 14px; color: var(--dim); transition: transform 160ms ease; }
-  .preset-head[aria-expanded="true"] svg { transform: rotate(180deg); }
-  .preset-head:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 14px; }
-  .preset-list { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; gap: 2px; }
-  .preset-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .preset-group { padding: 12px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-  .preset-list > li:first-child .preset-group { padding-top: 6px; }
-  .preset-list > li + li .preset-group { border-top: 1px solid var(--line); margin-top: 4px; }
-  .preset-list button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; text-align: left;
-                        background: none; border: 0; border-radius: 10px; color: var(--ink); font: inherit; padding: 9px 10px; cursor: pointer; }
-  .preset-list button:hover, .preset-list button:focus-visible { background: var(--surface); outline: none; }
-  .preset-list b { font-weight: 500; font-size: 14px; }
-  .preset-list span { grid-row: 2; font-size: 12.5px; color: var(--dim); }
-  .preset-list i { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 14px; visibility: hidden; }
-  .preset-list button[aria-selected="true"] i { visibility: visible; }
-  .tuning-seg { margin: 2px 0 12px; max-width: 260px; }
-  /* Scale | Chakra: controls that do nothing in the other tuning are hidden, and the layers
-     are named for what they play (Sound bed / Drone, Motifs / Bells). */
-  /* Listen together: the clock changes the scene, so Regen, Keep sound and Auto regen rest. */
-  .together-label { display: none; font-size: 13px; }
-  body.together .together-label { display: inline; }
-  body.together #auto-regen { display: none; }
-  body.together .auto-chip { pointer-events: none; }
-  body.tuning-chakra .scale-only, body:not(.tuning-chakra) .chakra-only,
-  body.tuning-chakra .lbl-scale, body:not(.tuning-chakra) .lbl-chakra { display: none !important; }
-  /* Details: every control of a tab, under its presets. */
-  .fold-body { display: grid; gap: 22px; margin-top: 14px; }
-  .fold-body > .subhead:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  body.tuning-chakra .more-fold.chakra-open > summary { display: none; }
-  .chakras { display: grid; gap: 6px; }
-  .chakra-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 14px;
-    border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  .chakra-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-  .chakra-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line); }
-  .tuning-chakra #light-color-rows, .tuning-chakra .lines-row { display: none; }   /* the chakra sets the color */
-  .chakra-hz { margin-left: auto; font: 13px var(--mono); opacity: 0.7; font-variant-numeric: tabular-nums; }
-  .fx { display: grid; gap: 22px; }
-  .transport .btn.icon { width: 34px; padding: 0; flex: none; }
-  /* Phones: Play, Regen, Keep sound and the Auto chip fit on one row at 375 px (words only, no icons). */
-  @media (max-width: 420px) { .transport { gap: 6px; } .transport .btn:not(.icon) svg { display: none; } .transport .btn.primary { min-width: 72px; } }
-  .btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-  .map-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
-             background: var(--ink); box-shadow: 0 0 0 4px var(--dot-glow), 0 0 14px var(--dot-halo);
-             pointer-events: none; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M3.5 4.5h17v4h-17z"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M10 12.5h4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 6l5 5-5 5"/><path d="M20 11H10a6 6 0 0 0 0 12"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></symbol>
+  <symbol id="i-tuning" viewBox="0 0 24 24"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-instruments" viewBox="0 0 24 24"><path d="M12 3.5c-3 0-5 2.4-5 5.5v4.5L5 17h14l-2-3.5V9c0-3.1-2-5.5-5-5.5z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-movement" viewBox="0 0 24 24"><path d="M2.5 12c2.5-5.5 4.5-5.5 7 0s4.5 5.5 7 0c1.3-2.8 2.6-4 5-4"/></symbol>
+  <symbol id="i-space" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></symbol>
+  <symbol id="i-mix" viewBox="0 0 24 24"><path d="M6 4v5M6 13v7M12 4v10M12 18v2M18 4v2M18 10v10"/><path d="M4 11h4M10 16h4M16 8h4"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path d="M3 15c3-4 6-4 9 0s6 4 9 0"/><path d="M3 10c3-4 6-4 9 0s6 4 9 0" opacity=".5"/></symbol>
+  <symbol id="i-motif" viewBox="0 0 24 24"><path d="M12 3.5c-3 0-5 2.4-5 5.5v4.5L5 17h14l-2-3.5V9c0-3.1-2-5.5-5-5.5z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-noise" viewBox="0 0 24 24"><path d="M3 12h1.5l1.5-4 2 9 2-12 2 14 2-10 2 7 1.5-4H21"/></symbol>
+  <symbol id="i-texture" viewBox="0 0 24 24"><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="13" cy="5" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="16" cy="17" r="1" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
+  <symbol id="i-together" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 14.6c2.6-.6 5 .8 6 4"/></symbol>
+  </defs>
+</svg>
 <canvas id="viz" aria-label="Visualization. Tap to show or hide the controls."></canvas>
 <canvas id="strip" aria-hidden="true"></canvas>
 <div id="viz-tint" aria-hidden="true"></div>
 <div id="tip" role="tooltip" hidden></div>
-<button class="handle" id="handle" aria-label="Show controls" aria-controls="panel" aria-expanded="true" hidden></button>
+<p class="toast" id="toast" role="status" hidden>Tap the picture to show the controls</p>
 
-<p class="toast" id="toast" role="status" hidden>Tap anywhere for the controls</p>
-<aside class="panel open" id="panel" aria-label="Controls">
-  <button class="grip" id="grip" aria-label="Hide controls"></button>
-  <div class="head">
-    <div class="scene">
-      <h1 id="scene-meta">Loading the engine…</h1>
-      <p class="chords" id="scene-chords"></p>
-    </div>
-    <div class="head-actions">
-      <button type="button" class="collapse" id="back-btn" disabled aria-label="Back" title="Back (undo)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg>
-      </button>
-      <button type="button" class="collapse" id="forward-btn" disabled aria-label="Forward" title="Forward (redo)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12"/></svg>
-      </button>
-      <button type="button" class="collapse" id="share-btn" aria-label="Share" title="Share: a link that opens in halation with this sound and look">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-      </button>
-      <button class="collapse" id="collapse" aria-label="Hide controls">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6l5 5 5-5"/></svg>
-      </button>
-    </div>
+<header class="topbar chrome" id="topbar">
+  <span class="brand">in halation</span>
+  <div class="top-actions">
+    <button type="button" class="icon-btn" id="open-library" aria-label="Library" title="Library: saved and recent"><svg><use href="#i-library"/></svg></button>
+    <button type="button" class="icon-btn" id="share-btn" aria-label="Share" title="Share: a link that opens in halation with this sound and look"><svg><use href="#i-share"/></svg></button>
+    <button type="button" class="icon-btn" id="open-finetune" aria-label="Fine-tune" aria-controls="panel" aria-expanded="false" title="Fine-tune: every setting"><svg><use href="#i-tune"/></svg></button>
   </div>
+</header>
 
-  <div class="transport">
-    <button class="btn primary" id="play-btn" disabled>
-      <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
-      <span id="play-text">Play</span>
-    </button>
-    <button class="btn" id="regen-btn" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>
-      Regen
-    </button>
-    <button type="button" class="btn icon" id="freeze-btn" aria-pressed="false" aria-label="Keep sound" title="Keep sound: Regen keeps the key, tempo, sounds and effects, and plays new notes">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
-    </button>
-    <label class="chip auto-chip" title="Auto regen: a new scene after this time (the countdown shows the time left)">
-      <span class="together-label">Together</span>
-      <span class="auto-next" id="auto-next" aria-live="off"></span>
-      <select id="auto-regen" aria-label="Auto regen">
-        <option value="0">Auto off</option>
-        <option value="0.5">Auto 30 s</option>
-        <option value="1">Auto 1 min</option>
-        <option value="3">Auto 3 min</option>
-        <option value="15">Auto 15 min</option>
-        <option value="60">Auto 1 hr</option>
-      </select>
-    </label>
-  </div>
-  <p class="hint" id="hint-start" hidden>Tap Play, then pick presets to change the sound.</p>
-
-
+<div class="notes chrome">
+  <p class="hint" id="hint-start" hidden>Tap Play. Fine-tune (at the top) has every setting.</p>
   <p class="status" id="status" role="status"></p>
-
-  <div class="seg two tuning-seg" id="tuning-seg" role="radiogroup" aria-label="Tuning">
-    <button type="button" role="radio" data-tuning="scale" aria-checked="true" title="Scale: chords and phrases in a key and scale">Scale</button>
-    <button type="button" role="radio" data-tuning="chakra" aria-checked="false" title="Chakra: a drone on a chakra's Solfeggio frequency, with bells">Chakra</button>
+</div>
+<div class="playbar chrome" id="bar" role="toolbar" aria-label="Playback">
+  <button type="button" class="play-btn" id="play-btn" disabled>
+    <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+    <span id="play-text" class="sr">Play</span>
+  </button>
+  <button type="button" class="icon-btn" id="regen-btn" disabled aria-label="Regen" title="Regen: a new scene inside the allowed values"><svg><use href="#i-dice"/></svg></button>
+  <button type="button" class="icon-btn" id="freeze-btn" aria-pressed="false" aria-label="Keep sound" title="Keep sound: Regen keeps the key, tempo, sounds and effects, and plays new notes"><svg><use href="#i-lock"/></svg></button>
+  <div class="bar-scene">
+    <span id="scene-meta">Loading the engine…</span>
+    <span class="chords" id="scene-chords"></span>
   </div>
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+  <div class="bar-volume"><svg aria-hidden="true"><use href="#i-volume"/></svg><div class="row" data-key="volume"></div></div>
+  <label class="auto-chip" title="Auto regen: a new scene after this time (the countdown shows the time left)">
+    <svg aria-hidden="true"><use href="#i-timer"/></svg>
+    <span class="together-label">Together</span>
+    <span class="auto-next" id="auto-next" aria-live="off"></span>
+    <select id="auto-regen" aria-label="Auto regen">
+      <option value="0">Auto off</option>
+      <option value="0.5">Auto 30 s</option>
+      <option value="1">Auto 1 min</option>
+      <option value="3">Auto 3 min</option>
+      <option value="15">Auto 15 min</option>
+      <option value="60">Auto 1 hr</option>
+    </select>
+  </label>
+  <button type="button" class="icon-btn" id="bar-more" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
+</div>
+
+<aside class="panel" id="panel" aria-label="Controls">
+  <button class="grip" id="grip" aria-label="Hide controls"></button>
+  <div class="panel-head">
+    <button type="button" class="icon-btn" id="panel-back" aria-label="Back to Fine-tune"><svg><use href="#i-left"/></svg></button>
+    <h2 id="panel-title">Fine-tune</h2>
+    <button type="button" class="icon-btn" id="collapse" aria-label="Hide controls"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <nav class="index" id="finetune-index" aria-label="Sections"></nav>
   <form id="settings-form" autocomplete="off">
-    <section class="pane" id="pane-tuning" data-tab="tuning" data-name="Tuning" role="tabpanel" aria-labelledby="tab-tuning" hidden>
+    <section class="pane" id="pane-tuning" data-tab="tuning" data-name="Tuning" hidden>
       <div class="pane-head"></div>
       <div class="group">
+        <div class="seg two tuning-seg" id="tuning-seg" role="radiogroup" aria-label="Tuning">
+          <button type="button" role="radio" data-tuning="scale" aria-checked="true" title="Scale: chords and phrases in a key and scale">Scale</button>
+          <button type="button" role="radio" data-tuning="chakra" aria-checked="false" title="Chakra: a drone on a chakra's Solfeggio frequency, with bells">Chakra</button>
+        </div>
         <div class="presets scale-only" data-lib="tuning"></div>
-        <details class="more-fold scale-only" data-fold="tuning"><summary>Details</summary>
-          <div class="fold-body">
-            <div class="map-wrap">
-              <div class="map" id="mood-map" tabindex="0" role="group"
-                   aria-label="Mood map. Left to right: dark to bright scale. Bottom to top: calm to active. Arrow keys move the point."
-                   aria-describedby="map-readout">
-                <span class="map-axis top">Active</span><span class="map-axis bottom">Calm</span>
-                <span class="map-axis left">Dark</span><span class="map-axis right">Bright</span>
-                <span class="map-range" id="map-range" hidden></span>
-                <span class="map-dot" id="map-dot"></span>
-              </div>
-            </div>
-            <p class="note" id="map-readout" aria-live="polite"></p>
-            <label class="switch"><span data-info="Off: the mood stays at the point. On: drag on the map to draw an area; Regen picks a point inside it.">Area</span>
-              <input type="checkbox" role="switch" id="map-area"></label>
-            <div class="picks-row" data-pick="key"></div>
-            <div class="picks-row" data-pick="scale"></div>
-            <div class="picks-row" data-pick="progression"></div>
-            <div class="row" data-key="tempo"></div>
+        <div class="card map-card scale-only">
+          <div class="row-top"><span data-info="Left to right: a dark to a bright scale. Bottom to top: calm to active (tempo, chord pattern, rougher sounds). Drag the point.">Mood</span><output id="map-readout" aria-live="polite"></output></div>
+          <div class="map" id="mood-map" tabindex="0" role="group"
+               aria-label="Mood map. Left to right: dark to bright scale. Bottom to top: calm to active. Arrow keys move the point."
+               aria-describedby="map-readout">
+            <span class="map-axis top">Active</span><span class="map-axis bottom">Calm</span>
+            <span class="map-axis left">Dark</span><span class="map-axis right">Bright</span>
+            <span class="map-range" id="map-range" hidden></span>
+            <span class="map-dot" id="map-dot"></span>
           </div>
-        </details>
+          <label class="switch"><span data-info="Off: the mood stays at the point. On: drag on the map to draw an area; Regen picks a point inside it.">Regen area</span>
+            <input type="checkbox" role="switch" id="map-area"></label>
+        </div>
+        <p class="subhead scale-only">Key &amp; tempo</p>
+        <div class="stack scale-only">
+          <div class="picks-row" data-pick="key"></div>
+          <div class="picks-row" data-pick="scale"></div>
+          <div class="picks-row" data-pick="progression"></div>
+          <div class="row" data-key="tempo"></div>
+        </div>
         <div class="chakra-only">
-          <div class="row-top"><span data-info="A drone on the chakra's Solfeggio frequency, exactly, with two more octaves of it (the lowest octave in Instruments → Octaves sets how low). The bells ring on the same pitch or an octave of it. The light takes the chakra's color. Tick more than one: Regen picks one of them.">Chakra</span><output id="chakra-out"></output></div>
+          <p class="subhead"><span data-info="A drone on the chakra's Solfeggio frequency, exactly, with two more octaves of it (the lowest octave in Instruments → Octaves sets how low). The bells ring on the same pitch or an octave of it. The light takes the chakra's color. Tick more than one: Regen picks one of them.">Frequency</span><output id="chakra-out"></output></p>
           <div class="chakras" id="chakras" role="group" aria-label="Chakra"></div>
         </div>
       </div>
+      <div class="pane-foot"></div>
     </section>
-    <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" role="tabpanel" aria-labelledby="tab-instruments" hidden>
+    <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" hidden>
       <div class="pane-head"></div>
       <div class="group">
         <div class="presets" data-lib="instruments"></div>
-        <details class="more-fold" data-fold="instruments"><summary>Details</summary>
-          <div class="fold-body">
-            <p class="subhead"><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></p>
+        <details class="grp" data-fold="instruments-pad"><summary><svg aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></summary>
+          <div class="grp-body">
             <div class="row" id="pad-cells-row">
               <div class="row-top"><span data-info="The chord sounds Regen may use for low, mid and high notes. Each box holds two sounds. A column with nothing on uses every sound. Chakra: the drone uses one sound from the Low and Mid columns.">Sounds</span><output id="pad-cells-out"></output></div>
               <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
@@ -520,24 +610,30 @@
             <div class="row" data-weights="pad"></div>
             <div class="row scale-only" data-key="padWidth"></div>
             <div class="row scale-only" data-key="padOverlap"></div>
-            <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
+          </div>
+        </details>
+        <details class="grp" data-fold="instruments-motif"><summary><svg aria-hidden="true"><use href="#i-motif"/></svg><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></summary>
+          <div class="grp-body">
             <div class="picks-row" data-pick="motifSounds"></div>
             <div class="row scale-only" data-weights="motif"></div>
           </div>
         </details>
       </div>
+      <div class="pane-foot"></div>
     </section>
-    <section class="pane" id="pane-movement" data-tab="movement" data-name="Movement" role="tabpanel" aria-labelledby="tab-movement" hidden>
+    <section class="pane" id="pane-movement" data-tab="movement" data-name="Movement" hidden>
       <div class="pane-head"></div>
       <div class="group">
         <div class="presets scale-only" data-lib="movement"></div>
-        <details class="more-fold chakra-open" data-fold="movement"><summary>Details</summary>
-          <div class="fold-body">
-            <p class="subhead"><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></p>
+        <details class="grp" data-fold="movement-pad"><summary><svg aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></summary>
+          <div class="grp-body">
             <div class="row scale-only" data-key="padLength"></div>
             <div class="row" data-key="padDrift"></div>
             <div class="picks-row scale-only" data-pick="padTransition"></div>
-            <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
+          </div>
+        </details>
+        <details class="grp" data-fold="movement-motif"><summary><svg aria-hidden="true"><use href="#i-motif"/></svg><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></summary>
+          <div class="grp-body">
             <div class="row scale-only" data-key="motifDensity"></div>
             <div class="row scale-only" data-key="motifNoteLength"></div>
             <div class="row scale-only" data-key="motifArticulation"></div>
@@ -545,43 +641,48 @@
           </div>
         </details>
       </div>
+      <div class="pane-foot"></div>
     </section>
-    <section class="pane" id="pane-space" data-tab="space" data-name="Space" role="tabpanel" aria-labelledby="tab-space" hidden>
+    <section class="pane" id="pane-space" data-tab="space" data-name="Space" hidden>
       <div class="pane-head"></div>
       <div class="group">
         <div class="presets" data-lib="space"></div>
-        <details class="more-fold" data-fold="space"><summary>Details</summary>
-          <div class="fold-body">
-            <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
+        <details class="grp" data-fold="space-motif"><summary><svg aria-hidden="true"><use href="#i-motif"/></svg><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></summary>
+          <div class="grp-body">
             <div class="row" data-key="motifReverb"></div>
             <div class="fx" data-fx="motif"><div class="picks-row" data-pick="motifFx"></div><div class="row" data-key="motifFxAmount"></div></div>
-            <p class="subhead"><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></p>
+          </div>
+        </details>
+        <details class="grp" data-fold="space-pad"><summary><svg aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></summary>
+          <div class="grp-body">
             <div class="fx" data-fx="pad"><div class="picks-row" data-pick="padFx"></div><div class="row" data-key="padFxAmount"></div></div>
-            <p class="subhead">Noise bed</p>
+          </div>
+        </details>
+        <details class="grp" data-fold="space-noise"><summary><svg aria-hidden="true"><use href="#i-noise"/></svg><span>Noise bed</span></summary>
+          <div class="grp-body">
+            <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
             <div class="row" data-key="noiseTone"></div>
             <div class="row" data-key="noisePan"></div>
             <div class="row" data-key="noiseWidth"></div>
             <div class="picks-row" data-pick="noiseSweep"></div>
-            <div class="fx" data-fx="noise"><div class="picks-row" data-pick="noiseFx"></div><div class="row" data-key="noiseFxAmount"></div></div>
           </div>
         </details>
       </div>
+      <div class="pane-foot"></div>
     </section>
-    <section class="pane" id="pane-view" data-tab="view" data-name="Picture" role="tabpanel" aria-labelledby="tab-view" hidden>
+    <section class="pane" id="pane-view" data-tab="view" data-name="Picture" hidden>
       <div class="pane-head"></div>
       <div class="group" id="view-group">
         <div class="presets" data-lib="picture"></div>
-        <details class="more-fold" data-fold="view"><summary>Details</summary>
-          <div class="fold-body">
         <p class="subhead"><span data-info="The shape the sound draws. Tick more than one: Regen picks one.">Shape</span></p>
         <div class="picks-row" data-look="shape"></div>
-        <p class="subhead">Color</p>
+        <p class="subhead"><span data-info="Dark: the light on black. Light: the light drawn dark on white, in its color (white shows black). Color: the light color fills the screen and the lines are black; this turns Rainbow off. Custom: choose the background, line and glow colors. Tick more than one: Regen picks one.">Visual palette</span></p>
         <div class="picks-row" data-look="theme"></div>
-        <div id="light-color-rows">
+        <div class="card" id="light-color-rows">
           <div class="row-top"><span data-info="The color of the visualization's light. In the Custom theme it sets the line color. Tick more than one: Regen picks one. The + picks your own color.">Color</span><output id="color-out"></output></div>
           <div class="swatches" id="swatches" role="group" aria-label="Color"></div>
         </div>
-        <div class="theme-rows" id="theme-rows" hidden>
+        <div class="theme-rows card" id="theme-rows" hidden>
           <div class="auto"><span data-info="The color that fills the screen.">Background color</span>
             <div class="swatches"><label class="custom" id="theme-bg" title="Background color">+<input type="color" aria-label="Background color"></label></div></div>
           <div class="auto lines-row"><span data-info="The color of the lines: one color, or Rainbow (a random color for each voice).">Line color</span>
@@ -599,83 +700,80 @@
               <button type="button" class="swatch rainbow" role="radio" id="theme-noise-rainbow" aria-label="Rainbow noise"></button>
               <label class="custom" id="theme-noise" role="radio" title="Noise color">+<input type="color" aria-label="Noise color"></label></div></div>
         </div>
-        <div class="adv adv-view">
-        <p class="subhead">Background</p>
-        <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
-          <input type="checkbox" role="switch" id="particles-on"></label>
-        <div class="auto">
-          <span data-info="A band at the bottom of the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It sits on a see-through band, so it shows on any picture.">Timeline</span>
-          <div class="seg two" role="radiogroup" aria-label="Timeline">
-            <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
-            <button type="button" role="radio" data-strip="bottom" aria-checked="true">Bottom</button>
-          </div>
-        </div>
-        <p class="subhead">Light</p>
-        <div class="row">
-          <div class="row-top"><label for="glow" data-info="How much the light blooms around each line.">Glow</label><output id="glow-out" for="glow"></output></div>
-          <input type="range" id="glow" min="0" max="1.25" step="0.01">
-        </div>
-        <div class="row">
-          <div class="row-top"><label for="burn" data-info="How long the light stays before it fades.">Burn-in</label><output id="burn-out" for="burn"></output></div>
-          <input type="range" id="burn" min="0" max="1.25" step="0.01">
-        </div>
-        </div>
+        <details class="grp" data-fold="view-texture"><summary><svg aria-hidden="true"><use href="#i-texture"/></svg><span>Texture &amp; timeline</span></summary>
+          <div class="grp-body">
+            <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
+              <input type="checkbox" role="switch" id="particles-on"></label>
+            <div class="auto">
+              <span data-info="A band at the bottom of the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It sits on a see-through band, so it shows on any picture.">Timeline</span>
+              <div class="seg two" role="radiogroup" aria-label="Timeline">
+                <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
+                <button type="button" role="radio" data-strip="bottom" aria-checked="true">Bottom</button>
+              </div>
+            </div>
+            <div class="row plain">
+              <div class="row-top"><label for="glow" data-info="How much the light blooms around each line.">Glow</label><output id="glow-out" for="glow"></output></div>
+              <input type="range" id="glow" min="0" max="1.25" step="0.01">
+            </div>
+            <div class="row plain">
+              <div class="row-top"><label for="burn" data-info="How long the light stays before it fades.">Burn-in</label><output id="burn-out" for="burn"></output></div>
+              <input type="range" id="burn" min="0" max="1.25" step="0.01">
+            </div>
           </div>
         </details>
       </div>
+      <div class="pane-foot"></div>
     </section>
-    <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" role="tabpanel" aria-labelledby="tab-mix" hidden>
+    <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" hidden>
       <div class="pane-head"></div>
-      <div class="group mix">
-        <div class="row" data-key="volume"></div>
+      <div class="group stack">
         <div class="row" data-key="motifLevel"></div>
         <div class="row" data-key="padLevel"></div>
         <div class="row" data-key="noiseLevel"></div>
       </div>
     </section>
-    <section class="pane" id="pane-library" data-tab="library" data-name="Library" role="tabpanel" aria-labelledby="tab-library" hidden>
-      <div class="pane-head"></div>
+    <section class="pane" id="pane-library" data-tab="library" data-name="Library" hidden>
       <div class="group">
-        <div class="line">
+        <div class="lib-top">
           <div class="seg two" role="tablist" aria-label="Library">
             <button type="button" role="tab" id="lib-saved" aria-selected="true">Saved</button>
             <button type="button" role="tab" id="lib-recent" aria-selected="false">Recent</button>
           </div>
-          <span class="lib-actions"><button type="button" class="btn small" id="saved-edit" aria-pressed="false">Edit</button>
-          <button type="button" class="btn small" id="save-btn">Save current</button></span>
+          <button type="button" class="text-btn" id="saved-edit" aria-pressed="false">Edit</button>
         </div>
+        <button type="button" class="add-btn" id="save-btn">+ Save current</button>
         <div id="lib-recent-pane" hidden>
-          <p class="note">Every change, newest first. Save keeps one in Saved.</p>
+          <p class="note">Every change, newest first. The bookmark keeps one in Saved.</p>
           <ul class="saved" id="recent-list"></ul>
-          <button type="button" class="btn small" id="recent-more" hidden></button>
+          <button type="button" class="text-btn" id="recent-more" hidden></button>
         </div>
         <div id="lib-saved-pane">
           <ul class="saved" id="saved-list"></ul>
         </div>
       </div>
     </section>
-    <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-      <div class="pane-head"></div>
+    <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" hidden>
       <div class="group">
-        <div class="auto">
-          <span data-info="Light or dark controls. System follows the phone or computer setting. The visualization keeps its own Theme.">Appearance</span>
-          <div class="seg bg" role="radiogroup" aria-label="Appearance">
-            <button type="button" role="radio" id="appearance-system" aria-checked="true">System</button>
-            <button type="button" role="radio" id="appearance-light" aria-checked="false">Light</button>
-            <button type="button" role="radio" id="appearance-dark" aria-checked="false">Dark</button>
-          </div>
+        <p class="subhead"><span data-info="Light or dark controls. System follows the phone or computer setting. The visualization keeps its own Theme.">App appearance</span></p>
+        <div class="seg bg" role="radiogroup" aria-label="Appearance">
+          <button type="button" role="radio" id="appearance-system" aria-checked="true">System</button>
+          <button type="button" role="radio" id="appearance-light" aria-checked="false">Light</button>
+          <button type="button" role="radio" id="appearance-dark" aria-checked="false">Dark</button>
         </div>
-        <label class="switch" for="touch-play"><span data-info="Press the screen for a note where its pitch is drawn. Hold and drag to glide.">Play by touch</span>
-          <input type="checkbox" id="touch-play" role="switch"></label>
-      </div>
-      <div class="group">
-        <p class="subhead">Listen together</p>
-        <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the Auto regen time (at most 15 min), so Regen and Keep sound rest. A change to the sound stops Together on this device. Volume and the Picture stay your own.">Together</span>
-          <input type="checkbox" id="together" role="switch"></label>
-        <div class="line"><span class="fine" id="together-out"></span>
-          <button type="button" class="btn small" id="together-share">Share link</button></div>
-        <div class="line"><span class="fine"><span id="seed-label">Seed</span> · <span id="engine-label"></span></span>
-          <button type="button" class="btn small" id="reset-btn">Reset to defaults</button></div>
+        <div class="card">
+          <label class="switch" for="touch-play"><span data-info="Press the screen for a note where its pitch is drawn. Hold and drag to glide.">Play by touch</span>
+            <input type="checkbox" id="touch-play" role="switch"></label>
+        </div>
+        <div class="card">
+          <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the Auto regen time (at most 15 min), so Regen and Keep sound rest. A change to the sound stops Together on this device. Volume and the Picture stay your own.">Listen together</span>
+            <input type="checkbox" id="together" role="switch"></label>
+          <div class="line"><span class="fine" id="together-out"></span>
+            <button type="button" class="text-btn" id="together-share">Share link</button></div>
+        </div>
+        <details class="grp" data-fold="settings-diagnostics"><summary><span>Diagnostics</span></summary>
+          <div class="grp-body"><p class="fine"><span id="seed-label">Seed</span><br><span id="engine-label"></span></p></div>
+        </details>
+        <button type="button" class="danger-btn" id="reset-btn">Reset to defaults</button>
       </div>
     </section>
   </form>
@@ -696,13 +794,6 @@
   // Sliders shown the other way round from their stored value (Smoothness: smooth at the
   // right, while motifArticulation is 0 legato .. 1 staccato).
   const INVERTED = new Set(['motifArticulation']);
-  // Words at the two ends of a slider, shown instead of a number (for people new to it).
-  const ENDS = {
-    motifDensity: ['rare', 'often'], motifNoteLength: ['short', 'long'], motifArticulation: ['detached', 'smooth'],
-    motifReverb: ['dry', 'spacious'],
-    padLength: ['short', 'long'], padDrift: ['still', 'moving'], padWidth: ['close', 'wide'], padOverlap: ['separate', 'blended'],
-    noiseTone: ['dark', 'bright'], noisePan: ['left', 'right'], noiseWidth: ['narrow', 'wide'], bellRate: ['rare', 'often'],
-  };
   // Hover info for each slider row (labels with data-info show it as a tooltip).
   const INFO = {
     padLength: 'How long each chord lasts: low is short, high is long.',
@@ -792,7 +883,7 @@
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
   const LOOK_STORE = 'in-halation.look';   // the Picture's allowed values: { shape: [ids], theme: [ids], color: [hex | 'rainbow'] }
   const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { tuning, instruments, movement, space, picture } (ids)
-  const FOLDS_STORE = 'in-halation.folds';      // the tabs whose Details are open: [tab ids]
+  const FOLDS_STORE = 'in-halation.folds';      // the groups that are closed: [data-fold ids]
   const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
   const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
   const TOGETHER_MAX = 900;
@@ -826,7 +917,7 @@
   const AUTO_CHOICES = [0, 0.5, 1, 3, 15, 60];   // minutes
   const autoFrom = (v) => (AUTO_CHOICES.includes(v) ? v : 3);
   const HISTORY_STORE = 'in-halation.history';
-  const TAB_STORE = 'in-halation.tab';          // the open section tab
+  const TAB_STORE = 'in-halation.tab';          // the panel's view: 'index' (the Fine-tune list) or a section id
   const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link }]
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
   // Shape ids are their index here: 0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None, 6 Flock (1 is not used).
@@ -843,6 +934,7 @@
     return d;
   };
   const $ = (id) => document.getElementById(id);
+  const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -1023,6 +1115,7 @@
   }
 
   async function play() {
+    hintDone('map');
     try {
       await ensureAudio();
       sendAllowed();   // the allowed values and Together go first: a Together play joins the clock
@@ -1071,13 +1164,19 @@
   });
   function showAutoCountdown() {
     const el = $('auto-next');
-    if (!state.autoAt) { if (el.textContent) el.textContent = ''; return; }
+    if (!state.autoAt) {
+      const sel = $('auto-regen'), text = state.together ? '' : sel.options[sel.selectedIndex].text.replace('Auto ', '').replace('off', 'Off');
+      if (el.textContent !== text) el.textContent = text;
+      return;
+    }
     const left = Math.max(0, Math.round((state.autoAt - Date.now()) / 1000));
     const text = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     if (el.textContent !== text) el.textContent = text;
   }
 
   let resetSection = () => {};   // set in buildControls
+  let showView = () => {};       // set in buildControls
+  const LAST_VIEW_STORE = 'in-halation.lastView';   // the last section opened (marked in the Fine-tune list)
 
   // ---- allowed values -------------------------------------------------------------------
   // The spec (what Regen may pick; docs/config-design.md "The model"): per query key a fixed
@@ -1463,6 +1562,15 @@
     theme: { label: 'Theme', items: [[0, 'Dark'], [1, 'Light'], [2, 'Color'], [3, 'Custom']],
              info: 'Dark: the light on black. Light: the light drawn dark on white, in its color (white shows black). Color: the light color fills the screen and the lines are black; this turns Rainbow off. Custom: choose the background, line and glow colors. Tick more than one: Regen picks one.' },
   };
+  // Small pictures of the shapes (the Shape tiles).
+  const SHAPE_ART = {
+    5: '<svg viewBox="0 0 54 34"><rect x="4" y="3" width="46" height="28" rx="3" stroke-dasharray="3 3" opacity=".5"/></svg>',
+    0: '<svg viewBox="0 0 54 34"><circle cx="27" cy="17" r="14"/><circle cx="27" cy="17" r="9"/><circle cx="27" cy="17" r="4"/></svg>',
+    2: '<svg viewBox="0 0 54 34"><path d="M4 9c6-4 10 4 16 0s10-4 16 0 10 4 14 0M4 17c6 4 10-4 16 0s10 4 16 0 10-4 14 0M4 25c6-4 10 4 16 0s10-4 16 0 10 4 14 0"/></svg>',
+    3: '<svg viewBox="0 0 54 34"><path d="M15 3c-4 5 4 9 0 14s4 9 0 14M27 3c4 5-4 9 0 14s-4 9 0 14M39 3c-4 5 4 9 0 14s4 9 0 14"/></svg>',
+    4: '<svg viewBox="0 0 54 34"><path d="M5 8c8-3 14 3 22 0s14-3 22 0M5 17c8 3 14-3 22 0s14 3 22 0M5 26c8-3 14 3 22 0s14-3 22 0M13 4v26M27 4v26M41 4v26"/></svg>',
+    6: '<svg viewBox="0 0 54 34" fill="currentColor" stroke="none"><circle cx="27" cy="4" r="1.3"/><circle cx="37" cy="7" r="1.3"/><circle cx="41" cy="16" r="1.3"/><circle cx="37" cy="26" r="1.3"/><circle cx="27" cy="30" r="1.3"/><circle cx="17" cy="27" r="1.3"/><circle cx="13" cy="17" r="1.3"/><circle cx="17" cy="7" r="1.3"/><circle cx="32" cy="12" r="1.1"/><circle cx="22" cy="21" r="1.1"/><circle cx="32" cy="22" r="1.1"/><circle cx="22" cy="12" r="1.1"/></svg>',
+  };
   const lookNow = (key) => key === 'shape' ? VIEWS.indexOf(state.viz) : key === 'theme' ? state.display.theme
     : state.display.rainbow ? 'rainbow' : String(state.display.color).toLowerCase();
   const allColors = () => [...COLORS.map(([, hex]) => hex), 'rainbow'];
@@ -1551,10 +1659,11 @@
     for (const [key, def] of Object.entries(LOOK_PICKS)) {
       const row = document.querySelector(`.picks-row[data-look="${key}"]`);
       // Shape: its heading is the label (and has the info), so the row shows only "now …".
-      const label = key === 'shape' ? '<span></span>' : `<span data-info="${def.info}">${def.label}</span>`;
+      const label = '<span></span>';   // the heading above the row is its label (with the info)
+      const tiles = key === 'shape';
       row.innerHTML = `<div class="row-top">${label}<output id="look-${key}-out"></output></div>
-        <div class="picks" role="group" aria-label="${def.label}">` +
-        def.items.map(([v, label]) => `<button type="button" class="pick" data-v="${v}">${label}</button>`).join('') + '</div>';
+        <div class="picks${tiles ? ' tiles' : ''}" role="group" aria-label="${def.label}">` +
+        def.items.map(([v, label]) => `<button type="button" class="pick" data-v="${v}">${tiles ? SHAPE_ART[v] : ''}<span>${label}</span></button>`).join('') + '</div>';
       row.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => toggleLook(key, Number(b.dataset.v))));
     }
   }
@@ -1567,6 +1676,7 @@
       row.querySelectorAll('.pick').forEach((b) => {
         const v = Number(b.dataset.v);
         b.setAttribute('aria-pressed', String(list.includes(v)));
+        b.classList.toggle('now', v === lookNow(key));
         if (key === 'theme' && v === 3) b.disabled = !phosphor;
       });
       const item = def.items.find(([v]) => v === lookNow(key)), out = $(`look-${key}-out`);
@@ -1644,8 +1754,6 @@
   }
   function storeSteps() {
     store.set(HISTORY_STORE, JSON.stringify({ steps: steps.list, index: steps.index }));
-    $('back-btn').disabled = steps.index <= 0;
-    $('forward-btn').disabled = steps.index >= steps.list.length - 1;
     renderRecent();
   }
   // A new step now (with a label), unless nothing changed since the current one.
@@ -1697,10 +1805,11 @@
         textContent: new Date(step.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }) });
       what.append(when);
       const restore = i === steps.index
-        ? Object.assign(document.createElement('span'), { className: 'recent-now', textContent: 'now' })
-        : Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Restore' });
+        ? Object.assign(document.createElement('span'), { className: 'recent-now', innerHTML: `${icon('check')}Current` })
+        : Object.assign(document.createElement('button'), { type: 'button', className: 'text-btn', innerHTML: `↶ Restore` });
       if (i !== steps.index) restore.addEventListener('click', () => goToStep(i));
-      const keep = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Save' });
+      const keep = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('bookmark') });
+      keep.title = 'Save';
       keep.setAttribute('aria-label', `Save ${step.label} to Saved`);
       keep.addEventListener('click', () => saveStep(step));
       li.append(swatchFor(step.link), what, restore, keep);
@@ -1718,6 +1827,7 @@
 
   function updatePlayButton() {
     $('play-text').textContent = state.playing ? 'Pause' : 'Play';
+    $('play-btn').title = state.playing ? 'Pause' : 'Play';
     $('play-icon').innerHTML = state.playing
       ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>'
       : '<path d="M8 5.5v13l11-6.5z"/>';
@@ -1737,18 +1847,51 @@
   }
 
   function setPanel(open) {
-    if (!open && !hints.toast) {   // the first close: say how to get the controls back
-      hintDone('toast');
-      const t = $('toast');
-      t.hidden = false;
-      t.style.opacity = '1';
-      setTimeout(() => { t.style.opacity = '0'; setTimeout(() => { t.hidden = true; }, 450); }, 2600);
-    }
     $('panel').classList.toggle('open', open);
-    $('handle').hidden = open;
-    $('handle').setAttribute('aria-expanded', String(open));
-    if (!open && document.activeElement && $('panel').contains(document.activeElement)) $('handle').focus();
+    document.body.classList.toggle('panel-open', open);
+    $('open-finetune').setAttribute('aria-expanded', String(open && panelView !== 'library'));
+    $('open-library').setAttribute('aria-expanded', String(open && panelView === 'library'));
+    if (open) setChrome(true);
+    if (!open && document.activeElement && $('panel').contains(document.activeElement)) $('open-finetune').focus();
   }
+  let panelView = 'index';   // set by showView
+  // The bars over the picture: a tap on the picture hides or shows them. The first time they
+  // hide, a note says how to get them back.
+  function setChrome(on) {
+    document.body.classList.toggle('chrome-off', !on);
+    if (on || hints.toast) return;
+    hintDone('toast');
+    const t = $('toast');
+    t.hidden = false;
+    t.style.opacity = '1';
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => { t.hidden = true; }, 450); }, 2600);
+  }
+  // A menu under (or over) a button: items are [label, action, icon, disabled, checked].
+  let openMenu = null;
+  function closeMenu() { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } }
+  function popMenu(btn, items) {
+    const was = openMenu && openMenu.btn === btn;
+    closeMenu();
+    if (was) return;
+    const el = Object.assign(document.createElement('div'), { className: 'menu' });
+    el.setAttribute('role', 'menu');
+    for (const [label, act, ic, off, checked] of items) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: `${ic ? icon(ic) : ''}<span>${label}</span>`, disabled: !!off });
+      b.setAttribute('role', checked === undefined ? 'menuitem' : 'menuitemradio');
+      if (checked !== undefined) b.setAttribute('aria-checked', String(checked));
+      b.addEventListener('click', () => { closeMenu(); act(); });
+      el.append(b);
+    }
+    document.body.append(el);
+    const r = btn.getBoundingClientRect(), h = el.offsetHeight;
+    el.style.top = `${r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`;
+    el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, r.right - el.offsetWidth))}px`;
+    btn.setAttribute('aria-expanded', 'true');
+    openMenu = { btn, el };
+    (el.querySelector('button:not(:disabled)') || el).focus();
+  }
+  document.addEventListener('pointerdown', (e) => { if (openMenu && !openMenu.el.contains(e.target) && !openMenu.btn.contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); openMenu.btn.focus(); closeMenu(); } }, true);
   const panelOpen = () => $('panel').classList.contains('open');
 
   function setViz(mode) {
@@ -1767,6 +1910,7 @@
   // Slider value text: Pan shows L/C/R; the others show two decimals.
   function fmt(key, v) {
     if (key === 'tempo') return `${Math.round(v)} bpm`;
+    if (INVERTED.has(key)) v = 1 - v;
     if (key !== 'noisePan') return v.toFixed(2);
     const d = Math.round((v - 0.5) * 200);
     return d === 0 ? 'C' : d < 0 ? `L${-d}` : `R${d}`;
@@ -1802,11 +1946,20 @@
     const on = isRange(key), row = dual.parentElement;
     row.classList.toggle('ranged', on);
     dual.hidden = !on;
-    const rb = row.querySelector(`[data-range="${key}"]`);
-    if (rb) rb.setAttribute('aria-pressed', String(on));
+    const auto = key === 'tempo' && state.spec.tempo === undefined, rule = auto ? 'auto' : on ? 'range' : 'fixed';
+    row.querySelectorAll('[data-rule]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.rule === rule)));
+    const [minIn, maxIn] = row.querySelectorAll('.minmax input'), inv = INVERTED.has(key);
+    const num = (x) => (key === 'tempo' ? String(Math.round(x)) : (inv ? 1 - x : x).toFixed(2));
+    const v0 = key === 'tempo' ? (state.settings.tempo > 0 ? state.settings.tempo : sceneValue('tempo')) : state.settings[key];
+    const [r0, r1] = on ? state.spec[key].range : [v0, v0];
+    if (minIn && document.activeElement !== minIn && document.activeElement !== maxIn) {
+      minIn.value = num(inv ? r1 : r0);
+      maxIn.value = num(inv ? r0 : r1);
+    }
+    if (minIn) minIn.disabled = maxIn.disabled = auto;
     if (!on) return;
     const [min, max] = limitsOf(key), f = (x) => (x - min) / (max - min);
-    const inv = INVERTED.has(key), [a, b] = state.spec[key].range;
+    const [a, b] = state.spec[key].range;
     const lo = inv ? 1 - b : a, hi = inv ? 1 - a : b;
     const [loIn, hiIn] = dual.querySelectorAll('input');
     if (document.activeElement !== loIn && document.activeElement !== hiIn) { loIn.value = lo; hiIn.value = hi; }
@@ -1821,7 +1974,7 @@
   function buildMotifSounds(row) {
     const all = (1 << SOUNDS.melody.length) - 1;
     row.innerHTML = `<div class="row-top"><span data-info="The sounds Regen may use for the motifs.">Sounds</span><output id="motifSounds-out"></output></div>` +
-      '<div class="picks" role="group" aria-label="Motif sounds">' +
+      '<div class="picks checks" role="group" aria-label="Motif sounds">' +
       SOUNDS.melody.map(([name], i) => `<button type="button" class="pick" data-i="${i}">${name}</button>`).join('') + '</div>';
     const mask = () => state.spec.motifSounds || all;
     const put = (m) => { if (m & all) setSpec('motifSounds', (m & all) === all ? 0 : m & all); };
@@ -2116,9 +2269,9 @@
       const label = document.querySelector(`label[for="${key}"]`);
       if (label) label.textContent = on ? chakra : scale;
     }
-    // Details: open as left (stored); Movement in Chakra has no presets, so it is always open.
-    const open = folds();
-    document.querySelectorAll('.more-fold').forEach((f) => { f.open = (on && f.classList.contains('chakra-open')) || open.includes(f.dataset.fold); });
+    // Groups: open unless closed by hand (stored).
+    const closed = folds();
+    document.querySelectorAll('details.grp').forEach((f) => { f.open = !closed.includes(f.dataset.fold); });
   }
   const folds = () => { try { return JSON.parse(store.get(FOLDS_STORE) || '[]'); } catch (e) { return []; } };
 
@@ -2153,10 +2306,9 @@
       box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { open(null); applyPreset(lib, b.dataset.id); head.focus(); }));
       box.querySelector('[data-revert]').addEventListener('click', () => applyPreset(lib, chosen[lib]));
     });
-    document.querySelectorAll('.more-fold').forEach((f) => f.addEventListener('toggle', () => {
-      if (chakraOn() && f.classList.contains('chakra-open')) return;
+    document.querySelectorAll('details.grp').forEach((f) => f.addEventListener('toggle', () => {
       const list = folds().filter((id) => id !== f.dataset.fold);
-      if (f.open) list.push(f.dataset.fold);
+      if (!f.open) list.push(f.dataset.fold);
       store.set(FOLDS_STORE, JSON.stringify(list));
     }));
   }
@@ -2166,6 +2318,8 @@
     document.querySelectorAll('.presets .preset').forEach((box) => {
       const lib = box.dataset.lib, match = matchingPreset(lib), was = presetOf(lib, chosen[lib]);
       box.querySelector('.preset-name').textContent = match ? match.name : was ? `Edited from ${was.name}` : 'Custom';
+      const sub = $(`sub-${lib === 'picture' ? 'view' : lib}`);
+      if (sub) sub.textContent = chakraOn() && (lib === 'tuning' || lib === 'movement') ? '' : match ? match.name : was ? 'Edited' : 'Custom';
       box.querySelector('[data-revert]').hidden = !!match || !was;
       box.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-selected', String(!!match && b.dataset.id === match.id)));
     });
@@ -2176,13 +2330,18 @@
     // Slider rows: one value, or (Range on) two thumbs that limit what Regen picks. Volume is
     // never random; Tempo can also be Auto (from the mood map).
     document.querySelectorAll('.row[data-key]').forEach((row) => {
-      const key = row.dataset.key, ends = ENDS[key], [min, max, step] = limitsOf(key);
-      row.classList.toggle('worded', !!ends);
-      const extra = (key === 'tempo' ? `<button type="button" class="range-btn" data-auto="tempo" aria-label="Tempo from the mood">Auto</button>` : '') +
-        (key === 'volume' ? '' : `<button type="button" class="range-btn" data-range="${key}" aria-label="${LABELS[key]}: a range for Regen">Range</button>`);
-      row.innerHTML = `<div class="row-top"><label for="${key}" data-info="${INFO[key]}">${LABELS[key]}</label><span class="end"><output id="${key}-out" for="${key}"></output>${extra}</span></div>
-        <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">` +
-        (ends ? `<div class="ends" aria-hidden="true"><span>${ends[0]}</span><span>${ends[1]}</span></div>` : '');
+      const key = row.dataset.key, [min, max, step] = limitsOf(key);
+      const rules = key === 'volume' ? '' : `<button type="button" class="row-more" aria-expanded="false" aria-label="${LABELS[key]}: Regen rules">${icon('down')}</button>
+        <div class="rules" hidden>
+          <div class="rules-line"><span>Regen rules</span><div class="seg" role="radiogroup" aria-label="${LABELS[key]}: Regen rules">` +
+            (key === 'tempo' ? '<button type="button" role="radio" data-rule="auto" title="Tempo from the mood">Auto</button>' : '') +
+            `<button type="button" role="radio" data-rule="fixed" title="Regen keeps this value">Fixed</button>` +
+            `<button type="button" role="radio" data-rule="range" title="Regen picks a value between Min and Max">Range</button></div></div>
+          <div class="minmax"><label>Min <input type="number" class="rule-min" min="${min}" max="${max}" step="${step}" aria-label="${LABELS[key]}: the lowest value Regen may pick"></label>
+            <label>Max <input type="number" class="rule-max" min="${min}" max="${max}" step="${step}" aria-label="${LABELS[key]}: the highest value Regen may pick"></label></div>
+        </div>`;
+      row.innerHTML = `<div class="row-top"><label for="${key}" data-info="${INFO[key]}">${LABELS[key]}</label><output id="${key}-out" for="${key}"></output></div>
+        <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">` + rules;
       row.querySelector('input').addEventListener('input', (e) => {
         const v = Number(e.target.value), s = state.settings;
         s[key] = INVERTED.has(key) ? Number((1 - v).toFixed(3)) : v;
@@ -2192,18 +2351,38 @@
         storeSpec();
         soundChanged();
       });
-      const rb = row.querySelector('[data-range]');
-      if (rb) rb.addEventListener('click', () => {
-        const s = state.settings;
-        if (key === 'tempo' && !(s.tempo > 0)) return;
-        const cur = key === 'tempo' ? s.tempo : s[key];
-        if (isRange(key)) { setSpec(key, cur); return; }
-        const span = (max - min) * 0.15, r = (x) => Number((Math.round(x / step) * step).toFixed(3));
-        setSpec(key, { range: [r(Math.max(min, cur - span)), r(Math.min(max, cur + span))] });
+      if (key === 'volume') return;
+      const more = row.querySelector('.row-more');
+      more.addEventListener('click', () => {
+        const open = more.getAttribute('aria-expanded') !== 'true';
+        more.setAttribute('aria-expanded', String(open));
+        row.querySelector('.rules').hidden = !open;
       });
-      const ab = row.querySelector('[data-auto]');
-      if (ab) ab.addEventListener('click', () => setSpec('tempo', state.spec.tempo === undefined ? sceneValue('tempo') : undefined));
-      if (key !== 'volume') addDual(row, key, row.querySelector('.ends'));
+      // Regen rules: Fixed (one value), Range (Regen picks between Min and Max), and for Tempo
+      // Auto (from the mood map).
+      const r = (x) => Number((Math.round(x / step) * step).toFixed(3));
+      const current = () => (key === 'tempo' ? (state.settings.tempo > 0 ? state.settings.tempo : sceneValue('tempo')) : state.settings[key]);
+      row.querySelectorAll('[data-rule]').forEach((b) => b.addEventListener('click', () => {
+        const rule = b.dataset.rule, auto = key === 'tempo' && state.spec.tempo === undefined, cur = current();
+        if (rule === 'auto') { if (!auto) setSpec('tempo', undefined); return; }
+        if (rule === 'fixed') { if (auto || isRange(key)) setSpec(key, cur); return; }
+        if (isRange(key) || !(cur >= min)) return;
+        const span = (max - min) * 0.15;
+        setSpec(key, { range: [r(Math.max(min, cur - span)), r(Math.min(max, cur + span))] });
+      }));
+      // Min and Max as numbers (shown as on the slider: Smoothness is inverted).
+      const [minIn, maxIn] = row.querySelectorAll('.minmax input');
+      const typed = () => {
+        let a = Number(minIn.value), b = Number(maxIn.value);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+        a = r(Math.min(max, Math.max(min, a))); b = r(Math.min(max, Math.max(min, b)));
+        if (a > b) [a, b] = [b, a];
+        const range = INVERTED.has(key) ? [Number((1 - b).toFixed(3)), Number((1 - a).toFixed(3))] : [a, b];
+        setSpec(key, a === b ? range[0] : { range });
+      };
+      minIn.addEventListener('change', typed);
+      maxIn.addEventListener('change', typed);
+      addDual(row, key, row.querySelector('.row-more'));
     });
     // Pick lists: chips; more than one ticked = Regen picks one. At least one stays ticked;
     // for an Auto key, the last one off turns Auto on.
@@ -2215,6 +2394,19 @@
         <div class="picks" role="group" aria-label="${def.label}">` +
         (def.auto ? `<button type="button" class="pick auto-pick" data-v="auto">Auto</button>` : '') +
         def.items.map(([v, label]) => `<button type="button" class="pick" data-v="${v}">${label}</button>`).join('') + '</div>';
+      if (['key', 'scale', 'progression'].includes(key)) {
+        row.classList.add('collapsible');
+        const more = Object.assign(document.createElement('button'), { type: 'button', className: 'row-more', innerHTML: icon('down') });
+        more.setAttribute('aria-expanded', 'false');
+        more.setAttribute('aria-label', `${def.label}: show the choices`);
+        row.querySelector('.row-top').append(more);
+        row.querySelector('.row-top').addEventListener('click', (e) => {
+          if (e.target.closest('[data-info]') && e.pointerType !== 'mouse' && e.target !== more) return;
+          const open = !row.classList.contains('open');
+          row.classList.toggle('open', open);
+          more.setAttribute('aria-expanded', String(open));
+        });
+      }
       row.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
         const list = picksOf(key);
         if (b.dataset.v === 'auto') {
@@ -2242,49 +2434,22 @@
       storeSpec();
       specChanged(['light', 'energy']);
     });
-    $('back-btn').addEventListener('click', back);
-    $('forward-btn').addEventListener('click', forward);
-    // Section menus (⋯): Allow all, Fix all (at the current values) and Reset.
+    // Section actions (at the foot of a section): Allow all, Fix all (at the current values) and Reset.
     const MENUS = {};
     for (const [id, name] of Object.entries(SECTION_NAMES))
       MENUS[name] = [['Allow all', () => allowSection(id, true)], ['Fix all at current', () => allowSection(id, false)], ['Reset', () => resetSection(id)]];
     MENUS.Picture = [['Allow all', () => allowLook(true)], ['Fix all at current', () => allowLook(false)],
                      ['Reset', () => { resetLook(); recordStep('Reset Picture'); }]];
-    let openMenu = null;
-    const closeMenu = () => { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } };
     document.querySelectorAll('.pane').forEach((pane) => {
-      const sum = pane.querySelector('.pane-head'), title = pane.dataset.name, items = MENUS[title];
-      if (!items) return;
-      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'more', textContent: '⋯' });
+      const foot = pane.querySelector('.pane-foot'), title = pane.dataset.name, items = MENUS[title];
+      if (!foot || !items) return;
+      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'more', innerHTML: `${icon('more')}<span>Section actions</span>` });
       btn.setAttribute('aria-label', `${title} actions`);
       btn.setAttribute('aria-haspopup', 'menu');
       btn.setAttribute('aria-expanded', 'false');
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const was = openMenu && openMenu.btn === btn;
-        closeMenu();
-        if (was) return;
-        const el = Object.assign(document.createElement('div'), { className: 'menu' });
-        el.setAttribute('role', 'menu');
-        for (const [label, act] of items) {
-          const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
-          b.setAttribute('role', 'menuitem');
-          b.addEventListener('click', () => { closeMenu(); act(); });
-          el.append(b);
-        }
-        document.body.append(el);
-        const r = btn.getBoundingClientRect();
-        el.style.top = `${Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 4)}px`;
-        el.style.left = `${Math.max(8, r.right - el.offsetWidth)}px`;
-        btn.setAttribute('aria-expanded', 'true');
-        openMenu = { btn, el };
-        el.querySelector('button').focus();
-      });
-      sum.append(btn);
+      btn.addEventListener('click', (e) => { e.preventDefault(); popMenu(btn, items); });
+      foot.append(btn);
     });
-    document.addEventListener('pointerdown', (e) => { if (openMenu && !openMenu.el.contains(e.target) && e.target !== openMenu.btn) closeMenu(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); openMenu.btn.focus(); closeMenu(); } }, true);
     $('panel').addEventListener('scroll', closeMenu, { passive: true });
     // Library: Saved | Recent. Delete in Saved only after Edit (so nothing goes by accident).
     const libTab = (saved) => {
@@ -2300,37 +2465,43 @@
     $('recent-more').addEventListener('click', () => { recentAll = !recentAll; renderRecent(); });
     $('lib-saved').addEventListener('click', () => libTab(true));
     $('save-btn').addEventListener('click', () => libTab(true));
-    // Section tabs: one section at a time; the row scrolls sideways. The open tab is kept.
-    const TAB_ORDER = ['tuning', 'instruments', 'movement', 'space', 'view', 'mix', 'library', 'settings'];
-    const nav = $('tabs');
-    const showTab = (id, focus) => {
-      document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
-      nav.querySelectorAll('button').forEach((b) => {
-        const on = b.dataset.tab === id;
-        b.setAttribute('aria-selected', String(on));
-        b.tabIndex = on ? 0 : -1;
-        if (on) { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (focus) b.focus(); }
-      });
-      store.set(TAB_STORE, id);
-    };
-    for (const id of TAB_ORDER) {
-      const pane = $(`pane-${id}`);
-      const b = Object.assign(document.createElement('button'), { type: 'button', id: `tab-${id}`, textContent: pane.dataset.name });
-      b.dataset.tab = id;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-controls', `pane-${id}`);
-      b.addEventListener('click', () => showTab(id));
-      nav.append(b);
-    }
-    // The same tabs in both tunings (each hides the controls the tuning does not use).
-    nav.addEventListener('keydown', (e) => {   // arrow keys move between tabs
-      const tabs = TAB_ORDER, i = tabs.indexOf(store.get(TAB_STORE) || 'tuning');
-      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (!d) return;
-      e.preventDefault();
-      showTab(tabs[(i + d + tabs.length) % tabs.length], true);
+    // The panel's views: the Fine-tune list (groups of sections), a section, the Library or the
+    // Settings. Each section has a switcher at its head (its name: a menu of the others).
+    const VIEW_GROUPS = [['Sound', ['tuning', 'instruments', 'movement', 'space', 'mix']], ['Visual', ['view']], ['Session', ['library', 'settings']]];
+    const VIEW_IDS = VIEW_GROUPS.flatMap(([, ids]) => ids);
+    const nameOf = (id) => $(`pane-${id}`).dataset.name;
+    $('finetune-index').innerHTML = VIEW_GROUPS.map(([group, ids]) => `<section><h3>${group}</h3><ul>` +
+      ids.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
+      '</ul></section>').join('');
+    $('finetune-index').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, true)));
+    const SOUND_VIEWS = ['tuning', 'instruments', 'movement', 'space', 'mix', 'view'];
+    document.querySelectorAll('.pane').forEach((pane) => {
+      const head = pane.querySelector('.pane-head'), id = pane.dataset.tab;
+      if (!head || !SOUND_VIEWS.includes(id)) return;
+      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'section-pick', innerHTML: `<span>${pane.dataset.name}</span>${icon('down')}` });
+      btn.setAttribute('aria-haspopup', 'menu');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', `Section: ${pane.dataset.name}. Choose another`);
+      btn.addEventListener('click', () => popMenu(btn, SOUND_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === id])));
+      head.append(btn);
     });
-    showTab(TAB_ORDER.includes(store.get(TAB_STORE)) ? store.get(TAB_STORE) : 'tuning');
+    showView = (id, focus) => {
+      if (id !== 'index' && !VIEW_IDS.includes(id)) id = 'index';
+      panelView = id;
+      $('finetune-index').hidden = id !== 'index';
+      document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
+      $('panel-title').textContent = id === 'index' ? 'Fine-tune' : nameOf(id);
+      $('panel-back').hidden = id === 'index';
+      if (id !== 'index') store.set(LAST_VIEW_STORE, id);
+      const last = store.get(LAST_VIEW_STORE);
+      $('finetune-index').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === last)));
+      store.set(TAB_STORE, id);
+      $('panel').scrollTop = 0;
+      if (panelOpen()) setPanel(true);
+      if (focus) ($(id === 'index' ? 'finetune-index' : `pane-${id}`).querySelector('button') || $('panel-title')).focus({ preventScroll: true });
+    };
+    showView(store.get(TAB_STORE) || 'index');
+    $('panel-back').addEventListener('click', () => showView('index', true));
     // Mood map with Area on: a drag draws the rectangle that Regen's mood points stay in.
     {
       const map = $('mood-map');
@@ -2464,7 +2635,7 @@
   let peekRow = null, peekTimer = 0, peekHeld = false;
   function peekStart(target, hold) {
     if (!narrow.matches || !panelOpen()) return;
-    const row = target.closest('#view-group > .auto, #view-group > .row, #view-group > .switch, #light-color-rows, .theme-rows > .auto, #view-group > .picks-row');
+    const row = target.closest('#view-group .grp-body > .auto, #view-group .grp-body > .row, #view-group .grp-body > .switch, #light-color-rows, .theme-rows > .auto, #view-group > .picks-row');
     if (!row) return;
     clearTimeout(peekTimer);
     if (peekRow && peekRow !== row) peekRow.classList.remove('peek-keep');
@@ -2600,11 +2771,24 @@
     $('burn').value = d.burnIn;
     $('burn-out').textContent = d.burnIn.toFixed(2);
     syncPresets();
-    const hex = pic().color.replace('#', '');
+    syncInk();
+  }
+  // The drawn light color and the controls' accent, from pic(): the stored color, or in
+  // Chakra the chakra's color. Called every frame (it does nothing when they are unchanged),
+  // since a Regen, an auto regen or a history step can change the chakra with no Picture change.
+  let inkKey = '';
+  function syncInk() {
+    const p = pic(), own = p.theme === 3 && /^#[0-9a-f]{6}$/i.test(p.themeLines || '') ? p.themeLines : null;
+    const key = `${p.color}|${p.rainbow}|${own}`;
+    if (key === inkKey) return;
+    inkKey = key;
+    const hex = String(p.color).replace('#', '');
     // A 00 channel stays 0 (only an unreadable channel falls back to white).
     ink.base = [0, 2, 4].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Number.isNaN(v) ? 255 : v; });
     ink.baseHue = hueOf(ink.base);
     ink.rgb = ink.base.join(',');
+    // The controls' accent: the light color (the Custom theme's lines; white for Rainbow).
+    document.documentElement.style.setProperty('--light', own || (p.rainbow ? '#ffffff' : `#${hex.padEnd(6, 'f').slice(0, 6)}`));
   }
 
   // Trace height: 16 px on an 852-pt-tall iPhone, scaled to the device's screen height.
@@ -2683,6 +2867,7 @@
   let tintColor = '';   // last color set on the tint layer and page background
 
   function stepColor(dt) {
+    syncInk();
     const d = pic();
     // A new color eases in (τ 0.35 s), so a Regen with the same shape changes smoothly.
     const k = 1 - Math.exp(-dt / 0.35);
@@ -2814,7 +2999,7 @@
     const scale = s.scale >= 0 ? SCALE_NAMES[s.scale] : SCALES[scaleIndex(s.light)];
     const calm = s.energy < 0.34 ? 'calm' : s.energy < 0.67 ? 'moving' : 'active';
     const bpm = s.tempo > 0 ? `${s.tempo} bpm` : state.scene ? `${Math.round(state.scene.tempo)} bpm` : `about ${Math.round(42 + 70 * s.energy)} bpm`;
-    $('map-readout').textContent = `${scale} · ${calm}, ${bpm}` + (area ? ' · Regen picks inside the area' : '');
+    $('map-readout').textContent = `${scale} · ${calm} · ${bpm}`;
   }
 
   // Pick lists: the ticked chips, and a short note (Auto: what the scene uses now).
@@ -2824,9 +3009,8 @@
     const auto = state.spec.tempo === undefined, t = s.tempo > 0 ? s.tempo : sceneValue('tempo');
     $('tempo').value = t > 0 ? t : 70;
     $('tempo').disabled = auto;
-    $('tempo-out').textContent = t > 0 ? `${auto ? 'auto · ' : ''}${t} bpm` : 'auto';
-    document.querySelector('[data-auto="tempo"]').setAttribute('aria-pressed', String(auto));
-    document.querySelector('[data-range="tempo"]').disabled = auto;
+    $('tempo-out').textContent = t > 0 ? `${t}` : 'auto';
+    syncRange('tempo');
     for (const [key, def] of Object.entries(PICKS)) {
       const row = document.querySelector(`.picks-row[data-pick="${key}"]`);
       if (!row) continue;
@@ -2835,7 +3019,8 @@
         String(b.dataset.v === 'auto' ? !list : !!list && list.includes(Number(b.dataset.v)))));
       const now = s[key] >= 0 ? s[key] : list ? -1 : sceneValue(key);
       const item = def.items.find(([v]) => v === now);
-      $(`${key}-out`).textContent = !list ? (item ? `auto · ${item[1]}` : 'auto') : list.length > 1 && item ? `now ${item[1]}` : '';
+      $(`${key}-out`).textContent = !list ? (item ? `Auto · ${item[1]}` : 'Auto') : list.length > 1 && item ? `now ${item[1]}`
+        : row.classList.contains('collapsible') && item ? item[1] : '';
     }
   }
 
@@ -3591,9 +3776,11 @@
       when.className = 'when';
       when.textContent = new Date(item.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       what.append(when);
-      const load = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Load' });
+      const load = Object.assign(document.createElement('button'), { type: 'button', className: 'text-btn', textContent: 'Load' });
       load.addEventListener('click', () => loadSaved(item));
-      const share = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Share' });
+      const share = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('share') });
+      share.setAttribute('aria-label', `Share ${item.label}`);
+      share.title = 'Share';
       share.addEventListener('click', () => shareUrl(savedLink(item), share));
       // Edit mode: only move (up, down) and delete, so a tap there never loads or shares.
       const change = (fn) => {
@@ -3603,7 +3790,7 @@
         renderSaved();
       };
       const small = (text, label, fn, off) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small x', textContent: text, disabled: !!off });
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', textContent: text, disabled: !!off });
         b.setAttribute('aria-label', label);
         b.addEventListener('click', fn);
         return b;
@@ -3692,7 +3879,11 @@
   }
 
   async function pointerDown(e) {
-    if (!state.touchPlay) { setPanel(!panelOpen()); return; }
+    if (!state.touchPlay) {
+      if (panelOpen()) setPanel(false);
+      else setChrome(document.body.classList.contains('chrome-off'));
+      return;
+    }
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     const id = e.pointerId;
@@ -3892,7 +4083,7 @@
     addEventListener('hashchange', () => { if (sharedFragment()) openShared(sharedFragment()); });
     $('auto-regen').value = String(state.autoMinutes);
     if ($('auto-regen').value !== String(state.autoMinutes)) { state.autoMinutes = 0; $('auto-regen').value = '0'; }
-    const autoChip = () => $('auto-regen').closest('.chip').classList.toggle('on', state.autoMinutes > 0);
+    const autoChip = () => { $('auto-regen').closest('.auto-chip').classList.toggle('on', state.autoMinutes > 0); showAutoCountdown(); };
     autoChip();
     $('auto-regen').addEventListener('change', (e) => {
       state.autoMinutes = Number(e.target.value);
@@ -3906,7 +4097,23 @@
     setInterval(showAutoCountdown, 500);
     $('collapse').addEventListener('click', () => setPanel(false));
     $('grip').addEventListener('click', () => setPanel(false));
-    $('handle').addEventListener('click', () => setPanel(true));
+    $('open-finetune').addEventListener('click', () => {
+      if (panelOpen() && panelView !== 'library') { setPanel(false); return; }
+      if (panelView === 'library') showView(store.get(LAST_VIEW_STORE) || 'index');
+      setPanel(true);
+    });
+    $('open-library').addEventListener('click', () => {
+      if (panelOpen() && panelView === 'library') { setPanel(false); return; }
+      showView('library');
+      setPanel(true);
+    });
+    $('bar-more').addEventListener('click', () => popMenu($('bar-more'), [
+      ['Back', back, 'undo', steps.index <= 0 && !pendingStep],
+      ['Forward', forward, 'redo', steps.index >= steps.list.length - 1],
+      ['Fine-tune', () => { showView('index'); setPanel(true); }, 'tune'],
+      ['Settings', () => { showView('settings'); setPanel(true); }, 'settings'],
+      ['Hide the controls', () => { setPanel(false); setChrome(false); }, 'hide'],
+    ]));
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerUp);
