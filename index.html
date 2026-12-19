@@ -62,12 +62,15 @@
      (white shows black, amber dark amber; Rainbow hues too). 2 draws white (shown black) and a color layer
      multiplies the white background to the chosen color. The panel stays dark. */
   /* The timeline (Picture → Timeline, code names strip): what plays and what comes, over the
-     bottom of the picture. On a dark picture it is drawn with a difference blend, so it inverts
-     the lines it crosses; on a pale one it is drawn dark, with no blend. */
-  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 30px); width: 100%; height: 96px;
-           pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; mix-blend-mode: difference; }
+     bottom of the picture, on a see-through band for contrast (dark on a dark picture, pale on a
+     pale one) whose edges fade out. The padding is the fade; the 96 px drawing sits inside it. */
+  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 10px); width: 100%; height: 96px;
+           box-sizing: content-box; padding: 20px 0;
+           background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.5) 20px, rgba(0,0,0,0.58) 50%, rgba(0,0,0,0.5) calc(100% - 20px), rgba(0,0,0,0));
+           pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; }
   #strip.on { opacity: 1; }
-  body.bg-light #strip, body.bg-color #strip, body.theme-pale #strip { mix-blend-mode: normal; }
+  body.bg-light #strip, body.bg-color #strip, body.theme-pale #strip {
+    background: linear-gradient(rgba(255,255,255,0), rgba(255,255,255,0.62) 20px, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0.62) calc(100% - 20px), rgba(255,255,255,0)); }
   @media (min-width: 900px) { body:has(.panel.open) #strip { right: auto; width: calc(100% - 440px); } }
   #viz-tint { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; display: none; }
   body.bg-light #viz, body.bg-color #viz { filter: invert(1); }
@@ -498,7 +501,7 @@
           </div>
         </details>
         <div class="chakra-only">
-          <div class="row-top"><span data-info="A drone on the chakra's Solfeggio frequency (two octaves down), with its fifth and octave. The bells ring on the same pitch. The light takes the chakra's color. Tick more than one: Regen picks one of them.">Chakra</span><output id="chakra-out"></output></div>
+          <div class="row-top"><span data-info="A drone on the chakra's Solfeggio frequency, exactly, with two more octaves of it (the lowest octave in Instruments → Octaves sets how low). The bells ring on the same pitch or an octave of it. The light takes the chakra's color. Tick more than one: Regen picks one of them.">Chakra</span><output id="chakra-out"></output></div>
           <div class="chakras" id="chakras" role="group" aria-label="Chakra"></div>
         </div>
       </div>
@@ -601,7 +604,7 @@
         <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
           <input type="checkbox" role="switch" id="particles-on"></label>
         <div class="auto">
-          <span data-info="A band at the bottom of the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It inverts the lines it crosses.">Timeline</span>
+          <span data-info="A band at the bottom of the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It sits on a see-through band, so it shows on any picture.">Timeline</span>
           <div class="seg two" role="radiogroup" aria-label="Timeline">
             <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
             <button type="button" role="radio" data-strip="bottom" aria-checked="true">Bottom</button>
@@ -1275,7 +1278,7 @@
       pitchHi += (mid + half - pitchHi) * k;
     }
     const y = (f) => H - 8 - ((Math.log2(f) - pitchLo) / (pitchHi - pitchLo)) * (H - STRIP.top - 16);
-    // The light color on a dark picture (with the difference blend); near black on a pale one (no blend).
+    // The light color on a dark picture; near black on a pale one (each on its band).
     const d = pic(), pale = document.body.matches('.bg-light, .bg-color, .theme-pale');
     const ink = pale ? '#111111' : d.theme === 3 ? (d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines) : d.rainbow ? '#ffffff' : d.color;
     sg.fillStyle = sg.strokeStyle = ink;
@@ -3137,9 +3140,11 @@
   let axisClock = 0;
   function targetAxis(touch) {
     const s = state.settings;
-    if (chakraOn()) {   // bells: C3 … B6; the drone from C of its lowest Sound bed octave, three octaves up
+    if (chakraOn()) {   // bells: C3 … B6; the drone: its octaves of the chakra pitch (as the core's setupDrone), 3 semitones of room
       const w = s.padOctaveWeights, low = Math.min(4, w && w.some((x) => x > 0) ? w.findIndex((x) => x > 0) + 1 : s.padOctaveLow);
-      return touch ? [12 * 4, 12 * 8] : [12 * (low + 1), 12 * (low + 4)];
+      const pitch = 69 + 12 * Math.log2(CHAKRAS[Math.min(6, Math.max(0, s.chakra ?? 0))][1] / 440);
+      const shifts = [-3, -2, -1, 1, 2].filter((e) => e >= low - 4).slice(0, 2);
+      return touch ? [12 * 4, 12 * 8] : [Math.round(pitch + 12 * Math.min(0, shifts[0])) - 3, Math.round(pitch + 12 * Math.max(0, shifts[1])) + 3];
     }
     return touch ? [12 * ((s.motifOctaveLow ?? 1) + 1), 12 * ((s.motifOctaveHigh ?? 7) + 2)]
       : [12 * (s.padOctaveLow + 1), 12 * (s.padOctaveHigh + 2)];
