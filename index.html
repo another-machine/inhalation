@@ -62,13 +62,12 @@
      (white shows black, amber dark amber; Rainbow hues too). 2 draws white (shown black) and a color layer
      multiplies the white background to the chosen color. The panel stays dark. */
   /* The timeline (Picture → Timeline, code names strip): what plays and what comes, over the
-     picture, at the top, middle or bottom. It is drawn with a difference blend, so it inverts
-     whatever is behind it and shows on any background and over the lines. */
-  #strip { position: fixed; left: 0; right: 0; top: max(8px, env(safe-area-inset-top)); width: 100%; height: 96px;
+     bottom of the picture. On a dark picture it is drawn with a difference blend, so it inverts
+     the lines it crosses; on a pale one it is drawn dark, with no blend. */
+  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 30px); width: 100%; height: 96px;
            pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; mix-blend-mode: difference; }
   #strip.on { opacity: 1; }
-  #strip.at-middle { top: calc(50% - 48px); }
-  #strip.at-bottom { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 30px); }
+  body.bg-light #strip, body.bg-color #strip, body.theme-pale #strip { mix-blend-mode: normal; }
   @media (min-width: 900px) { body:has(.panel.open) #strip { right: auto; width: calc(100% - 440px); } }
   #viz-tint { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; display: none; }
   body.bg-light #viz, body.bg-color #viz { filter: invert(1); }
@@ -602,12 +601,10 @@
         <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
           <input type="checkbox" role="switch" id="particles-on"></label>
         <div class="auto">
-          <span data-info="A band over the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It inverts the picture behind it, so it shows on any background.">Timeline</span>
-          <div class="seg sweep" role="radiogroup" aria-label="Timeline">
+          <span data-info="A band at the bottom of the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It inverts the lines it crosses.">Timeline</span>
+          <div class="seg two" role="radiogroup" aria-label="Timeline">
             <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
-            <button type="button" role="radio" data-strip="top" aria-checked="true">Top</button>
-            <button type="button" role="radio" data-strip="middle" aria-checked="false">Middle</button>
-            <button type="button" role="radio" data-strip="bottom" aria-checked="false">Bottom</button>
+            <button type="button" role="radio" data-strip="bottom" aria-checked="true">Bottom</button>
           </div>
         </div>
         <p class="subhead">Light</p>
@@ -796,7 +793,7 @@
   const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
   const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
   const TOGETHER_MAX = 900;
-  const STRIP_STORE = 'in-halation.strip';       // the timeline: 'off', 'top' (default), 'middle' or 'bottom'                       // s: the longest scene (a join seeks through at most this)
+  const STRIP_STORE = 'in-halation.strip';       // the timeline: 'bottom' (default) or 'off'                       // s: the longest scene (a join seeks through at most this)
   // The tabs (and their preset libraries): Tuning (what decides the pitches), Instruments
   // (which sounds play), Movement (how the layers move), Space (reverb, effects, the noise
   // bed), then Picture and Mix. Each key is in one tab.
@@ -1181,13 +1178,10 @@
   // its notes show before they play; with Auto regen only the time of the change is known.
   const STRIP = { back: 12, ahead: 96, h: 96, top: 18, rate: 12000, step: 20 };
   const stripCanvas = $('strip'), sg = stripCanvas.getContext('2d');
-  const STRIP_PLACES = ['off', 'top', 'middle', 'bottom'];
-  let stripAt = STRIP_PLACES.includes(store.get(STRIP_STORE)) ? store.get(STRIP_STORE) : 'top', nextScene = null;
+  let stripAt = store.get(STRIP_STORE) === 'off' ? 'off' : 'bottom', nextScene = null;
   function setStrip(at) {
     stripAt = at;
     store.set(STRIP_STORE, at);
-    stripCanvas.classList.toggle('at-middle', at === 'middle');
-    stripCanvas.classList.toggle('at-bottom', at === 'bottom');
     for (const b of document.querySelectorAll('[data-strip]')) b.setAttribute('aria-checked', String(b.dataset.strip === at));
   }
   const plans = [];   // {id, start, query, seed, chords, chord, engine, upto, notes}
@@ -1281,9 +1275,9 @@
       pitchHi += (mid + half - pitchHi) * k;
     }
     const y = (f) => H - 8 - ((Math.log2(f) - pitchLo) / (pitchHi - pitchLo)) * (H - STRIP.top - 16);
-    // The light color on a dark picture; white on a pale one (the difference blend turns it dark there).
+    // The light color on a dark picture (with the difference blend); near black on a pale one (no blend).
     const d = pic(), pale = document.body.matches('.bg-light, .bg-color, .theme-pale');
-    const ink = pale ? '#ffffff' : d.theme === 3 ? (d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines) : d.rainbow ? '#ffffff' : d.color;
+    const ink = pale ? '#111111' : d.theme === 3 ? (d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines) : d.rainbow ? '#ffffff' : d.color;
     sg.fillStyle = sg.strokeStyle = ink;
     // One scene's notes between `from` and `to` (on the clock); dim = the next scene.
     const notes = (p, from, to, dim) => {
