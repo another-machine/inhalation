@@ -61,11 +61,14 @@
      1 and 2 invert the canvas. 1 draws each color so it shows with its lightness flipped
      (white shows black, amber dark amber; Rainbow hues too). 2 draws white (shown black) and a color layer
      multiplies the white background to the chosen color. The panel stays dark. */
-  /* The chord strip (Picture → Chord strip): what plays and what comes, over the picture. */
+  /* The timeline (Picture → Timeline, code names strip): what plays and what comes, over the
+     picture, at the top, middle or bottom. It is drawn with a difference blend, so it inverts
+     whatever is behind it and shows on any background and over the lines. */
   #strip { position: fixed; left: 0; right: 0; top: max(8px, env(safe-area-inset-top)); width: 100%; height: 96px;
-           pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; }
+           pointer-events: none; opacity: 0; transition: opacity 0.8s ease; z-index: 1; mix-blend-mode: difference; }
   #strip.on { opacity: 1; }
-  body.bg-light #strip, body.bg-color #strip { filter: invert(1); }
+  #strip.at-middle { top: calc(50% - 48px); }
+  #strip.at-bottom { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 30px); }
   @media (min-width: 900px) { body:has(.panel.open) #strip { right: auto; width: calc(100% - 440px); } }
   #viz-tint { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; display: none; }
   body.bg-light #viz, body.bg-color #viz { filter: invert(1); }
@@ -512,7 +515,7 @@
               <div class="row-top"><span data-info="The chord sounds Regen may use for low, mid and high notes. Each box holds two sounds. A column with nothing on uses every sound. Chakra: the drone uses one sound from the Low and Mid columns.">Sounds</span><output id="pad-cells-out"></output></div>
               <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
             </div>
-            <div class="row scale-only" data-weights="pad"></div>
+            <div class="row" data-weights="pad"></div>
             <div class="row scale-only" data-key="padWidth"></div>
             <div class="row scale-only" data-key="padOverlap"></div>
             <p class="subhead"><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></p>
@@ -598,8 +601,15 @@
         <p class="subhead">Background</p>
         <label class="switch"><span data-info="Small particles behind the picture that show the noise bed: louder noise shows more and brighter particles, and brighter noise (Tone) makes them twinkle faster.">Noise particles</span>
           <input type="checkbox" role="switch" id="particles-on"></label>
-        <label class="switch"><span data-info="A band at the top of the screen with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, and a line at now. In Together it also shows the next scene before it plays.">Chord strip</span>
-          <input type="checkbox" role="switch" id="strip-on"></label>
+        <div class="auto">
+          <span data-info="A band over the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It inverts the picture behind it, so it shows on any background.">Timeline</span>
+          <div class="seg sweep" role="radiogroup" aria-label="Timeline">
+            <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
+            <button type="button" role="radio" data-strip="top" aria-checked="true">Top</button>
+            <button type="button" role="radio" data-strip="middle" aria-checked="false">Middle</button>
+            <button type="button" role="radio" data-strip="bottom" aria-checked="false">Bottom</button>
+          </div>
+        </div>
         <p class="subhead">Light</p>
         <div class="row">
           <div class="row-top"><label for="glow" data-info="How much the light blooms around each line.">Glow</label><output id="glow-out" for="glow"></output></div>
@@ -786,7 +796,7 @@
   const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
   const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
   const TOGETHER_MAX = 900;
-  const STRIP_STORE = 'in-halation.strip';       // the chord strip: '1' on (default), '0' off                       // s: the longest scene (a join seeks through at most this)
+  const STRIP_STORE = 'in-halation.strip';       // the timeline: 'off', 'top' (default), 'middle' or 'bottom'                       // s: the longest scene (a join seeks through at most this)
   // The tabs (and their preset libraries): Tuning (what decides the pitches), Instruments
   // (which sounds play), Movement (how the layers move), Space (reverb, effects, the noise
   // bed), then Picture and Mix. Each key is in one tab.
@@ -799,7 +809,7 @@
   };
   // Keys used by one tuning only: the other tuning hides them, and its Regen keeps them.
   const SCALE_ONLY = ['light', 'energy', 'key', 'scale', 'progression', 'tempo', 'padLength', 'padTransition', 'padWidth',
-                      'padOverlap', 'padOctaveWeights', 'motifOctaveWeights', 'motifDensity', 'motifNoteLength', 'motifArticulation'];
+                      'padOverlap', 'motifOctaveWeights', 'motifDensity', 'motifNoteLength', 'motifArticulation'];
   const CHAKRA_ONLY = ['chakra', 'bellRate'];
   // The keys of each tab's ⋯ menu in the current tuning.
   const SECTION_KEYS = {
@@ -1161,7 +1171,7 @@
 
   const audioLatency = () => (state.ctx ? (state.ctx.outputLatency || 0) + (state.ctx.baseLatency || 0) : 0);
 
-  // ---- chord strip ----------------------------------------------------------------------
+  // ---- timeline (code names strip) ------------------------------------------------------
   // A band over the top of the picture with what plays and what comes, on a time line (12 s
   // back, 96 s ahead) and a pitch axis: the chord voices as soft bands, the motif notes as thin
   // marks, the chord names as plain text, a line at now, and where the next scene starts. The
@@ -1171,7 +1181,15 @@
   // its notes show before they play; with Auto regen only the time of the change is known.
   const STRIP = { back: 12, ahead: 96, h: 96, top: 18, rate: 12000, step: 20 };
   const stripCanvas = $('strip'), sg = stripCanvas.getContext('2d');
-  let stripOn = store.get(STRIP_STORE) !== '0', nextScene = null;
+  const STRIP_PLACES = ['off', 'top', 'middle', 'bottom'];
+  let stripAt = STRIP_PLACES.includes(store.get(STRIP_STORE)) ? store.get(STRIP_STORE) : 'top', nextScene = null;
+  function setStrip(at) {
+    stripAt = at;
+    store.set(STRIP_STORE, at);
+    stripCanvas.classList.toggle('at-middle', at === 'middle');
+    stripCanvas.classList.toggle('at-bottom', at === 'bottom');
+    for (const b of document.querySelectorAll('[data-strip]')) b.setAttribute('aria-checked', String(b.dataset.strip === at));
+  }
   const plans = [];   // {id, start, query, seed, chords, chord, engine, upto, notes}
   const chordSeconds = (tempo, padLength) => Math.max(7, (60 / tempo) * (12 - (1 - padLength) * 5));
   // The plan of one scene (start: seconds on the clock as heard), made once and kept for two.
@@ -1229,7 +1247,7 @@
   }
   let pitchLo = Math.log2(110), pitchHi = Math.log2(1760);   // the pitch axis (eased)
   function drawStrip(dt) {
-    const show = stripOn && state.playing && state.scene && state.sceneStart !== undefined && state.module;
+    const show = stripAt !== 'off' && state.playing && state.scene && state.sceneStart !== undefined && state.module;
     stripCanvas.classList.toggle('on', !!show);
     if (!show) return;
     const dpr = Math.min(2, devicePixelRatio || 1), W = stripCanvas.clientWidth, H = STRIP.h;
@@ -1263,7 +1281,9 @@
       pitchHi += (mid + half - pitchHi) * k;
     }
     const y = (f) => H - 8 - ((Math.log2(f) - pitchLo) / (pitchHi - pitchLo)) * (H - STRIP.top - 16);
-    const d = pic(), ink = d.theme === 3 ? (d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines) : d.rainbow ? '#ffffff' : d.color;
+    // The light color on a dark picture; white on a pale one (the difference blend turns it dark there).
+    const d = pic(), pale = document.body.matches('.bg-light, .bg-color, .theme-pale');
+    const ink = pale ? '#ffffff' : d.theme === 3 ? (d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines) : d.rainbow ? '#ffffff' : d.color;
     sg.fillStyle = sg.strokeStyle = ink;
     // One scene's notes between `from` and `to` (on the clock); dim = the next scene.
     const notes = (p, from, to, dim) => {
@@ -1839,7 +1859,7 @@
   // Octave weights: a bar per octave (1..6), dragged up or down; a drag across the bars paints
   // them. At least one bar stays above the bottom. Motifs: octave 7 (only C7) is not a bar.
   const WEIGHT_INFO = {
-    pad: 'How often the sound bed uses each octave, from 1 (low) to 6 (high). Drag the bars: tall is often, at the bottom is never.',
+    pad: 'How often the sound bed uses each octave, from 1 (low) to 6 (high). Drag the bars: tall is often, at the bottom is never. In Chakra the drone sits in the lowest octave you allow (1 to 4).',
     motif: 'How often a motif starts in each octave, from 1 (low, E1) to 6 (high). Drag the bars: tall is often, at the bottom is never.',
   };
   function buildWeights(row) {
@@ -2515,8 +2535,8 @@
     box.append(custom);
     // Noise particles: on or off (stored as `particles`).
     $('particles-on').addEventListener('change', (e) => setDisplay({ particles: e.target.checked ? 1 : 0 }));
-    $('strip-on').checked = stripOn;
-    $('strip-on').addEventListener('change', (e) => { stripOn = e.target.checked; store.set(STRIP_STORE, stripOn ? '1' : '0'); });
+    setStrip(stripAt);
+    for (const b of document.querySelectorAll('[data-strip]')) b.addEventListener('click', () => setStrip(b.dataset.strip));
     buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
     $('theme-lines').querySelector('input').addEventListener('input', (e) => setDisplay({ themeLines: e.target.value }));
@@ -3122,8 +3142,11 @@
   const axisTracks = [];
   let axisClock = 0;
   function targetAxis(touch) {
-    if (chakraOn()) return touch ? [12 * 4, 12 * 8] : [12 * 3, 12 * 6];   // the drone: C2 … B4; bells: C3 … B6
     const s = state.settings;
+    if (chakraOn()) {   // bells: C3 … B6; the drone from C of its lowest Sound bed octave, three octaves up
+      const w = s.padOctaveWeights, low = Math.min(4, w && w.some((x) => x > 0) ? w.findIndex((x) => x > 0) + 1 : s.padOctaveLow);
+      return touch ? [12 * 4, 12 * 8] : [12 * (low + 1), 12 * (low + 4)];
+    }
     return touch ? [12 * ((s.motifOctaveLow ?? 1) + 1), 12 * ((s.motifOctaveHigh ?? 7) + 2)]
       : [12 * (s.padOctaveLow + 1), 12 * (s.padOctaveHigh + 2)];
   }
@@ -3832,7 +3855,7 @@
       const res = await fetch('in-halation-core.wasm');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.bytes = await res.arrayBuffer();
-      state.module = await WebAssembly.compile(state.bytes);   // also for the chord strip's planners
+      state.module = await WebAssembly.compile(state.bytes);   // also for the timeline's planners
       state.local = new InHalationWasm(state.module, 48000);
     } catch (e) {
       console.error(e);
