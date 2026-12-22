@@ -331,6 +331,7 @@
                  display: grid; align-items: end; font: 500 12px var(--body); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
   .keys button.down { background: var(--sel-bg); border-color: var(--sel-line); color: var(--accent); }
   .add-row .danger-btn { margin-top: 0; }
+  #own-share { grid-column: 1 / -1; }
   /* Shapes: tiles with a small picture. */
   .picks.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .picks.tiles .pick { height: auto; padding: 10px 6px 8px; display: grid; justify-items: center; gap: 6px; border-radius: 12px; position: relative; }
@@ -690,6 +691,7 @@
         </div>
         <div class="stack" id="own-rows"></div>
         <div class="add-row">
+          <button type="button" class="add-btn" id="own-share">Share</button>
           <button type="button" class="add-btn" id="own-copy">Make a copy</button>
           <button type="button" class="danger-btn" id="own-delete">Delete</button>
         </div>
@@ -2524,6 +2526,7 @@
     for (const [id, step] of [['own-down', -1], ['own-up', 1]]) $(id).addEventListener('click', () => { keysOff(); keyOctave += step; syncOwnEditor(); });
     for (const [id, chord] of [['own-chord', true], ['own-note', false]]) $(id).addEventListener('click', () => { keyChord = chord; syncOwnEditor(); });
     $('own-copy').addEventListener('click', () => ownCreate(ownKind(editing), editing.id));
+    $('own-share').addEventListener('click', () => shareUrl(instrumentLink(editing), $('own-share')));
     let sure = 0;
     $('own-delete').addEventListener('click', () => {
       const b = $('own-delete'), done = () => { clearTimeout(sure); sure = 0; b.textContent = 'Delete'; };
@@ -4549,6 +4552,8 @@
     const instruments = mine ? `&instruments=${encodeURIComponent(JSON.stringify(mine))}` : '';
     return `${SHARE_BASE}#v=${SHARE_VERSION}&${soundQuery}${spec}${instruments}${look}`;
   }
+  // The link for one own instrument alone. It has no Sound and no Picture.
+  const instrumentLink = (it) => `${SHARE_BASE}#v=${SHARE_VERSION}&instruments=${encodeURIComponent(JSON.stringify(ownNamed(it.id)))}`;
   // One part of a link's fragment ('sound' or 'picture'), as a fragment; '' if it has none.
   const PICTURE_KEYS = ['shape', 'particles', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'themeBackground', 'themeLines',
                         'themeGlow', 'themeNoise', 'pictureAllowed'];
@@ -4557,7 +4562,8 @@
       const key = pair.split('=')[0];
       return key && key !== 'v' && PICTURE_KEYS.includes(key) === (part === 'picture');
     });
-    return pairs.length ? `v=${SHARE_VERSION}&${pairs.join('&')}` : '';
+    // Instruments alone are not a Sound (openInstrument).
+    return pairs.some((pair) => !pair.startsWith('instruments=')) ? `v=${SHARE_VERSION}&${pairs.join('&')}` : '';
   }
 
   // Share: the system share sheet where there is one, else the link is copied (the button
@@ -4584,6 +4590,7 @@
   // Opens a shared link: what it replaces (the Sound, the Picture or both) goes to Saved first
   // ("Before shared link"), then the link applies. Playback does not start.
   function openShared(fragment) {
+    if (!PARTS.some((part) => partOf(fragment, part))) { openInstrument(fragment); return; }
     const version = Number(new URLSearchParams(fragment).get('v')) || SHARE_VERSION;
     for (const part of PARTS) if (partOf(fragment, part)) savePart(fragmentNow(), part, 'Before shared link');
     applyFragment(ownRename(fragment));
@@ -4594,6 +4601,21 @@
     if (state.together) status('Opened a Together link. Tap Play to join: every device with this link plays the same sound.');
     window.history.replaceState(null, '', location.pathname + location.search);   // a reload keeps your later changes
     recordStep('Shared link');
+  }
+
+  // A link with only an instrument adds it to your own and opens it. The Sound and the Picture stay.
+  function openInstrument(fragment) {
+    window.history.replaceState(null, '', location.pathname + location.search);
+    const p = new URLSearchParams(ownRename(fragment)), first = ownIn(p)[0];
+    if (!first) { status('This link has nothing that in halation can open.'); return; }
+    const [kind, { id }] = first, here = ownOf(id);
+    ownAdopt(p);
+    const item = ownOf(id);
+    if (!item) { status(`You can have ${OWN_MAX} sounds of your own here. Delete one first.`); return; }
+    syncControls();
+    ownOpen(item);
+    setPanel(true);
+    status(here ? `You already have ${item.name}.` : `Added ${item.name}. To use it, tick it in Instruments, ${kind === 'chords' ? 'Sound bed' : 'Motifs'}.`);
   }
 
   // Applies a link: shared links, history steps and Saved. A part (Sound, Picture) that the
