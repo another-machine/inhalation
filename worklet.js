@@ -2,7 +2,7 @@
 // it can be inlined into an AudioWorklet and also loaded in Node for tests.
 // Defines globalThis.InHalationWasm.
 (function () {
-  const VOICE_FLOATS = 68; // frequency, amplitude, pan, roughness/progress, waveform[64]
+  const VOICE_FLOATS = 68; // frequency, amplitude, pan, roughness/progress, waveform[64]; then an int, the instrument
   // ih_traits (in_halation_c.h): these doubles, then these ints, no padding. The size and
   // offsets are checked in in_halation_c.cpp.
   const TRAIT_DOUBLES = ['volume', 'light', 'energy', 'padLength', 'padDrift', 'padOverlap', 'padWidth',
@@ -142,9 +142,16 @@
       const x = this.x, e = this.engine;
       const chords = [];
       for (let i = 0; i < x.ih_scene_chord_count(e); i++) chords.push(this.string(x.ih_scene_chord_label(e, i)));
+      // The chord sound that most of the chord voices use (the first of equals).
+      const count = new Map();
+      for (let i = 0; i < x.ih_scene_chord_count(e); i++) for (let v = 0; v < 3; v++) {
+        const k = x.ih_scene_chord_instrument(e, i, v);
+        count.set(k, (count.get(k) || 0) + 1);
+      }
+      const mainInstrument = [...count].reduce((a, b) => (b[1] > a[1] ? b : a), [-1, 0])[0];
       const pool = [];
       for (let i = 0; i < x.ih_scene_pool_count(e); i++) pool.push(x.ih_scene_pool_at(e, i));
-      return { key: this.string(x.ih_scene_key(e)), tempo: x.ih_scene_tempo(e), chords, pool };
+      return { key: this.string(x.ih_scene_key(e)), tempo: x.ih_scene_tempo(e), chords, pool, mainInstrument };
     }
 
     /** Renders 128 frames into two Float32Arrays. */
@@ -162,17 +169,17 @@
       const buf = this.memory.buffer;
       const read = (ptr) => {
         const f = new Float32Array(buf, ptr, VOICE_FLOATS);
-        return [f[0], f[1], f[2], f[3], Array.from(f.subarray(4))];
+        return [f[0], f[1], f[2], f[3], Array.from(f.subarray(4)), new Int32Array(buf, ptr + VOICE_FLOATS * 4, 1)[0]];
       };
       const voices = [];
       for (let i = 0; i < x.ih_visual_voice_count(v); i++) {
-        const [frequency, amplitude, pan, roughness, waveform] = read(x.ih_visual_voice_at(v, i));
-        voices.push({ frequency, amplitude, pan, roughness, waveform });
+        const [frequency, amplitude, pan, roughness, waveform, instrument] = read(x.ih_visual_voice_at(v, i));
+        voices.push({ frequency, amplitude, pan, roughness, waveform, instrument });
       }
       const touches = [];
       for (let i = 0; i < x.ih_visual_touch_count(v); i++) {
-        const [frequency, amplitude, pan, progress, waveform] = read(x.ih_visual_touch_at(v, i));
-        touches.push({ frequency, amplitude, pan, progress, waveform });
+        const [frequency, amplitude, pan, progress, waveform, instrument] = read(x.ih_visual_touch_at(v, i));
+        touches.push({ frequency, amplitude, pan, progress, waveform, instrument });
       }
       const spectrum = x.ih_visual_has_spectrum(v)
         ? Array.from(new Uint8Array(buf, x.ih_visual_spectrum(v), 128)) : null;

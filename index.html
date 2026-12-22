@@ -8,7 +8,7 @@
 </script>
 <title>in halation</title>
 <style>
-  /* The visualization fills the screen. Over it: a top bar (the name; Library, Share and
+  /* The visualization fills the screen. Over it: a top bar (the name; Listen, Share and
      Fine-tune), a bottom bar (Play, Regen, Keep sound, the scene, Volume, Auto regen, more),
      and one panel (a right-hand panel on wide screens, a bottom sheet on phones) with the
      Fine-tune list, its sections, the Library and the Settings. The controls' accent is the
@@ -394,7 +394,6 @@
   .chakra-btn[aria-pressed="true"] { background: var(--sel-bg); border-color: var(--sel-line); }
   .chakra-btn[aria-pressed="true"]::after { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--surface); }
   .chakra-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--line); }
-  .tuning-chakra #light-color-rows, .tuning-chakra .lines-row { display: none; }   /* the chakra sets the color */
   .chakra-hz { margin-left: auto; font: 13px var(--mono); opacity: 0.7; font-variant-numeric: tabular-nums; }
   .tuning-seg { margin-bottom: 2px; }
   /* Mood map: x = dark (left) to bright (right), y = calm (bottom) to active (top). */
@@ -421,6 +420,12 @@
   .swatch[aria-checked="true"] { border-color: var(--ink); border-width: 2px; }
   .swatch:disabled { opacity: 0.3; cursor: default; }
   .swatch.same { background: none; color: var(--dim); font: 15px var(--body); display: grid; place-items: center; }
+  .swatch.sound { display: grid; place-items: center; color: var(--ink); background: none; padding: 0; }
+  .swatch.sound svg { width: 17px; height: 17px; }
+  /* A picture or a dot in the color From the sound: three of the instruments' colors. */
+  .multi svg > :nth-child(3n + 1) { color: #8fb8ff; stroke: currentColor; }
+  .multi svg > :nth-child(3n + 2) { color: #ffd773; stroke: currentColor; }
+  .multi svg > :nth-child(3n) { color: #80ffe9; stroke: currentColor; }
   .swatch.rainbow { background: conic-gradient(#ff8f8f, #ffd98f, #b8ff8f, #8fffd9, #8fb8ff, #d98fff, #ff8f8f); }
   .custom { position: relative; width: 32px; height: 32px; border-radius: 50%; border: 1px dashed var(--dim);
             overflow: hidden; display: grid; place-items: center; color: var(--dim); font-size: 16px; }
@@ -540,7 +545,6 @@
   <span class="brand">in halation</span>
   <div class="top-actions">
     <button type="button" class="icon-btn text-icon" id="open-listen" aria-controls="panel" aria-expanded="false" title="Listen: finished sounds to play"><svg aria-hidden="true"><use href="#i-listen"/></svg><span>Listen</span></button>
-    <button type="button" class="icon-btn" id="open-library" aria-label="Library" title="Library: saved and recent"><svg><use href="#i-library"/></svg></button>
     <button type="button" class="icon-btn" id="share-btn" aria-label="Share" title="Share: a link that opens in halation with this sound and look"><svg><use href="#i-share"/></svg></button>
     <button type="button" class="icon-btn" id="open-finetune" aria-label="Fine-tune" aria-controls="panel" aria-expanded="false" title="Fine-tune: every setting"><svg><use href="#i-tune"/></svg></button>
   </div>
@@ -704,15 +708,16 @@
         <p class="subhead"><span data-info="Dark: the light on black. Light: the light drawn dark on white, in its color (white shows black). Color: the light color fills the screen and the lines are black; this turns Rainbow off. Custom: choose the background, line and glow colors. Tick more than one: Regen picks one.">Visual palette</span></p>
         <div class="picks-row" data-look="theme"></div>
         <div class="card" id="light-color-rows">
-          <div class="row-top"><span data-info="The color of the visualization's light. In the Custom theme it sets the line color. Tick more than one: Regen picks one. The + picks your own color.">Color</span><output id="color-out"></output></div>
+          <div class="row-top"><span data-info="The color of the visualization's light. In the Custom theme it sets the line color. The note is From the sound: each note has the color of its instrument, and a chakra drone has the color of its chakra. Tick more than one: Regen picks one. The + picks your own color.">Color</span><output id="color-out"></output></div>
           <div class="swatches" id="swatches" role="group" aria-label="Color"></div>
         </div>
         <div class="theme-rows card" id="theme-rows" hidden>
           <div class="auto"><span data-info="The color that fills the screen.">Background color</span>
             <div class="swatches"><label class="custom" id="theme-bg" title="Background color">+<input type="color" aria-label="Background color"></label></div></div>
-          <div class="auto lines-row"><span data-info="The color of the lines: one color, or Rainbow (a random color for each voice).">Line color</span>
+          <div class="auto lines-row"><span data-info="The color of the lines: one color, Rainbow (a random color for each voice), or From the sound (the note: each note in the color of its instrument).">Line color</span>
             <div class="swatches" role="radiogroup" aria-label="Line color">
               <button type="button" class="swatch rainbow" role="radio" id="theme-lines-rainbow" aria-label="Rainbow lines"></button>
+              <button type="button" class="swatch sound" role="radio" id="theme-lines-sound" aria-label="Lines in the color of the sound" title="From the sound"><svg aria-hidden="true"><use href="#i-tuning"/></svg></button>
               <label class="custom" id="theme-lines" role="radio" title="Line color">+<input type="color" aria-label="Line color"></label></div></div>
           <div class="auto"><span data-info="The color of the glow around the lines: the same as the lines, Rainbow, or its own color. A glow darker than the background shades it, like a shadow.">Glow color</span>
             <div class="swatches" role="radiogroup" aria-label="Glow color">
@@ -863,32 +868,32 @@
   // @instruments app begin
   const SOUNDS = {
     chords: [
-      ["round-sine", "round sine", "soft", ["low", "mid"]],
-      ["organ-bloom", "organ bloom", "soft", ["low"]],
-      ["drifting-triangle", "drifting triangle", "soft", ["mid", "high"]],
-      ["clear-sine", "clear sine", "soft", ["high"]],
-      ["glass-undertone", "glass undertone", "glass", ["low", "mid"]],
-      ["deep-glass", "deep glass", "glass", ["low"]],
-      ["glass-ensemble", "glass ensemble", "glass", ["mid", "high"]],
-      ["glass-partials", "glass partials", "glass", ["high"]],
-      ["dark-chorus", "dark chorus", "warm", ["low", "mid"]],
-      ["velvet-pulse", "velvet pulse", "warm", ["low"]],
-      ["warm-horn", "warm horn", "warm", ["mid", "high"]],
-      ["amber-pulse", "amber pulse", "warm", ["high"]],
-      ["wide-choir", "wide choir", "choir", ["low", "mid"]],
-      ["string-ensemble", "string ensemble", "choir", ["low"]],
-      ["high-strings", "high strings", "choir", ["mid", "high"]],
-      ["high-choir", "high choir", "choir", ["high"]],
+      ["round-sine", "round sine", "soft", ["low", "mid"], "#8fb8ff"],
+      ["organ-bloom", "organ bloom", "soft", ["low"], "#a3a8ff"],
+      ["drifting-triangle", "drifting triangle", "soft", ["mid", "high"], "#8fd0ff"],
+      ["clear-sine", "clear sine", "soft", ["high"], "#b4c8ff"],
+      ["glass-undertone", "glass undertone", "glass", ["low", "mid"], "#80ffe9"],
+      ["deep-glass", "deep glass", "glass", ["low"], "#6fe9ff"],
+      ["glass-ensemble", "glass ensemble", "glass", ["mid", "high"], "#a0fff0"],
+      ["glass-partials", "glass partials", "glass", ["high"], "#a8f0ff"],
+      ["dark-chorus", "dark chorus", "warm", ["low", "mid"], "#ff8f7a"],
+      ["velvet-pulse", "velvet pulse", "warm", ["low"], "#ff9fb0"],
+      ["warm-horn", "warm horn", "warm", ["mid", "high"], "#ffb36b"],
+      ["amber-pulse", "amber pulse", "warm", ["high"], "#ffc46b"],
+      ["wide-choir", "wide choir", "choir", ["low", "mid"], "#d3a0ff"],
+      ["string-ensemble", "string ensemble", "choir", ["low"], "#c08cff"],
+      ["high-strings", "high strings", "choir", ["mid", "high"], "#e6b3ff"],
+      ["high-choir", "high choir", "choir", ["high"], "#f3b8ff"],
     ],
     melody: [
-      ["glass-bell", "glass bell", "bells"],
-      ["deep-bell", "deep bell", "bells"],
-      ["tubular-chime", "tubular chime", "bells"],
-      ["singing-bowl", "singing bowl", "bells"],
-      ["marimba", "marimba", "mallets"],
-      ["vibraphone", "vibraphone", "mallets"],
-      ["soft-vibraphone", "soft vibraphone", "mallets"],
-      ["handpan", "handpan", "mallets"],
+      ["glass-bell", "glass bell", "bells", "#fff3c4"],
+      ["deep-bell", "deep bell", "bells", "#ffd773"],
+      ["tubular-chime", "tubular chime", "bells", "#ffe68f"],
+      ["singing-bowl", "singing bowl", "bells", "#ffe0a8"],
+      ["marimba", "marimba", "mallets", "#a6ff8f"],
+      ["vibraphone", "vibraphone", "mallets", "#8fffb0"],
+      ["soft-vibraphone", "soft vibraphone", "mallets", "#b8ffc4"],
+      ["handpan", "handpan", "mallets", "#d2ff7d"],
     ],
   };
   // @instruments app end
@@ -924,7 +929,7 @@
     'noiseTone', 'noisePan', 'noiseWidth', 'bellRate'];
   const FX_KEYS = ['motifFx', 'padFx', 'noiseFx'];
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
-  const LOOK_STORE = 'in-halation.look';   // the Picture's allowed values: { shape: [ids], theme: [ids], color: [hex | 'rainbow'] }
+  const LOOK_STORE = 'in-halation.look';   // the Picture's allowed values: { shape: [ids], theme: [ids], color: [hex | 'rainbow' | 'sound'] }
   const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { tuning, instruments, movement, space, picture } (ids)
   const FOLDS_STORE = 'in-halation.folds';      // the groups that are closed: [data-fold ids]
   const FREEZE_STORE = 'in-halation.freeze';    // '1' = Regen keeps the current settings (only the seed changes)
@@ -966,10 +971,11 @@
   // Shape ids are their index here: 0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None, 6 Flock (1 is not used).
   const VIEWS = ['shapes', null, 'traces', 'columns', 'weave', 'none', 'flock'];
   const COLORS = [['White', '#ffffff'], ['Phosphor green', '#7dffa8'], ['Amber', '#ffbe6b'], ['Cyan', '#8fe4ff'], ['Violet', '#c9a8ff']];
+  // fromSound: each note has the color of its instrument (SOUNDS), the chakra drone its chakra's.
   // rainbow: each node gets its own random hue. particles: the noise particles, 0 off, 1 on.
   // Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom (with its own background, line, glow and
   // noise colors: a hex, or 'rainbow', or 'lines' for the line color).
-  const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 1, rainbow: false, theme: 0,
+  const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, particles: 1, rainbow: false, fromSound: false, theme: 0,
                              themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines', themeNoise: 'lines' };
   const displayFrom = (saved) => {
     const d = { ...DISPLAY_DEFAULTS };
@@ -1624,8 +1630,8 @@
     6: '<svg viewBox="0 0 54 34" fill="currentColor" stroke="none"><circle cx="27" cy="4" r="1.3"/><circle cx="37" cy="7" r="1.3"/><circle cx="41" cy="16" r="1.3"/><circle cx="37" cy="26" r="1.3"/><circle cx="27" cy="30" r="1.3"/><circle cx="17" cy="27" r="1.3"/><circle cx="13" cy="17" r="1.3"/><circle cx="17" cy="7" r="1.3"/><circle cx="32" cy="12" r="1.1"/><circle cx="22" cy="21" r="1.1"/><circle cx="32" cy="22" r="1.1"/><circle cx="22" cy="12" r="1.1"/></svg>',
   };
   const lookNow = (key) => key === 'shape' ? VIEWS.indexOf(state.viz) : key === 'theme' ? state.display.theme
-    : state.display.rainbow ? 'rainbow' : String(state.display.color).toLowerCase();
-  const allColors = () => [...COLORS.map(([, hex]) => hex), 'rainbow'];
+    : state.display.fromSound ? 'sound' : state.display.rainbow ? 'rainbow' : String(state.display.color).toLowerCase();
+  const allColors = () => [...COLORS.map(([, hex]) => hex), 'rainbow', 'sound'];
   function lookFrom() { return { shape: [lookNow('shape')], theme: [lookNow('theme')], color: [lookNow('color')] }; }
   function loadLook() {
     try { return lookClean(JSON.parse(store.get(LOOK_STORE) || 'null')); } catch (e) { return lookFrom(); }
@@ -1639,7 +1645,7 @@
         const list = Array.isArray(raw[key]) ? raw[key].filter((v) => ok.includes(v)) : [];
         if (list.length) out[key] = list;
       }
-      const list = Array.isArray(raw.color) ? raw.color.filter((v) => v === 'rainbow' || /^#[0-9a-f]{6}$/.test(v)) : [];
+      const list = Array.isArray(raw.color) ? raw.color.filter((v) => v === 'rainbow' || v === 'sound' || /^#[0-9a-f]{6}$/.test(v)) : [];
       if (list.length) out.color = list;
     }
     return out;
@@ -1650,8 +1656,9 @@
     if (key === 'shape') setViz(VIEWS[v]);
     else if (key === 'theme') setDisplay(v === 2 ? { theme: 2, rainbow: false }
       : v === 3 && !state.display.themeBackground ? { theme: 3, ...themeFromCurrent() } : { theme: v });
-    else if (v === 'rainbow') { if (state.display.theme !== 2) setDisplay({ rainbow: true, ...linesIfCustom('rainbow') }); }
-    else setDisplay({ color: v, rainbow: false, ...linesIfCustom(v) });
+    else if (v === 'rainbow') { if (state.display.theme !== 2) setDisplay({ rainbow: true, fromSound: false, ...linesIfCustom('rainbow') }); }
+    else if (v === 'sound') setDisplay({ fromSound: true, rainbow: false, ...linesIfCustom('sound') });
+    else setDisplay({ color: v, rainbow: false, fromSound: false, ...linesIfCustom(v) });
   }
   // Keeps the picture inside the allowed values.
   function fitLook() {
@@ -1678,7 +1685,7 @@
   // Regen: a value from each list (theme first, as Color has no Rainbow).
   function sampleLook() {
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    for (const key of chakraOn() ? ['shape', 'theme'] : ['shape', 'theme', 'color']) {   // Chakra: the chakra sets the color
+    for (const key of ['shape', 'theme', 'color']) {
       let list = state.look[key];
       if (key === 'theme' && !phosphor) list = list.filter((v) => v !== 3);
       if (key === 'color' && state.display.theme === 2) list = list.filter((v) => v !== 'rainbow');
@@ -1706,7 +1713,7 @@
   }
   function resetLook() {
     setViz(VIEWS[0]);
-    setDisplay({ theme: DISPLAY_DEFAULTS.theme, color: DISPLAY_DEFAULTS.color, rainbow: false });
+    setDisplay({ theme: DISPLAY_DEFAULTS.theme, color: DISPLAY_DEFAULTS.color, rainbow: false, fromSound: false });
     allowLook(false);
   }
   function buildLook() {
@@ -1742,14 +1749,15 @@
       $('rainbow').setAttribute('aria-checked', String(colors.includes('rainbow')));
       $('rainbow').disabled = d.theme === 2 && colors.length === 1;
     }
-    const customHex = colors.find((v) => v !== 'rainbow' && !COLORS.some(([, hex]) => hex === v));
+    if ($('from-sound')) $('from-sound').setAttribute('aria-checked', String(colors.includes('sound')));
+    const customHex = colors.find((v) => v !== 'rainbow' && v !== 'sound' && !COLORS.some(([, hex]) => hex === v));
     const custom = document.querySelector('#swatches .custom');
     if (custom) {
       custom.setAttribute('aria-checked', String(!!customHex));
       custom.style.background = customHex || 'none';
     }
     const preset = COLORS.find(([, hex]) => hex === String(d.color).toLowerCase());
-    const name = d.rainbow ? 'Rainbow' : preset ? preset[0] : d.color;
+    const name = d.fromSound ? 'From the sound' : d.rainbow ? 'Rainbow' : preset ? preset[0] : d.color;
     if ($('color-out')) $('color-out').textContent = colors.length > 1 ? `now ${name}` : name;
   }
 
@@ -1789,7 +1797,7 @@
     padOctaveLow: 'Sound bed octaves', padOctaveHigh: 'Sound bed octaves', padTransition: 'Transition', noiseSweep: 'Sweep',
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
-    shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color',
+    shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color', fromSound: 'Color',
     glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', padSounds: 'Sound bed sounds', motifSounds: 'Motif sounds',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves', chakra: 'Chakra', bellRate: 'Bell rate',
@@ -1911,7 +1919,7 @@
     if (open) setChrome(true);
     if (!open && document.activeElement && $('panel').contains(document.activeElement)) $(TOP_VIEWS.includes(panelView) ? `open-${panelView}` : 'open-finetune').focus();
   }
-  const TOP_VIEWS = ['listen', 'library'];   // these have their own button in the top bar; the rest is Fine-tune
+  const TOP_VIEWS = ['listen'];   // these have their own button in the top bar; the rest is Fine-tune
   let panelView = 'index';   // set by showView
   // The bars over the picture: a tap on the picture hides or shows them. The first time they
   // hide, a note says how to get them back.
@@ -2180,6 +2188,7 @@
     ],
     picture: [
       {"id": "amber-ring", "name": "Amber ring", "group": "Ring", "blurb": "A ring with a warm glow", "viz": 0, "display": {"theme": 0, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.8, "burnIn": 0.6}},
+      {"id": "sound-ring", "name": "Sound ring", "group": "Ring", "blurb": "Each note in its instrument's color", "viz": 0, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "fromSound": true, "particles": 1, "glow": 0.8, "burnIn": 0.6}},
       {"id": "amber-wash", "name": "Amber wash", "group": "Ring", "blurb": "Dark rings on an amber screen", "viz": 0, "display": {"theme": 2, "color": "#ffbe6b", "rainbow": false, "particles": 1, "glow": 0.6, "burnIn": 0.6}},
       {"id": "rainbow-mesh", "name": "Rainbow mesh", "group": "Mesh", "blurb": "A mesh in every color", "viz": 4, "display": {"theme": 0, "rainbow": true, "particles": 1, "glow": 1, "burnIn": 0.9}},
       {"id": "cyan-mesh", "name": "Cyan mesh", "group": "Mesh", "blurb": "A cool mesh, a long trail", "viz": 4, "display": {"theme": 0, "color": "#8fe4ff", "rainbow": false, "particles": 1, "glow": 0.8, "burnIn": 1.1}},
@@ -2187,6 +2196,7 @@
       {"id": "green-columns", "name": "Green columns", "group": "Lines", "blurb": "Phosphor columns", "viz": 3, "display": {"theme": 0, "color": "#7dffa8", "rainbow": false, "particles": 1, "glow": 0.9, "burnIn": 0.7}},
       {"id": "ink-paper", "name": "Ink on paper", "group": "Lines", "blurb": "Dark lines on white", "viz": 2, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 1.1}},
       {"id": "murmuration", "name": "Murmuration", "group": "Flock", "blurb": "Points of light that circle the notes", "viz": 6, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.7}},
+      {"id": "sound-flock", "name": "Sound flock", "group": "Flock", "blurb": "Points in the color of the note they circle", "viz": 6, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "fromSound": true, "particles": 1, "glow": 0.7, "burnIn": 0.7}},
       {"id": "rainbow-flock", "name": "Rainbow flock", "group": "Flock", "blurb": "Each ring of points in its own color", "viz": 6, "display": {"theme": 0, "rainbow": true, "particles": 0, "glow": 0.9, "burnIn": 0.8}},
       {"id": "paper-flock", "name": "Flock on paper", "group": "Flock", "blurb": "Dark points on white", "viz": 6, "display": {"theme": 1, "color": "#ffffff", "rainbow": false, "particles": 0, "glow": 0.4, "burnIn": 0.9}},
       {"id": "noise-field", "name": "Night sky", "group": "Particles only", "blurb": "Only the particles of the noise bed", "viz": 5, "display": {"theme": 0, "color": "#ffffff", "rainbow": false, "particles": 1, "glow": 0.7, "burnIn": 0.8}},
@@ -2201,7 +2211,7 @@
     {"id": "temple-bells", "name": "Temple bells", "blurb": "Bowls and deep bells in a large hall", "picture": "noise-field", "spec": {"light": {"range": [0.2, 0.45]}, "energy": {"range": [0, 0.15]}, "scale": {"pick": [2]}, "progression": {"pick": [0, 3]}, "tempo": {"range": [44, 52]}, "padCells": 0, "padSounds": ["round-sine", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.6, 0.8]}, "padOverlap": 0.9, "padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "motifReverb": {"range": [0.75, 0.9]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.4, "noiseLevel": 0.18}},
     {"id": "rain-window", "name": "Rain on the window", "blurb": "Soft rain, short light notes", "picture": "ink-paper", "spec": {"light": {"range": [0.2, 0.45]}, "energy": {"range": [0.2, 0.35]}, "scale": {"pick": [1, 2]}, "progression": {"pick": [1, 2, 3]}, "tempo": {"range": [56, 68]}, "padCells": 0, "padSounds": ["round-sine", "drifting-triangle", "warm-horn", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.8, "padLength": {"range": [0.65, 0.85]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.5, 0.65]}, "motifNoteLength": {"range": [0.35, 0.5]}, "motifArticulation": 0.5, "motifReverb": {"range": [0.35, 0.5]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.5, 0.6]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.42, "padLevel": 0.46, "noiseLevel": 0.4}},
     {"id": "evening-walk", "name": "Evening walk", "blurb": "Vibraphone and marimba, moving along", "picture": "green-columns", "spec": {"light": {"range": [0.36, 0.62]}, "energy": {"range": [0.45, 0.6]}, "scale": {"pick": [2, 3]}, "progression": {"pick": [3, 4, 5]}, "tempo": {"range": [72, 86]}, "padCells": 0, "padSounds": ["round-sine", "drifting-triangle", "wide-choir", "warm-horn"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.72, "padLength": {"range": [0.45, 0.6]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifSounds": ["vibraphone", "marimba", "handpan"], "motifOctaveWeights": [0, 0, 1, 2, 1, 0, 0], "motifDensity": {"range": [0.6, 0.75]}, "motifNoteLength": {"range": [0.4, 0.55]}, "motifArticulation": 0.4, "motifReverb": {"range": [0.3, 0.45]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.46, "padLevel": 0.5, "noiseLevel": 0.12}},
-    {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "murmuration", "spec": {"chakra": {"pick": [3]}, "bellRate": {"range": [0.4, 0.6]}, "padCells": 0, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padDrift": {"range": [0.1, 0.25]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
+    {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "sound-flock", "spec": {"chakra": {"pick": [3]}, "bellRate": {"range": [0.4, 0.6]}, "padCells": 0, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padDrift": {"range": [0.1, 0.25]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
   ];
   // @presets end
   const LIBRARIES = [['tuning', 'Tuning'], ['instruments', 'Instruments'], ['movement', 'Movement'], ['space', 'Space'], ['picture', 'Picture']];
@@ -2233,7 +2243,7 @@
       const d = state.display, L = state.look;
       if (L && (L.shape.length > 1 || L.theme.length > 1 || L.color.length > 1)) return null;
       return PRESETS.picture.find((p) => VIEWS[p.viz] === state.viz && Object.entries(p.display).every(([k, v]) =>
-        (k === 'color' ? d.rainbow || String(d.color).toLowerCase() === v : d[k] === v))) || null;
+        (k === 'color' ? d.rainbow || d.fromSound || String(d.color).toLowerCase() === v : d[k] === v)) && !!p.display.fromSound === !!d.fromSound) || null;
     }
     return PRESETS[lib].find((p) => {
       const f = presetSpec(lib, p);
@@ -2244,7 +2254,7 @@
   // Picks a preset: its keys get the preset's values, and the settings a pick inside them.
   function showPicture(preset) {
     setViz(VIEWS[preset.viz]);
-    setDisplay({ ...preset.display });
+    setDisplay({ fromSound: false, ...preset.display });
     allowLook(false);   // the preset's look, fixed
   }
   function applyPreset(lib, id) {
@@ -2285,14 +2295,24 @@
   }
 
   // ---- tuning ---------------------------------------------------------------------------
-  // The Picture as drawn: in the Chakra tuning the light takes the chakra's color (the stored
-  // color and the color list stay, for the Scale tuning).
+  // The Picture as drawn. With the color From the sound, `color` (and the Custom theme's
+  // `themeLines`) is the sound's main color: for the controls, the particles and the drone.
+  // Nothing else changes the Picture's color.
   function pic() {
     const d = state.display;
-    if (!chakraOn() || !state.settings) return d;
-    const c = CHAKRAS[state.settings.chakra][2];
-    const own = (v) => (v === 'rainbow' ? 'lines' : v);
-    return { ...d, color: c, rainbow: false, themeLines: c, themeGlow: own(d.themeGlow), themeNoise: own(d.themeNoise) };
+    if (!d.fromSound && !(d.theme === 3 && d.themeLines === 'sound')) return d;
+    const main = soundColor(), linesSound = d.themeLines === 'sound';
+    return { ...d, color: d.fromSound ? main : d.color, rainbow: false, linesSound, themeLines: linesSound ? main : d.themeLines };
+  }
+  // The sound's main color: the chakra's, or the color of the instrument that most chord voices use.
+  function soundColor() {
+    if (chakraOn() && state.settings) return CHAKRAS[state.settings.chakra][2];
+    return instrumentColor(state.scene ? state.scene.mainInstrument : -1) || '#ffffff';
+  }
+  // By the engine's number: 0.. a chord sound, 64.. a melody sound.
+  function instrumentColor(n) {
+    const item = n >= 64 ? SOUNDS.melody[n - 64] : SOUNDS.chords[n];
+    return item && item[item.length - 1];
   }
   // The Scale | Chakra switch: the other tuning's keys stay as they are. quiet: no step and
   // no replay (opening a link or a history step does those).
@@ -2767,13 +2787,17 @@
     rainbow.setAttribute('aria-label', 'Rainbow: a random color for each voice');
     rainbow.addEventListener('click', () => toggleLook('color', 'rainbow'));
     box.append(rainbow);
+    const sound = Object.assign(document.createElement('button'), { type: 'button', className: 'swatch sound', id: 'from-sound', title: 'From the sound', innerHTML: icon('tuning') });
+    sound.setAttribute('aria-label', 'From the sound: each note in the color of its instrument');
+    sound.addEventListener('click', () => toggleLook('color', 'sound'));
+    box.append(sound);
     const custom = document.createElement('label');
     custom.className = 'custom';
     custom.title = 'Your own color (the only one ticked)';
     custom.innerHTML = '+<input type="color" id="custom-color" aria-label="Custom color">';
     custom.querySelector('input').addEventListener('input', (e) => {
       const hex = e.target.value.toLowerCase();
-      setDisplay({ color: hex, rainbow: false, ...linesIfCustom(hex) });
+      setDisplay({ color: hex, rainbow: false, fromSound: false, ...linesIfCustom(hex) });
       setLook('color', [hex]);
     });
     box.append(custom);
@@ -2785,6 +2809,7 @@
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
     $('theme-lines').querySelector('input').addEventListener('input', (e) => setDisplay({ themeLines: e.target.value }));
     $('theme-lines-rainbow').addEventListener('click', () => setDisplay({ themeLines: 'rainbow' }));
+    $('theme-lines-sound').addEventListener('click', () => setDisplay({ themeLines: 'sound' }));
     $('theme-glow').querySelector('input').addEventListener('input', (e) => setDisplay({ themeGlow: e.target.value }));
     $('theme-glow-same').addEventListener('click', () => setDisplay({ themeGlow: 'lines' }));
     $('theme-glow-rainbow').addEventListener('click', () => setDisplay({ themeGlow: 'rainbow' }));
@@ -2825,10 +2850,11 @@
         el.style.background = on ? hex : 'none';
         el.querySelector('input').value = hex;
       };
-      const linesHex = d.themeLines === 'rainbow' ? '#ffffff' : d.themeLines;
+      const linesHex = d.themeLines === 'rainbow' || d.themeLines === 'sound' ? '#ffffff' : d.themeLines;
       const glowHex = d.themeGlow === 'rainbow' || d.themeGlow === 'lines' ? linesHex : d.themeGlow;
       pick('theme-bg', d.themeBackground, true);
-      pick('theme-lines', linesHex, d.themeLines !== 'rainbow');
+      pick('theme-lines', linesHex, d.themeLines !== 'rainbow' && d.themeLines !== 'sound');
+      $('theme-lines-sound').setAttribute('aria-checked', String(d.themeLines === 'sound'));
       $('theme-lines-rainbow').setAttribute('aria-checked', String(d.themeLines === 'rainbow'));
       pick('theme-glow', glowHex, d.themeGlow !== 'rainbow' && d.themeGlow !== 'lines');
       $('theme-glow-same').setAttribute('aria-checked', String(d.themeGlow === 'lines'));
@@ -2849,8 +2875,8 @@
     syncPresets();
     syncInk();
   }
-  // The drawn light color and the controls' accent, from pic(): the stored color, or in
-  // Chakra the chakra's color. Called every frame (it does nothing when they are unchanged),
+  // The drawn light color and the controls' accent, from pic(): the stored color, or the
+  // sound's main color. Called every frame (it does nothing when they are unchanged),
   // since a Regen, an auto regen or a history step can change the chakra with no Picture change.
   let inkKey = '';
   function syncInk() {
@@ -2905,24 +2931,29 @@
     const d = state.display;
     if (d.theme === 1) {
       const [h, s, l] = hsl(ink.base);
-      return { themeBackground: '#ffffff', themeLines: d.rainbow ? 'rainbow' : rgbHex(hslRgb(h, s, 1 - l)), themeGlow: 'lines', themeNoise: 'lines' };
+      return { themeBackground: '#ffffff', themeLines: d.fromSound ? 'sound' : d.rainbow ? 'rainbow' : rgbHex(hslRgb(h, s, 1 - l)), themeGlow: 'lines', themeNoise: 'lines' };
     }
-    if (d.theme === 2) return { themeBackground: d.color, themeLines: '#000000', themeGlow: 'lines', themeNoise: 'lines' };
-    return { themeBackground: '#000000', themeLines: d.rainbow ? 'rainbow' : d.color, themeGlow: 'lines', themeNoise: 'lines' };
+    if (d.theme === 2) return { themeBackground: pic().color, themeLines: '#000000', themeGlow: 'lines', themeNoise: 'lines' };
+    return { themeBackground: '#000000', themeLines: d.fromSound ? 'sound' : d.rainbow ? 'rainbow' : d.color, themeGlow: 'lines', themeNoise: 'lines' };
   }
 
   // Rainbow hues are drawn for the Rainbow light color, or in the Custom theme when the
   // lines or the glow are Rainbow.
   function rainbowOn() {
     const d = pic();
-    return d.theme === 3 && phosphor ? d.themeLines === 'rainbow' || d.themeGlow === 'rainbow' : !!d.rainbow;
+    return d.theme === 3 && phosphor ? !d.linesSound && (d.themeLines === 'rainbow' || d.themeGlow === 'rainbow') : !!d.rainbow;
+  }
+  // Each note in its instrument's color (not in the Color theme: there the lines are black).
+  function soundOn() {
+    const d = pic();
+    return d.theme === 3 && phosphor ? !!d.linesSound : d.fromSound && d.theme !== 2;
   }
 
   // The Custom theme's colors (0..1).
   function themeParams() {
     const d = pic();
     const color = (hex) => hexRgb(hex).map((v) => v / 255);
-    const linesRainbow = d.themeLines === 'rainbow';
+    const linesRainbow = d.themeLines === 'rainbow' || !!d.linesSound;   // the lines keep the colors they were drawn in
     const lines = linesRainbow ? [1, 1, 1] : color(d.themeLines);
     const glowRainbow = d.themeGlow === 'rainbow' || (d.themeGlow === 'lines' && linesRainbow);
     const glow = d.themeGlow === 'lines' || d.themeGlow === 'rainbow' ? lines : color(d.themeGlow);
@@ -2990,6 +3021,11 @@
 
   // The light for one node (or point with its own hue): its rainbow hue, or the shared ink.
   function light(n, alpha) {
+    if (soundOn()) {   // a note without an instrument (the drone, a particle): the sound's main color
+      const own = instrumentColor(n.instrument), rgb = own ? hexRgb(own) : ink.shown.map(Math.round);
+      const c = state.display.theme === 1 ? invertedInk(rgb) : rgb;
+      return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, alpha))})`;
+    }
     if (!rainbowOn() || n.hue === undefined) return ink(alpha);
     const hue = hslRgb(n.hue);
     const c = state.display.theme === 1 ? invertedInk(hue) : hue;   // on white: the same hue, drawn dark
@@ -3653,7 +3689,7 @@
     const target = Math.round(FLOCK.count * phoneAreas());
     while (flockPoints.length < target) flockPoints.push(spawnPoint({}, W, H, true));
     if (flockPoints.length > target) flockPoints.length = target;
-    const rings = list.map((n) => ({ ...ringOf(n, W, H), track: n.track, spin: n.track ? n.track.spin : 1, amp: n.amplitude, hue: n.hue }));
+    const rings = list.map((n) => ({ ...ringOf(n, W, H), track: n.track, spin: n.track ? n.track.spin : 1, amp: n.amplitude, hue: n.hue, instrument: n.instrument }));
     const byTrack = new Map(rings.map((o) => [o.track, o]));
     const step = Math.min(dt, 1 / 30);     // keep the steering stable on slow frames
     const out = 0.05 * H, band = FLOCK.band * H;
@@ -3677,6 +3713,7 @@
         const inward = Math.max(-1.5 * speed, Math.min(1.5 * speed, (d - lane) * FLOCK.approach));
         wx = -uy * o.spin * along - ux * inward;
         wy = ux * o.spin * along - uy * inward;
+        g.instrument = o.instrument;           // From the sound: the same
         if (o.hue !== undefined) g.hue = o.hue;   // Rainbow: the point takes its ring's color
       } else {
         g.wa += (Math.random() - 0.5) * 1.6 * Math.sqrt(dt) * 2;
@@ -3833,11 +3870,12 @@
     const p = {};
     for (const pair of String(fragment || '').split('&')) { const [k, v] = pair.split('='); if (!(k in p)) p[k] = v; }
     const chakra = CHAKRAS[Number(p.chakra)];
-    const lines = chakra ? chakra[2].slice(1) : p.theme === '3' ? p.themeLines : (p.rainbow === '1' ? 'rainbow' : p.color);
+    const look = p.theme === '3' ? p.themeLines : p.fromSound === '1' ? 'sound' : p.rainbow === '1' ? 'rainbow' : p.color;
+    const lines = chakra && (!look || look === 'sound') ? chakra[2].slice(1) : look;
     if (!lines) return '';
     const dot = Object.assign(document.createElement('span'), { className: 'swatch' });
     dot.setAttribute('aria-hidden', 'true');
-    dot.style.background = lines === 'rainbow' ? 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)'
+    dot.style.background = lines === 'sound' ? 'conic-gradient(#8fb8ff 33%, #ffd773 33% 66%, #80ffe9 66%)' : lines === 'rainbow' ? 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)'
       : /^[0-9a-f]{6}$/i.test(lines || '') ? `#${lines}` : 'var(--ink)';
     return dot;
   }
@@ -3908,7 +3946,7 @@
   function pictureName(fragment) {
     const p = new URLSearchParams(fragment), theme = Number(p.get('theme')), hex = `#${p.get('color')}`;
     const label = (key, v) => (LOOK_PICKS[key].items.find(([id]) => id === v) || ['', ''])[1];
-    const color = p.get('rainbow') === '1' ? 'Rainbow' : (COLORS.find(([, c]) => c === hex) || [hex])[0];
+    const color = p.get('fromSound') === '1' ? 'From the sound' : p.get('rainbow') === '1' ? 'Rainbow' : (COLORS.find(([, c]) => c === hex) || [hex])[0];
     return [label('shape', Number(p.get('shape'))), theme === 0 ? '' : label('theme', theme), theme === 3 ? '' : color].filter(Boolean).join(' · ');
   }
 
@@ -4005,11 +4043,11 @@
   function linkFor(soundQuery, shape, d, allowed, pictureAllowed) {
     const n = (v) => Number(Number(v).toFixed(3));
     let look = `&shape=${shape}&particles=${d.particles}&theme=${d.theme}&color=${hex6(d.color)}` +
-      `&rainbow=${d.rainbow ? 1 : 0}` +
+      `&rainbow=${d.rainbow ? 1 : 0}&fromSound=${d.fromSound ? 1 : 0}` +
       `&glow=${n(d.glow)}&burnIn=${n(d.burnIn)}`;
     if (d.theme === 3) {
       const keep = (v, words) => (words.includes(v) ? v : hex6(v));
-      look += `&themeBackground=${hex6(d.themeBackground || '#000000')}&themeLines=${keep(d.themeLines, ['rainbow'])}` +
+      look += `&themeBackground=${hex6(d.themeBackground || '#000000')}&themeLines=${keep(d.themeLines, ['rainbow', 'sound'])}` +
         `&themeGlow=${keep(d.themeGlow, ['rainbow', 'lines'])}&themeNoise=${keep(d.themeNoise || 'lines', ['rainbow', 'lines'])}`;
     }
     if (pictureAllowed) look += `&pictureAllowed=${encodeURIComponent(JSON.stringify(pictureAllowed))}`;
@@ -4017,7 +4055,7 @@
     return `${SHARE_BASE}#v=${SHARE_VERSION}&${soundQuery}${spec}${look}`;
   }
   // One part of a link's fragment ('sound' or 'picture'), as a fragment; '' if it has none.
-  const PICTURE_KEYS = ['shape', 'particles', 'theme', 'color', 'rainbow', 'glow', 'burnIn', 'themeBackground', 'themeLines',
+  const PICTURE_KEYS = ['shape', 'particles', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'themeBackground', 'themeLines',
                         'themeGlow', 'themeNoise', 'pictureAllowed'];
   function partOf(fragment, part) {
     const pairs = fragment.split('&').filter((pair) => {
@@ -4113,13 +4151,14 @@
       particles: id('particles', [0, 1], D.particles),
       theme: id('theme', [0, 1, 2, 3], D.theme),
       color: hex('color', D.color),
-      rainbow: p.get('rainbow') === '1',
+      rainbow: p.get('rainbow') === '1' && p.get('fromSound') !== '1',
+      fromSound: p.get('fromSound') === '1',
       glow: num('glow', 0, 1.25, D.glow),
       burnIn: num('burnIn', 0, 1.25, D.burnIn),
     };
     if (change.theme === 3) {
       change.themeBackground = hex('themeBackground', '#000000');
-      change.themeLines = word('themeLines', ['rainbow'], D.themeLines);
+      change.themeLines = word('themeLines', ['rainbow', 'sound'], D.themeLines);
       change.themeGlow = word('themeGlow', ['rainbow', 'lines'], D.themeGlow);
       change.themeNoise = word('themeNoise', ['rainbow', 'lines'], D.themeNoise);
       if (!phosphor) change.theme = 0;   // Custom needs WebGL2: Dark with the same color
@@ -4160,6 +4199,7 @@
   function pictureTile(label, shape, theme, lines, background) {
     const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: SHAPE_ART[shape] });
     const svg = b.querySelector('svg'), rainbow = lines === 'rainbow', dark = theme === 0;
+    if (lines === 'sound') { lines = '#8fb8ff'; if (theme !== 1 && theme !== 2) b.className = 'multi'; }
     svg.style.background = theme === 3 ? background : dark ? '#0b0b0c' : theme === 2 && !rainbow ? lines : '#f4f4f2';
     svg.style.color = theme === 3 ? (rainbow ? '#d98fff' : lines) : dark ? (rainbow ? '#d98fff' : lines) : '#1b1b1b';
     b.append(Object.assign(document.createElement('span'), { textContent: label }));
@@ -4196,13 +4236,13 @@
       return li;
     }));
     $('listen-pictures').replaceChildren(...PRESETS.picture.map((p) => {
-      const b = pictureTile(p.name, p.viz, p.display.theme, p.display.rainbow ? 'rainbow' : p.display.color);
+      const b = pictureTile(p.name, p.viz, p.display.theme, p.display.fromSound ? 'sound' : p.display.rainbow ? 'rainbow' : p.display.color);
       b.dataset.id = p.id;
       b.addEventListener('click', () => applyPreset('picture', p.id));
       return b;
     }), ...pictures.map((item) => {
-      const p = new URLSearchParams(item.link), theme = Number(p.get('theme')), word = (v) => (v === 'rainbow' ? v : `#${v}`);
-      const b = pictureTile(item.label, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`);
+      const p = new URLSearchParams(item.link), theme = Number(p.get('theme')), word = (v) => (v === 'rainbow' || v === 'sound' ? v : `#${v}`);
+      const b = pictureTile(item.label, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('fromSound') === '1' ? 'sound' : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`);
       b.dataset.link = partOf(item.link, 'picture');
       b.addEventListener('click', () => loadSaved(item));
       return b;
@@ -4300,8 +4340,6 @@
     $('bar-more').addEventListener('click', () => popMenu($('bar-more'), [
       ['Back', back, 'undo', steps.index <= 0 && !pendingStep],
       ['Forward', forward, 'redo', steps.index >= steps.list.length - 1],
-      ['Fine-tune', () => { showView('index'); setPanel(true); }, 'tune'],
-      ['Settings', () => { showView('settings'); setPanel(true); }, 'settings'],
       ['Hide the controls', () => { setPanel(false); setChrome(false); }, 'hide'],
     ]));
     canvas.addEventListener('pointerdown', pointerDown);
