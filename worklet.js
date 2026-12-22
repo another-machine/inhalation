@@ -100,6 +100,19 @@
     /** Sets one field of an instrument (fields: see ih_set_instrument). Returns true if set. */
     setInstrument(kind, index, field, value) { return !!this.x.ih_set_instrument(kind, index, field, value); }
 
+    /** A person's own instruments, the whole list: [{kind, slot, id, fields: {field: value}}]. The page
+     *  picks the slots, so every engine uses the same index (the built-in count + slot). */
+    setOwnInstruments(list) {
+      const key = (it) => `${it.kind}:${it.slot}`, next = new Map(list.map((it) => [key(it), it]));
+      const define = (it, id) => this.withString(id, (s) => this.x.ih_define_instrument(it.kind, it.slot, s));
+      for (const [k, it] of this.own || []) if (!next.has(k) || next.get(k).id !== it.id) define(it, '');
+      for (const it of list) {
+        const index = define(it, it.id);
+        if (index >= 0) for (const f in it.fields) this.setInstrument(it.kind, index, Number(f), it.fields[f]);
+      }
+      this.own = next;
+    }
+
     /** Parses a query, generates the scene and crossfades to it. */
     play(query, randomSeed) {
       const seed = this.withString(query, (q) => this.x.ih_engine_play_query(this.engine, q, randomSeed));
@@ -278,6 +291,11 @@ if (typeof registerProcessor === 'function') {
           // The specimen sheet: {kind, index, field, value}, or {kind, index, fields: {field: value}}.
           const f = msg.fields || { [msg.field]: msg.value };
           for (const k in f) this.ng.setInstrument(msg.kind, msg.index, Number(k), f[k]);
+        } else if (msg.type === 'ownInstruments') {
+          this.ng.setOwnInstruments(msg.list);
+        } else if (msg.type === 'quiet') {
+          // The instrument editor's keys while paused: a scene to play them over (nothing else changes).
+          if (!this.playing) this.ng.play(msg.query, 0.5);
         } else if (msg.type === 'instrumentCount') {
           this.port.postMessage({ type: 'instrumentCount', chords: this.ng.instrumentCount(0), melody: this.ng.instrumentCount(1) });
         }

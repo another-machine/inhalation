@@ -209,10 +209,10 @@
   .index button[aria-current="true"] svg { color: var(--accent); }
 
   .pane { display: grid; gap: 14px; }
-  .pane-head { display: flex; }
-  .pane-head:empty { display: none; }
-  .section-pick { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; border-radius: 10px;
-                  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
+  .section-pick { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 14px; border: 0; border-radius: 10px;
+                  background: none; color: inherit; font: inherit; cursor: pointer; }
+  .section-pick[hidden] { display: none; }
+  @media (hover: hover) { .section-pick:hover { background: var(--surface); } }
   .section-pick svg { width: 16px; height: 16px; color: var(--dim); }
   .pane-foot { display: flex; justify-content: center; padding-top: 4px; }
   .pane-foot:empty { display: none; }
@@ -221,6 +221,7 @@
   .more:hover, .more[aria-expanded="true"] { background: var(--card-hover); color: var(--ink); }
   .menu { position: fixed; z-index: 20; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: 14px;
           background: var(--tooltip); box-shadow: 0 10px 30px var(--shadow); display: grid; }
+  .menu { max-height: calc(100dvh - 16px); overflow-y: auto; }
   .menu button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; color: var(--ink);
                  font: 14px var(--body); padding: 9px 12px; border-radius: 9px; cursor: pointer; }
   .menu button svg { width: 18px; height: 18px; color: var(--dim); }
@@ -281,14 +282,15 @@
   input[type="range"]:disabled { opacity: 0.55; cursor: default; }
   .bar-volume input[type="range"] { display: block; }
 
-  /* Pick lists: chips. Key, Scale and Chord pattern open in place (a row with the value). */
+  /* Pick lists: chips. Key, Scale, Chord pattern and the Sounds open in place (a row with the value). */
   .picks-row { display: grid; gap: 8px; }
   .picks-row .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .picks-row .row-top output { font: 12.5px var(--mono); color: var(--dim); }
   .picks-row[data-look] .row-top:has(output:empty) { display: none; }
   .picks-row.collapsible .row-top { cursor: pointer; }
   .picks-row.collapsible .row-top output { color: var(--ink); margin-left: auto; }
-  .picks-row.collapsible:not(.open) .picks { display: none; }
+  .picks-row.collapsible:not(.open) .picks, .picks-row.collapsible:not(.open) + .own { display: none; }
+  .picks-row.collapsible .row-top output { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .picks-row .row-more { margin-right: -2px; }
   .picks { display: flex; flex-wrap: wrap; gap: 6px; }
   .pick, .range-btn { border: 1px solid var(--line); background: var(--card); color: var(--dim); border-radius: 9px;
@@ -297,12 +299,38 @@
   .range-btn:disabled { opacity: 0.4; cursor: default; }
   .pick.auto-pick { border-style: dashed; }
   .picks .gap { flex-basis: 100%; height: 0; }
-  /* Motif sounds: two columns of check rows, each with a play button. */
+  /* The sounds of a layer: two columns of check rows (the chord sounds in groups, by range). */
   .picks.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .picks.checks .pick { display: flex; align-items: center; gap: 8px; height: 38px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
   .picks.checks .pick::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--dim); flex: none; }
   .picks.checks .pick[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent);
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 80%, transparent); }
+  .picks.checks .range { grid-column: 1 / -1; color: var(--dim); font-size: 12.5px; }
+  .picks.checks .range:not(:first-child) { margin-top: 8px; }
+  /* Your own instruments: check rows with a color dot and Edit; the editor's name line and keys. */
+  .own { display: grid; gap: 8px; }
+  .own-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .own-list[hidden], .own .switch[hidden] { display: none; }
+  .own-list li { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 6px; }
+  .own-list .pick { display: flex; align-items: center; gap: 8px; height: 38px; text-align: left; }
+  .own-list .pick span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .own-list .pick::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--dim); flex: none; }
+  .own-list .pick[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 80%, transparent); }
+  .own-list .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .own-list .icon-btn { width: 38px; height: 38px; }
+  .own-name { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
+  .own-name input[type="text"] { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                                 font: 500 16px var(--body); padding: 0 14px; min-width: 0; }
+  .own-name input[type="color"] { width: 44px; height: 44px; padding: 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+  .own-oct { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--dim); }
+  #own-mode { flex: 1; max-width: 190px; }
+  #own-mode[hidden] { display: none; }
+  .keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .keys button { height: 76px; padding: 0 0 8px; border: 1px solid var(--line); border-radius: 4px 4px 9px 9px; background: var(--card-hover); color: var(--dim);
+                 display: grid; align-items: end; font: 500 12px var(--body); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .keys button.down { background: var(--sel-bg); border-color: var(--sel-line); color: var(--accent); }
+  .add-row .danger-btn { margin-top: 0; }
   /* Shapes: tiles with a small picture. */
   .picks.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .picks.tiles .pick { height: auto; padding: 10px 6px 8px; display: grid; justify-items: center; gap: 6px; border-radius: 12px; position: relative; }
@@ -318,16 +346,9 @@
   .seg.two { grid-template-columns: repeat(2, 1fr); }
   .seg.sweep { grid-template-columns: repeat(4, 1fr); }
   .rules .seg button { height: 28px; font-size: 12.5px; }
-  /* Chord sounds: families (rows) × registers (columns); a cell allows its sounds there. */
-  .cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
-  .cells .col { color: var(--dim); font-size: 12px; text-align: center; align-self: end; }
-  .cell { border: 1px solid var(--line); background: none; color: var(--dim); border-radius: 10px; padding: 6px 6px; min-height: 48px;
-          font: 11.5px/1.3 var(--body); cursor: pointer; text-align: center; }
-  .cell[aria-pressed="true"] { background: var(--sel-bg); color: var(--ink); border-color: var(--sel-line); }
-  .cell[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; }
-  #pad-cells-row, .row[data-weights] { display: grid; grid-template-columns: 1fr; grid-template-areas: none; gap: 8px; }
-  #pad-cells-row .row-top, .row[data-weights] .row-top { display: flex; justify-content: space-between; align-items: baseline; }
-  #pad-cells-row output, .row[data-weights] output { background: none; border: 0; padding: 0; color: var(--dim); min-width: 0; }
+  .row[data-weights] { display: grid; grid-template-columns: 1fr; grid-template-areas: none; gap: 8px; }
+  .row[data-weights] .row-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .row[data-weights] output { background: none; border: 0; padding: 0; color: var(--dim); min-width: 0; }
   /* Octave weights: a bar per octave; drag a bar up or down (at the bottom = never). */
   .weights { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: 72px; touch-action: none; cursor: ns-resize; }
   .weights .bar { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -433,25 +454,31 @@
   .custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   #light-color-rows .row-top { display: flex; justify-content: space-between; align-items: baseline; }
   #light-color-rows output { font: 12.5px var(--mono); color: var(--dim); }
-  /* Listen: the finished Sounds (a tap plays one), the saved ones, and the pictures. */
+  /* Listen: Home (what the person added) and Presets (the finished Sounds, the pictures and the
+     saved ones; + puts one on Home). */
   .sounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .sounds button { width: 100%; display: grid; grid-template-columns: 34px 1fr; gap: 1px 12px; align-items: center; text-align: left; padding: 11px 14px;
+  .sounds li { display: flex; gap: 4px; align-items: center; }
+  .sounds .play { flex: 1; min-width: 0; display: grid; grid-template-columns: 34px 1fr; gap: 1px 12px; align-items: center; text-align: left; padding: 11px 14px;
                    border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
-  .sounds button:hover { background: var(--card-hover); }
-  .sounds svg { grid-row: 1 / 3; width: 34px; height: 34px; padding: 9px; border-radius: 50%; background: var(--card-hover); color: var(--ink); fill: currentColor; stroke: none; }
+  .sounds .play:hover { background: var(--card-hover); }
+  .sounds .play svg { grid-row: 1 / 3; width: 34px; height: 34px; padding: 9px; border-radius: 50%; background: var(--card-hover); color: var(--ink); fill: currentColor; stroke: none; }
   .sounds b { font-weight: 500; font-size: 15px; align-self: end; overflow-wrap: anywhere; min-width: 0; }
   .sounds span { font-size: 12.5px; color: var(--dim); align-self: start; }
-  .sounds button[aria-current="true"] { background: var(--sel-bg); border-color: var(--sel-line); }
-  .sounds button[aria-current="true"] b { color: var(--accent); }
-  .sounds button[aria-current="true"] svg { background: var(--accent); color: var(--surface); }
-  #listen-edit { justify-self: center; }
+  .sounds .play[aria-current="true"] { background: var(--sel-bg); border-color: var(--sel-line); }
+  .sounds .play[aria-current="true"] b { color: var(--accent); }
+  .sounds .play[aria-current="true"] svg { background: var(--accent); color: var(--surface); }
+  .sounds .icon-btn, .pictures .icon-btn { flex: none; font-size: 18px; }
+  .sounds .icon-btn[aria-pressed="true"], .pictures .icon-btn[aria-pressed="true"] { color: var(--accent); }
+  .home-empty { color: var(--dim); font-size: 14px; text-align: center; padding: 18px 12px 4px; margin: 0; }
   .pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pictures button { display: grid; gap: 6px; padding: 0 0 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); overflow: hidden;
+  .pictures > div { position: relative; display: grid; min-width: 0; }
+  .pictures .icon-btn { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; background: rgb(0 0 0 / 0.55); color: #fff; }
+  .pictures .tile { display: grid; gap: 6px; padding: 0 0 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); overflow: hidden;
                      color: var(--dim); font: 500 12.5px/1.25 var(--body); cursor: pointer; align-content: start; min-width: 0; }
-  .pictures button span { padding: 0 6px; overflow-wrap: anywhere; }
-  .pictures button:hover { background: var(--card-hover); }
-  .pictures svg { width: 100%; height: 52px; padding: 9px 0; stroke-width: 1.3; }
-  .pictures button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  .pictures .tile span { padding: 0 6px; overflow-wrap: anywhere; }
+  .pictures .tile:hover { background: var(--card-hover); }
+  .pictures .tile svg { width: 100%; height: 52px; padding: 9px 0; stroke-width: 1.3; }
+  .pictures .tile[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
   /* Library. */
   .lib-top { display: flex; align-items: center; gap: 10px; }
   .lib-top .seg { flex: 1; }
@@ -514,6 +541,7 @@
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l.8-3.8L16 5l3 3L8.8 18.2z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -546,12 +574,12 @@
   <div class="top-actions">
     <button type="button" class="icon-btn text-icon" id="open-listen" aria-controls="panel" aria-expanded="false" title="Listen: finished sounds to play"><svg aria-hidden="true"><use href="#i-listen"/></svg><span>Listen</span></button>
     <button type="button" class="icon-btn" id="share-btn" aria-label="Share" title="Share: a link that opens in halation with this sound and look"><svg><use href="#i-share"/></svg></button>
-    <button type="button" class="icon-btn" id="open-finetune" aria-label="Fine-tune" aria-controls="panel" aria-expanded="false" title="Fine-tune: every setting"><svg><use href="#i-tune"/></svg></button>
+    <button type="button" class="icon-btn" id="open-finetune" aria-label="Fine-tune" aria-controls="panel" aria-expanded="false" title="Fine-tune"><svg><use href="#i-tune"/></svg></button>
   </div>
 </header>
 
 <div class="notes chrome">
-  <p class="hint" id="hint-start" hidden>Tap Play, or pick a sound in Listen. Fine-tune has every setting.</p>
+  <p class="hint" id="hint-start" hidden>Tap Play to start.</p>
   <p class="status" id="status" role="status"></p>
 </div>
 <div class="playbar chrome" id="bar" role="toolbar" aria-label="Playback">
@@ -586,13 +614,12 @@
   <button class="grip" id="grip" aria-label="Hide controls"></button>
   <div class="panel-head">
     <button type="button" class="icon-btn" id="panel-back" aria-label="Back to Fine-tune"><svg><use href="#i-left"/></svg></button>
-    <h2 id="panel-title">Fine-tune</h2>
+    <h2><span id="panel-title">Fine-tune</span><button type="button" class="section-pick" id="section-pick" aria-haspopup="menu" aria-expanded="false" hidden><span></span><svg><use href="#i-down"/></svg></button></h2>
     <button type="button" class="icon-btn" id="collapse" aria-label="Hide controls"><svg><use href="#i-close"/></svg></button>
   </div>
   <nav class="index" id="finetune-index" aria-label="Sections"></nav>
   <form id="settings-form" autocomplete="off">
     <section class="pane" id="pane-tuning" data-tab="tuning" data-name="Tuning" hidden>
-      <div class="pane-head"></div>
       <div class="group">
         <div class="seg two tuning-seg" id="tuning-seg" role="radiogroup" aria-label="Tuning">
           <button type="button" role="radio" data-tuning="scale" aria-checked="true" title="Scale: chords and phrases in a key and scale">Scale</button>
@@ -620,22 +647,19 @@
           <div class="row" data-key="tempo"></div>
         </div>
         <div class="chakra-only">
-          <p class="subhead"><span data-info="A drone on the chakra's Solfeggio frequency, exactly, with two more octaves of it (the lowest octave in Instruments → Octaves sets how low). The bells ring on the same pitch or an octave of it. The light takes the chakra's color. Tick more than one: Regen picks one of them.">Frequency</span><output id="chakra-out"></output></p>
+          <p class="subhead"><span data-info="A drone on the chakra's Solfeggio frequency, exactly, with two more octaves of it (the lowest octave in Instruments → Octaves sets how low). The bells ring on the same pitch or an octave of it. With the color From the sound, the light takes the chakra's color. Tick more than one: Regen picks one of them.">Frequency</span><output id="chakra-out"></output></p>
           <div class="chakras" id="chakras" role="group" aria-label="Chakra"></div>
         </div>
       </div>
       <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" hidden>
-      <div class="pane-head"></div>
       <div class="group">
         <div class="presets" data-lib="instruments"></div>
         <details class="grp" data-fold="instruments-pad"><summary><svg aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></summary>
           <div class="grp-body">
-            <div class="row" id="pad-cells-row">
-              <div class="row-top"><span data-info="The chord sounds Regen may use for low, mid and high notes. Each box holds two sounds. A column with nothing on uses every sound. Chakra: the drone uses one sound from the Low and Mid columns.">Sounds</span><output id="pad-cells-out"></output></div>
-              <div class="cells" id="pad-cells" role="group" aria-label="Chord sounds"></div>
-            </div>
+            <div class="picks-row" data-pick="padSounds"></div>
+            <div class="own" id="own-chords"></div>
             <div class="row" data-weights="pad"></div>
             <div class="row scale-only" data-key="padWidth"></div>
             <div class="row scale-only" data-key="padOverlap"></div>
@@ -644,14 +668,34 @@
         <details class="grp" data-fold="instruments-motif"><summary><svg aria-hidden="true"><use href="#i-motif"/></svg><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></summary>
           <div class="grp-body">
             <div class="picks-row" data-pick="motifSounds"></div>
+            <div class="own" id="own-melody"></div>
             <div class="row scale-only" data-weights="motif"></div>
           </div>
         </details>
       </div>
       <div class="pane-foot"></div>
     </section>
+    <section class="pane" id="pane-instrument" data-tab="instrument" data-name="Your instrument" hidden>
+      <div class="group">
+        <div class="own-name"><input type="text" id="own-name" maxlength="40" autocomplete="off" aria-label="Name"><input type="color" id="own-color" aria-label="Color" title="The color of its notes, with the color From the sound"></div>
+        <div class="card">
+          <div class="line">
+            <div class="seg two" id="own-mode" role="radiogroup" aria-label="What a key plays">
+              <button type="button" role="radio" id="own-chord" aria-checked="true">Chord</button>
+              <button type="button" role="radio" id="own-note" aria-checked="false">Note</button>
+            </div>
+            <div class="own-oct"><button type="button" class="icon-btn" id="own-down" aria-label="Octave down"><svg><use href="#i-left"/></svg></button><span id="own-octave" aria-live="polite"></span><button type="button" class="icon-btn" id="own-up" aria-label="Octave up"><svg><use href="#i-right"/></svg></button></div>
+          </div>
+          <div class="keys" id="own-keys" role="group" aria-label="Keys"></div>
+        </div>
+        <div class="stack" id="own-rows"></div>
+        <div class="add-row">
+          <button type="button" class="add-btn" id="own-copy">Make a copy</button>
+          <button type="button" class="danger-btn" id="own-delete">Delete</button>
+        </div>
+      </div>
+    </section>
     <section class="pane" id="pane-movement" data-tab="movement" data-name="Movement" hidden>
-      <div class="pane-head"></div>
       <div class="group">
         <div class="presets scale-only" data-lib="movement"></div>
         <details class="grp" data-fold="movement-pad"><summary><svg aria-hidden="true"><use href="#i-pad"/></svg><span class="lbl-scale">Sound bed</span><span class="lbl-chakra">Drone</span></summary>
@@ -673,7 +717,6 @@
       <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-space" data-tab="space" data-name="Space" hidden>
-      <div class="pane-head"></div>
       <div class="group">
         <div class="presets" data-lib="space"></div>
         <details class="grp" data-fold="space-motif"><summary><svg aria-hidden="true"><use href="#i-motif"/></svg><span class="lbl-scale">Motifs</span><span class="lbl-chakra">Bells</span></summary>
@@ -700,7 +743,6 @@
       <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-view" data-tab="view" data-name="Picture" hidden>
-      <div class="pane-head"></div>
       <div class="group" id="view-group">
         <div class="presets" data-lib="picture"></div>
         <p class="subhead"><span data-info="The shape the sound draws. Tick more than one: Regen picks one.">Shape</span></p>
@@ -755,7 +797,6 @@
       <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" hidden>
-      <div class="pane-head"></div>
       <div class="group stack">
         <div class="row" data-key="motifLevel"></div>
         <div class="row" data-key="padLevel"></div>
@@ -764,14 +805,29 @@
     </section>
     <section class="pane" id="pane-listen" data-tab="listen" data-name="Listen" hidden>
       <div class="group">
-        <ul class="sounds" id="listen-sounds" aria-label="Sounds"></ul>
-        <div id="listen-saved-box" class="group" hidden>
-          <p class="subhead"><span>Your sounds</span></p>
-          <ul class="sounds" id="listen-saved" aria-label="Your sounds"></ul>
+        <div class="lib-top">
+          <div class="seg two" role="tablist" aria-label="Listen">
+            <button type="button" role="tab" id="listen-tab-home" aria-controls="listen-home" aria-selected="true">Home</button>
+            <button type="button" role="tab" id="listen-tab-presets" aria-controls="listen-presets" aria-selected="false">Presets</button>
+          </div>
+          <button type="button" class="text-btn" id="home-edit" aria-pressed="false">Edit</button>
         </div>
-        <button type="button" class="more" id="listen-edit" title="Open this sound in Fine-tune. The sound in the list does not change.">Edit a copy</button>
-        <p class="subhead"><span data-info="Changes only the picture. The sound continues.">Picture</span></p>
-        <div class="pictures" id="listen-pictures" role="group" aria-label="Picture"></div>
+        <div class="group" id="listen-home" role="tabpanel" aria-labelledby="listen-tab-home">
+          <p class="home-empty" id="home-empty" hidden>Nothing here yet. Add a sound from Presets.</p>
+          <ul class="sounds" id="home-sound" aria-label="Sounds"></ul>
+          <button type="button" class="add-btn" id="home-add-sound">+ Add this sound</button>
+          <div class="pictures" id="home-picture" role="group" aria-label="Pictures"></div>
+          <button type="button" class="add-btn" id="home-add-picture">+ Add this picture</button>
+        </div>
+        <div class="group" id="listen-presets" role="tabpanel" aria-labelledby="listen-tab-presets" hidden>
+          <ul class="sounds" id="listen-sounds" aria-label="Sounds"></ul>
+          <div id="listen-saved-box" class="group" hidden>
+            <p class="subhead"><span>Your sounds</span></p>
+            <ul class="sounds" id="listen-saved" aria-label="Your sounds"></ul>
+          </div>
+          <p class="subhead"><span data-info="Changes only the picture. The sound continues.">Pictures</span></p>
+          <div class="pictures" id="listen-pictures" role="group" aria-label="Pictures"></div>
+        </div>
       </div>
     </section>
     <section class="pane" id="pane-library" data-tab="library" data-name="Library" hidden>
@@ -797,6 +853,8 @@
           <ul class="saved" id="saved-sound"></ul>
           <p class="subhead"><span data-info="Saved pictures: shape, theme, colors, glow and particles. Load changes the picture only.">Pictures</span></p>
           <ul class="saved" id="saved-picture"></ul>
+          <p class="subhead"><span data-info="The instruments you made. To use one, tick it in Instruments.">Instruments</span></p>
+          <ul class="saved" id="saved-instrument"></ul>
         </div>
       </div>
     </section>
@@ -896,9 +954,33 @@
       ["handpan", "handpan", "mallets", "#d2ff7d"],
     ],
   };
+  const SOUND_VALUES = {
+    "round-sine": {"family": "soft", "wave": "sine", "filter": "lowpass", "cutoff": 920, "overtone": 2, "overtoneLevel": 0.06, "detune": 2, "chorus": 0, "registers": ["low", "mid"], "light": 0.25, "energy": 0.1, "levelDb": 2},
+    "organ-bloom": {"family": "soft", "wave": "sine", "filter": "lowpass", "cutoff": 1450, "overtone": 2, "overtoneLevel": 0.24, "detune": 1, "chorus": 0, "registers": ["low"], "light": 0.45, "energy": 0.15, "levelDb": 3},
+    "drifting-triangle": {"family": "soft", "wave": "triangle", "filter": "lowpass", "cutoff": 1650, "overtone": 2, "overtoneLevel": 0.14, "detune": 11, "chorus": 0, "registers": ["mid", "high"], "light": 0.6, "energy": 0.35, "levelDb": 0},
+    "clear-sine": {"family": "soft", "wave": "sine", "filter": "lowpass", "cutoff": 3000, "overtone": 2, "overtoneLevel": 0.03, "detune": 1, "chorus": 0, "registers": ["high"], "light": 0.65, "energy": 0.1, "levelDb": 0},
+    "glass-undertone": {"family": "glass", "wave": "sine", "filter": "lowpass", "cutoff": 2600, "overtone": 4, "overtoneLevel": 0.38, "detune": 4, "chorus": 8, "registers": ["low", "mid"], "light": 0.8, "energy": 0.3, "levelDb": 0},
+    "deep-glass": {"family": "glass", "wave": "sine", "filter": "lowpass", "cutoff": 2400, "overtone": 5, "overtoneLevel": 0.3, "detune": 2, "chorus": 0, "registers": ["low"], "light": 0.7, "energy": 0.5, "levelDb": 0},
+    "glass-ensemble": {"family": "glass", "wave": "triangle", "filter": "highpass", "cutoff": 260, "overtone": 4, "overtoneLevel": 0.14, "detune": 5, "chorus": 18, "registers": ["mid", "high"], "light": 0.85, "energy": 0.2, "levelDb": 0},
+    "glass-partials": {"family": "glass", "wave": "sine", "filter": "highpass", "cutoff": 190, "overtone": 3, "overtoneLevel": 0.3, "detune": 5, "chorus": 0, "registers": ["high"], "light": 0.85, "energy": 0.45, "levelDb": 0},
+    "dark-chorus": {"family": "warm", "wave": "triangle", "filter": "lowpass", "cutoff": 720, "overtone": 3, "overtoneLevel": 0.05, "detune": 2, "chorus": 10, "registers": ["low", "mid"], "light": 0.12, "energy": 0.15, "levelDb": 3},
+    "velvet-pulse": {"family": "warm", "wave": "square", "filter": "lowpass", "cutoff": 680, "overtone": 2, "overtoneLevel": 0.025, "detune": 3, "chorus": 0, "registers": ["low"], "light": 0.3, "energy": 0.45, "levelDb": 0},
+    "warm-horn": {"family": "warm", "wave": "square", "filter": "lowpass", "cutoff": 1100, "overtone": 1.5, "overtoneLevel": 0.12, "detune": 3, "chorus": 0, "registers": ["mid", "high"], "light": 0.25, "energy": 0.3, "levelDb": 0},
+    "amber-pulse": {"family": "warm", "wave": "square", "filter": "lowpass", "cutoff": 2400, "overtone": 2, "overtoneLevel": 0.03, "detune": 4, "chorus": 0, "registers": ["high"], "light": 0.3, "energy": 0.55, "levelDb": 0},
+    "wide-choir": {"family": "choir", "wave": "sine", "filter": "lowpass", "cutoff": 1300, "overtone": 3, "overtoneLevel": 0.2, "detune": 3, "chorus": 14, "registers": ["low", "mid"], "light": 0.55, "energy": 0.12, "levelDb": 0},
+    "string-ensemble": {"family": "choir", "wave": "sawtooth", "filter": "lowpass", "cutoff": 1200, "overtone": 2, "overtoneLevel": 0.03, "detune": 4, "chorus": 12, "registers": ["low"], "light": 0.4, "energy": 0.25, "levelDb": 2},
+    "high-strings": {"family": "choir", "wave": "sawtooth", "filter": "lowpass", "cutoff": 2600, "overtone": 2, "overtoneLevel": 0.05, "detune": 12, "chorus": 14, "registers": ["mid", "high"], "light": 0.55, "energy": 0.6, "levelDb": 2},
+    "high-choir": {"family": "choir", "wave": "sine", "filter": "lowpass", "cutoff": 3000, "overtone": 2, "overtoneLevel": 0.15, "detune": 5, "chorus": 16, "registers": ["high"], "light": 0.75, "energy": 0.35, "levelDb": 0},
+    "glass-bell": {"family": "bells", "wave": "sine", "filter": "highpass", "cutoff": 300, "overtone": 2.76, "overtoneLevel": 0.45, "detune": 2, "decay": 0.5, "tail": 3, "tremolo": 1.8, "levelDb": 0},
+    "deep-bell": {"family": "bells", "wave": "sine", "filter": "lowpass", "cutoff": 3200, "overtone": 2.4, "overtoneLevel": 0.35, "detune": 1, "decay": 0.8, "tail": 5, "tremolo": 1.1, "levelDb": 0},
+    "tubular-chime": {"family": "bells", "wave": "triangle", "filter": "highpass", "cutoff": 400, "overtone": 5.4, "overtoneLevel": 0.25, "detune": 2, "decay": 0.4, "tail": 2.2, "tremolo": 0, "levelDb": 0},
+    "singing-bowl": {"family": "bells", "wave": "sine", "filter": "lowpass", "cutoff": 2400, "overtone": 2.71, "overtoneLevel": 0.3, "detune": 1, "decay": 1.2, "tail": 6, "tremolo": 0.9, "levelDb": 0},
+    "marimba": {"family": "mallets", "wave": "sine", "filter": "lowpass", "cutoff": 2600, "overtone": 4, "overtoneLevel": 0.3, "detune": 1, "decay": 0.22, "tail": 0.7, "tremolo": 0, "levelDb": 0},
+    "vibraphone": {"family": "mallets", "wave": "sine", "filter": "lowpass", "cutoff": 4200, "overtone": 4, "overtoneLevel": 0.16, "detune": 1, "decay": 0.6, "tail": 3.6, "tremolo": 5.2, "levelDb": 0},
+    "soft-vibraphone": {"family": "mallets", "wave": "sine", "filter": "lowpass", "cutoff": 2200, "overtone": 4, "overtoneLevel": 0.1, "detune": 1, "decay": 0.8, "tail": 4.5, "tremolo": 3.4, "levelDb": 0},
+    "handpan": {"family": "mallets", "wave": "sine", "filter": "lowpass", "cutoff": 3000, "overtone": 2, "overtoneLevel": 0.35, "detune": 1, "decay": 0.35, "tail": 2.8, "tremolo": 0.6, "levelDb": 0},
+  };
   // @instruments app end
-  const FAMILY_NAMES = { soft: 'Soft', glass: 'Glass', warm: 'Warm', choir: 'Choir', bells: 'Bells', mallets: 'Mallets' };
-  const CHORD_FAMILIES = ['soft', 'glass', 'warm', 'choir'];   // ids 0..3 in padCells (never reorder)
   const REGISTERS = ['low', 'mid', 'high'];
   // Pick lists: [value, label]. Keys with `auto` can also follow the mood map (not in the spec).
   const NOTES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -941,7 +1023,7 @@
   // bed), then Picture and Mix. Each key is in one tab.
   const LIBRARY_KEYS = {
     tuning: ['light', 'energy', 'key', 'scale', 'progression', 'tempo'],
-    instruments: ['padCells', 'padSounds', 'padOctaveWeights', 'padWidth', 'padOverlap', 'motifSounds', 'motifOctaveWeights'],
+    instruments: ['padSounds', 'padOctaveWeights', 'padWidth', 'padOverlap', 'motifSounds', 'motifOctaveWeights'],
     movement: ['padLength', 'padDrift', 'padTransition', 'motifDensity', 'motifNoteLength', 'motifArticulation'],
     space: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
             'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
@@ -966,6 +1048,7 @@
   const autoFrom = (v) => (AUTO_CHOICES.includes(v) ? v : 3);
   const HISTORY_STORE = 'in-halation.history';
   const TAB_STORE = 'in-halation.tab';          // the panel's view: 'index' (the Fine-tune list) or a section id
+  const HOME_STORE = 'in-halation.home';        // { sound: [key], picture: [key] }; key = a preset id, or the `at` of a saved item
   const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link }]; link = a fragment with a Sound or a Picture
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
   // Shape ids are their index here: 0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None, 6 Flock (1 is not used).
@@ -1047,17 +1130,155 @@
     const w = (a) => a.map((x) => Number(x.toFixed(2))).join(',');
     return (s.key >= 0 ? `&key=${s.key}` : '') + (s.scale >= 0 ? `&scale=${s.scale}` : '') +
       (s.progression >= 0 ? `&progression=${s.progression}` : '') + (s.tempo > 0 ? `&tempo=${s.tempo}` : '') +
-      (s.padCells ? `&padCells=${s.padCells}` : '') + (s.padSounds?.length ? `&padSounds=${s.padSounds.join(',')}` : '') +
+      (s.padSounds?.length ? `&padSounds=${s.padSounds.join(',')}` : '') +
       (s.motifSounds?.length ? `&motifSounds=${s.motifSounds.join(',')}` : '') +
       (s.padOctaveWeights ? `&padOctaveWeights=${w(s.padOctaveWeights)}` : '') +
       (s.motifOctaveWeights ? `&motifOctaveWeights=${w(s.motifOctaveWeights)}` : '');
   }
-  // The allowed sounds of a layer, by id (core/data/instruments.json), in palette order; every
-  // sound = an empty list. Unknown ids are dropped.
+  // ---- your own instruments ---------------------------------------------------------------
+  // Made in the app from a copy of a built-in sound (in-halation.instruments: { chords, melody },
+  // each item in the form of core/data/instruments.json, plus `from`, the built-in sound it came
+  // from). An own sound plays only where padSounds or motifSounds names it. The slot (not stored)
+  // is its place after the built-in sounds in every engine, so an index means the same everywhere.
+  const OWN_STORE = 'in-halation.instruments', OWN_MAX = 24;   // of each kind
+  const OWN_ID = /^my-[a-z0-9]{8}(-\d{1,3})?$/, OWN_IDS = /my-[a-z0-9]{8}(?:-\d{1,3})?/g;
+  const OWN_KINDS = ['chords', 'melody'], OWN_KEY = { chords: 'padSounds', melody: 'motifSounds' };
+  const WAVES = [['sine', 'Sine'], ['triangle', 'Triangle'], ['sawtooth', 'Saw'], ['square', 'Square']];
+  const FILTERS = ['lowpass', 'highpass'];
+  // The editor's sliders: [key, name, min, max, info]. The ranges are narrow on purpose: no value
+  // in them is harsh. Brightness is the filter's cutoff, on a log scale; its range follows the filter.
+  const cutoffRange = (kind, filter) => (filter === 'highpass' ? [80, kind === 'chords' ? 300 : 400] : kind === 'chords' ? [300, 3000] : [500, 4200]);
+  const OVERTONES = [1.5, 2, 3, 4, 5];   // chord sounds: only tones that fit a chord
+  const OWN_SLIDERS = {
+    chords: [['cutoff', 'Brightness', 0, 0, 'Low is dark and soft, high is clear.'],
+             ['overtoneLevel', 'Overtone level', 0, 0.4, 'How loud the overtone is.'],
+             ['chorus', 'Width', 0, 20, 'Two more copies of each note, a little out of tune, at the left and the right.'],
+             ['detune', 'Detune', 0, 12, 'How far a note may be out of tune.']],
+    melody: [['cutoff', 'Brightness', 0, 0, 'Low is dark and soft, high is clear.'],
+             ['overtone', 'Overtone', 1.5, 6, 'The pitch of the overtone, as a multiple of the note. Between whole numbers it sounds like metal.'],
+             ['overtoneLevel', 'Overtone level', 0, 0.5, 'How loud the overtone is.'],
+             ['decay', 'Strike', 0.1, 1.5, 'How long the strike lasts before the ring.'],
+             ['tail', 'Ring', 0.3, 8, 'How long the note rings.'],
+             ['tremolo', 'Waver', 0, 7, 'How fast the level moves up and down. 0 is still.']],
+  };
+  const isBuiltIn = (kind, id) => SOUNDS[kind].some(([x]) => x === id);
+  // An item from storage or a link: every value inside its range, or null if it cannot be used.
+  function ownClean(kind, raw) {
+    if (!raw || typeof raw !== 'object' || !OWN_ID.test(raw.id)) return null;
+    const from = isBuiltIn(kind, raw.from) ? raw.from : SOUNDS[kind][0][0], base = SOUND_VALUES[from];
+    const num = (v, lo, hi, f) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : f);
+    const out = { id: raw.id, name: String(raw.name || 'My sound').trim().slice(0, 40) || 'My sound', from, family: base.family,
+                  color: /^#[0-9a-f]{6}$/.test(raw.color) ? raw.color : SOUNDS[kind].find(([x]) => x === from).at(-1),
+                  wave: WAVES.some(([w]) => w === raw.wave) ? raw.wave : base.wave,
+                  filter: FILTERS.includes(raw.filter) ? raw.filter : base.filter };
+    out.cutoff = num(raw.cutoff, ...cutoffRange(kind, out.filter), base.cutoff);
+    for (const [key, , lo, hi] of OWN_SLIDERS[kind]) if (key !== 'cutoff') out[key] = num(raw[key], lo, hi, base[key]);
+    if (kind === 'chords') {
+      out.overtone = OVERTONES.includes(raw.overtone) ? raw.overtone : base.overtone;
+      const regs = Array.isArray(raw.registers) ? REGISTERS.filter((r) => raw.registers.includes(r)) : [];
+      out.registers = regs.length ? regs : base.registers;
+      out.light = num(raw.light, 0, 1, base.light);
+      out.energy = num(raw.energy, 0, 1, base.energy);
+    } else out.detune = num(raw.detune, 0, 4, base.detune);
+    out.levelDb = num(raw.levelDb, -15, 15, 0);
+    return out;
+  }
+  const own = { chords: [], melody: [] };
+  const ownOf = (id) => own.chords.find((x) => x.id === id) || own.melody.find((x) => x.id === id);
+  const ownKind = (item) => (own.chords.includes(item) ? 'chords' : 'melody');
+  function ownAdd(kind, item) {   // a free slot, or false (the list is full, or the id is there)
+    if (own[kind].length >= OWN_MAX || ownOf(item.id)) return false;
+    let slot = 0;
+    while (own[kind].some((x) => x.slot === slot)) slot += 1;
+    Object.defineProperty(item, 'slot', { value: slot, enumerable: false });
+    own[kind].push(item);
+    return true;
+  }
+  try {
+    const saved = JSON.parse(store.get(OWN_STORE) || 'null');
+    for (const kind of OWN_KINDS) for (const raw of (saved && Array.isArray(saved[kind]) ? saved[kind] : [])) { const it = ownClean(kind, raw); if (it) ownAdd(kind, it); }
+  } catch (e) { /* unreadable: none */ }
+  // What an engine needs (host.js setOwnInstruments; the field numbers are InstrumentField in scene.hpp).
+  const ownFields = (it) => ({ 0: WAVES.findIndex(([w]) => w === it.wave), 1: FILTERS.indexOf(it.filter), 2: it.cutoff, 3: it.overtone, 4: it.overtoneLevel,
+    5: it.detune, 6: it.chorus || 0, 7: it.decay || 0, 8: it.tail || 0, 10: it.tremolo || 0, 14: 10 ** (it.levelDb / 20),
+    ...(it.registers ? { 12: it.light, 13: it.energy, 15: it.registers.reduce((m, r) => m | (1 << REGISTERS.indexOf(r)), 0) } : {}) });
+  const ownList = () => OWN_KINDS.flatMap((kind, k) => own[kind].map((it) => ({ kind: k, slot: it.slot, id: it.id, fields: ownFields(it) })));
+  function sendOwn() {
+    if (state.local) state.local.setOwnInstruments(ownList());
+    if (state.node) state.node.port.postMessage({ type: 'ownInstruments', list: ownList() });
+  }
+  // The own instruments that a query, a spec or a link names, for a link (docs/share-links.md).
+  function ownNamed(text) {
+    const ids = new Set(text.match(OWN_IDS) || []), out = {};
+    for (const kind of OWN_KINDS) { const list = own[kind].filter((x) => ids.has(x.id)); if (list.length) out[kind] = list; }
+    return Object.keys(out).length ? out : null;
+  }
+  function ownIn(p) {   // the instruments a link holds: [[kind, item]]
+    let raw = null;
+    try { raw = JSON.parse(p.get('instruments') || 'null'); } catch (e) { /* unreadable: none */ }
+    return raw && typeof raw === 'object' ? OWN_KINDS.flatMap((kind) => (Array.isArray(raw[kind]) ? raw[kind] : []).slice(0, OWN_MAX)
+      .map((x) => [kind, ownClean(kind, x)]).filter(([, x]) => x)) : [];
+  }
+  // Adds the instruments of a link that are not here. The one that is here stays as it is now.
+  function ownAdopt(p) {
+    let added = false;
+    for (const [kind, item] of ownIn(p)) {
+      if (ownOf(item.id)) continue;
+      item.levelDb = ownLevel(kind, item);   // measured here: a link cannot make a sound too loud
+      added = ownAdd(kind, item) || added;
+    }
+    if (added) { storeOwn(); sendOwn(); }
+  }
+  // A shared link can hold another version of an instrument that is here: it comes in as a new one,
+  // and the link's text names that one. The new id starts with the old one, so the pick order stays.
+  function ownRename(fragment) {
+    const same = (a, b) => JSON.stringify({ ...a, id: 0, levelDb: 0 }) === JSON.stringify({ ...b, id: 0, levelDb: 0 });
+    for (const [kind, item] of ownIn(new URLSearchParams(fragment))) {
+      const here = ownOf(item.id);
+      if (!here || same(ownClean(kind, here), item)) continue;
+      const base = item.id.slice(0, 11), twin = own[kind].find((x) => x.id.startsWith(base) && same(ownClean(kind, x), item));
+      let n = 2;
+      while (ownOf(`${base}-${n}`)) n += 1;
+      fragment = fragment.replace(OWN_IDS, (id) => (id === item.id ? (twin ? twin.id : `${base}-${n}`) : id));
+    }
+    return fragment;
+  }
+  const storeOwn = () => { store.set(OWN_STORE, JSON.stringify(own)); renderOwnSaved(); };
+  // The level trim (dB) that makes a sound as loud as the built-in one it came from: both play the
+  // same notes in a silent engine, and a simple weighting counts low notes less, as the ear does.
+  const levels = new Map();
+  function ownLevel(kind, item) {
+    if (!state.module) return item.levelDb;
+    const octaves = kind === 'chords' ? item.registers.map((r) => ({ low: 2, mid: 3, high: 5 })[r]) : [3, 4, 5];
+    const loudness = (index, list) => {
+      const rate = 16000, e = new InHalationWasm(state.module, rate), L = new Float32Array(128), R = new Float32Array(128);
+      e.setOwnInstruments(list);
+      e.play('seed=0.5&light=0.5&energy=0.5&padLevel=0&motifLevel=0&noiseLevel=0', 0.5);
+      const run = (s, fn) => { for (let i = 0; i < s * rate / 128; i++) { e.render(L, R); if (fn) L.forEach(fn); } };
+      const a = 1 - Math.exp(-2 * Math.PI * 250 / rate), b = 1 - Math.exp(-2 * Math.PI * 1500 / rate);
+      let lo = 0, mid = 0, sum = 0;
+      run(0.5);
+      octaves.forEach((o, k) => {
+        e.auditionBegin(k + 1, OWN_KINDS.indexOf(kind), index, 440 * 2 ** ((12 * (o + 1) - 69) / 12), 1);
+        run(1.2, (x) => { lo += a * (x - lo); mid += b * (x - mid); const y = (x - lo) + 0.6 * (x - mid); sum += y * y; });
+        e.auditionEnd(k + 1);
+        run(0.4);
+      });
+      return sum;
+    };
+    const id = `${item.from}|${octaves}`;
+    if (!levels.has(id)) levels.set(id, loudness(SOUNDS[kind].findIndex(([x]) => x === item.from), []));
+    const mine = loudness(SOUNDS[kind].length, [{ kind: OWN_KINDS.indexOf(kind), slot: 0, id: item.id, fields: ownFields({ ...item, levelDb: 0 }) }]);
+    return mine > 0 ? Math.round(Math.min(15, Math.max(-15, 10 * Math.log10(levels.get(id) / mine))) * 10) / 10 : 0;
+  }
+
+  // The allowed sounds of a layer, by id: the built-in ones (core/data/instruments.json) in palette
+  // order, then the own ones. Every built-in sound = an empty list. Unknown ids are dropped.
   const SOUND_LISTS = { padSounds: SOUNDS.chords, motifSounds: SOUNDS.melody };
   function soundIds(key, list) {
     const all = SOUND_LISTS[key], ids = all.map(([id]) => id).filter((id) => list.includes(id));
-    return ids.length === all.length ? [] : ids;
+    const mine = own[key === 'padSounds' ? 'chords' : 'melody'].map((x) => x.id).filter((id) => list.includes(id));
+    return ids.length === all.length && !mine.length ? [] : [...ids, ...mine];
   }
   // The same keys read from a query (the core parses them too; its settings struct doesn't have them).
   function explicitFrom(q) {
@@ -1078,7 +1299,7 @@
              bellRate: p.get('bellRate') && Number.isFinite(rate) ? Math.min(1, Math.max(0, rate)) : 0.5,
              key: int('key', -1, -1, 11), scale: int('scale', -1, -1, 8), progression: int('progression', -1, -1, 7),
              tempo: p.get('tempo') && t > 0 ? Math.min(140, Math.max(30, Math.round(t))) : 0,
-             padCells: int('padCells', 0, 0, 4095), padSounds: soundIds('padSounds', (p.get('padSounds') || '').split(',')),
+             padSounds: soundIds('padSounds', (p.get('padSounds') || '').split(',')),
              motifSounds: soundIds('motifSounds', (p.get('motifSounds') || '').split(',')),
              padOctaveWeights: weights('padOctaveWeights', 6), motifOctaveWeights: weights('motifOctaveWeights', 7) };
   }
@@ -1137,6 +1358,7 @@
     node.port.onmessage = onWorkletMessage;
     node.connect(ctx.destination);
     state.node = node;
+    sendOwn();
     $('engine-label').textContent = `Core · WebAssembly · ${ctx.sampleRate / 1000} kHz`;
     await resumed;
   }
@@ -1179,6 +1401,7 @@
       sendAllowed();   // the allowed values and Together go first: a Together play joins the clock
       state.node.port.postMessage({ type: 'play', query: query(), randomSeed: state.seed });
       state.playing = true;
+      state.quiet = false;
       if (state.together) status('Joining…');
       else if (!$('status').textContent.startsWith('Together is off')) status('');
       updatePlayButton();
@@ -1257,7 +1480,6 @@
     for (const key of ['key', 'scale', 'progression']) if (s[key] >= 0) out[key] = { pick: [s[key]] };
     if (s.tempo > 0) out.tempo = s.tempo;
     for (const key of ['chakra', 'padTransition', 'noiseSweep', ...FX_KEYS]) out[key] = { pick: [s[key] || 0] };
-    out.padCells = s.padCells || 0;
     for (const key in SOUND_LISTS) out[key] = [...(s[key] || [])];
     out.padOctaveWeights = s.padOctaveWeights || octWeights(s.padOctaveLow, s.padOctaveHigh, 6);
     // Octave 7 holds only C7: it is not a bar (weight 0).
@@ -1286,7 +1508,6 @@
       if (list.length) out[key] = { pick: [...new Set(list)] };
       else if (def.auto && !(key in raw)) delete out[key];
     }
-    if (Number.isInteger(raw.padCells) && raw.padCells >= 0 && raw.padCells < 4096) out.padCells = raw.padCells;
     for (const key in SOUND_LISTS) if (Array.isArray(raw[key])) out[key] = soundIds(key, raw[key]);
     for (const [key, n] of [['padOctaveWeights', 6], ['motifOctaveWeights', 7]]) {
       const w = raw[key];
@@ -1353,6 +1574,7 @@
     if (p) return p;
     const engine = plans.length >= 2 ? plans.shift().engine : new InHalationWasm(state.module, STRIP.rate);
     engine.setPlanning(true);
+    engine.setOwnInstruments(ownList());   // the notes need the names, not the sounds
     engine.play(q, seed);
     engine.takePlan();
     const drone = /(^|&)chakra=/.test(q);   // Chakra: a drone and bells, no chords
@@ -1799,7 +2021,7 @@
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
     shape: 'Shape', particles: 'Noise particles', theme: 'Theme', color: 'Color', rainbow: 'Color', fromSound: 'Color',
     glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
-    key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padCells: 'Sound bed sounds', padSounds: 'Sound bed sounds', motifSounds: 'Motif sounds',
+    key: 'Key', scale: 'Scale', progression: 'Chord pattern', tempo: 'Tempo', padSounds: 'Sound bed sounds', motifSounds: 'Motif sounds', instruments: 'Your instrument',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves', chakra: 'Chakra', bellRate: 'Bell rate',
   });
   function describe(before, after) {
@@ -1875,7 +2097,7 @@
       keep.setAttribute('aria-label', `Save ${step.label} to Saved`);
       keep.setAttribute('aria-haspopup', 'menu');
       keep.addEventListener('click', () => popMenu(keep, PARTS.map((part) =>
-        [`Save ${part}`, () => savePart(step.link, part)])));
+        [`Save ${part}`, () => saveHome(step.link, part)])));
       li.append(swatchFor(step.link), what, restore, keep);
       return li;
     }));
@@ -1935,7 +2157,7 @@
   // A menu under (or over) a button: items are [label, action, icon, disabled, checked].
   let openMenu = null;
   function closeMenu() { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } }
-  function popMenu(btn, items) {
+  function popMenu(btn, items, center) {
     const was = openMenu && openMenu.btn === btn;
     closeMenu();
     if (was) return;
@@ -1951,7 +2173,7 @@
     document.body.append(el);
     const r = btn.getBoundingClientRect(), h = el.offsetHeight;
     el.style.top = `${r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`;
-    el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, r.right - el.offsetWidth))}px`;
+    el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, center ? (r.left + r.right - el.offsetWidth) / 2 : r.right - el.offsetWidth))}px`;
     btn.setAttribute('aria-expanded', 'true');
     openMenu = { btn, el };
     (el.querySelector('button:not(:disabled)') || el).focus();
@@ -2036,42 +2258,317 @@
     dual.querySelector('.mark').style.left = pos(shown);
   }
 
-  // Motif sounds: one chip per sound, in the palette's order; an empty list = all.
-  function buildMotifSounds(row) {
-    row.innerHTML = `<div class="row-top"><span data-info="The sounds Regen may use for the motifs.">Sounds</span><output id="motifSounds-out"></output></div>` +
-      '<div class="picks checks" role="group" aria-label="Motif sounds">' +
-      SOUNDS.melody.map(([id, name]) => `<button type="button" class="pick" data-id="${id}">${name}</button>`).join('') + '</div>';
-    row.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
-      const on = motifSoundsOn(), id = b.dataset.id;
-      const next = on.includes(id) ? on.filter((x) => x !== id) : [...on, id];
-      if (next.length) setSpec('motifSounds', soundIds('motifSounds', next));   // at least one stays
-    }));
-  }
-  const motifSoundsOn = () => (state.spec.motifSounds.length ? state.spec.motifSounds : SOUNDS.melody.map(([id]) => id));
-  function syncMotifSounds() {
-    const row = document.querySelector('.picks-row[data-pick="motifSounds"]');
-    const on = motifSoundsOn(), n = on.length;
-    row.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-pressed', String(on.includes(b.dataset.id))));
-    $('motifSounds-out').textContent = n === SOUNDS.melody.length ? 'all' : `${n} of ${SOUNDS.melody.length}`;
+  // A row with a value that opens to its choices (Key, Scale, Chord pattern, the Sounds).
+  function foldRow(row, label) {
+    row.classList.add('collapsible');
+    const more = Object.assign(document.createElement('button'), { type: 'button', className: 'row-more', innerHTML: icon('down') });
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-label', `${label}: show the choices`);
+    row.querySelector('.row-top').append(more);
+    row.querySelector('.row-top').addEventListener('click', (e) => {
+      if (e.target.closest('[data-info]') && e.pointerType !== 'mouse' && e.target !== more) return;
+      const open = !row.classList.contains('open');
+      row.classList.toggle('open', open);
+      more.setAttribute('aria-expanded', String(open));
+    });
   }
 
-  // Chord sounds: families (rows) × registers (columns); bit = family × 3 + register; 0 = all.
-  // The cells name their sounds.
-  function buildPadCells() {
-    const grid = $('pad-cells');
-    const names = (f, r) => SOUNDS.chords.filter(([, , fam, regs]) => fam === f && regs.includes(r)).map(([, n]) => n);
-    grid.innerHTML = REGISTERS.map((r) => `<span class="col">${r[0].toUpperCase() + r.slice(1)}</span>`).join('') +
-      CHORD_FAMILIES.map((f, fi) => REGISTERS.map((r, ri) => `<button type="button" class="cell" data-bit="${fi * 3 + ri}" aria-label="${FAMILY_NAMES[f]}, ${r} notes: ${names(f, r).join(', ')}">${names(f, r).join('<br>')}</button>`).join('')).join('');
-    const mask = () => state.spec.padCells || 4095;
-    const put = (m) => { if (m) setSpec('padCells', m === 4095 ? 0 : m); };
-    grid.querySelectorAll('.cell').forEach((b) => b.addEventListener('click', () => put(mask() ^ (1 << Number(b.dataset.bit)))));
+  // The sounds of a layer (padSounds, motifSounds): a closed row that names what is ticked and opens
+  // to one check row per sound, in the palette's order, then the own sounds. An empty list = all. The chord sounds are in groups, by the range of notes each one suits.
+  const RANGES = { 'low': 'Low', 'low,mid': 'Low and mid', 'mid,high': 'Mid and high', 'high': 'High', 'low,mid,high': 'Any' };
+  const SOUND_ROWS = {
+    padSounds: ['Chord sounds', 'The sounds Regen may use for the chords, by the range of notes that suits each one. If no ticked sound suits a note, another ticked sound plays it. Chakra: the drone holds one of the ticked sounds.'],
+    motifSounds: ['Motif sounds', 'The sounds Regen may use for the motifs.'],
+  };
+  function buildSounds(row, key) {
+    const [label, info] = SOUND_ROWS[key];
+    const pick = ([id, name]) => `<button type="button" class="pick" data-id="${id}">${name}</button>`;
+    const rows = key === 'motifSounds' ? SOUNDS.melody.map(pick).join('') :
+      Object.entries(RANGES).map(([regs, name]) => [name, SOUNDS.chords.filter((c) => c[3].join() === regs)])
+        .filter(([, list]) => list.length).map(([name, list]) => `<span class="range" data-range="${name}">${name}</span>` + list.map(pick).join('')).join('');
+    row.innerHTML = `<div class="row-top"><span data-info="${info}">Sounds</span><output id="${key}-out"></output></div>` +
+      `<div class="picks checks" role="group" aria-label="${label}">${rows}</div>`;
+    foldRow(row, label);
+    row.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
+      const on = soundsOn(key), id = b.dataset.id;
+      const next = on.includes(id) ? on.filter((x) => x !== id) : [...on, id];
+      if (next.length) setSpec(key, soundIds(key, next));   // at least one stays
+    }));
   }
-  function syncPadCells() {
-    const m = state.spec.padCells || 4095, grid = $('pad-cells');
-    grid.querySelectorAll('.cell').forEach((b) => b.setAttribute('aria-pressed', String(!!(m & (1 << Number(b.dataset.bit))))));
-    const empty = REGISTERS.filter((_, ri) => !CHORD_FAMILIES.some((_, fi) => m & (1 << (fi * 3 + ri))));
-    const named = SOUNDS.chords.filter(([id]) => state.spec.padSounds.includes(id)).map(([, n]) => n);   // no control for these yet
-    $('pad-cells-out').textContent = named.length ? `only ${named.join(', ')}` : m === 4095 ? 'all' : empty.length ? `${empty.join(', ')}: every sound` : '';
+  const soundsOn = (key) => (state.spec[key].length ? state.spec[key] : SOUND_LISTS[key].map(([id]) => id));
+  function syncSounds(key) {
+    const row = document.querySelector(`.picks-row[data-pick="${key}"]`), on = soundsOn(key);
+    row.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-pressed', String(on.includes(b.dataset.id))));
+    // Chakra: the drone uses low and mid sounds, so the High ones show only when no other is ticked.
+    let list = SOUND_LISTS[key], mine = own[key === 'padSounds' ? 'chords' : 'melody'];
+    if (key === 'padSounds') {
+      const low = (regs) => regs.some((r) => r !== 'high'), ids = [...list.filter((c) => low(c[3])).map(([id]) => id), ...mine.filter((x) => low(x.registers)).map((x) => x.id)];
+      const hide = chakraOn() && ids.some((id) => on.includes(id));
+      row.querySelector('[data-range="High"]').hidden = hide;
+      for (const [id, , , regs] of list) row.querySelector(`[data-id="${id}"]`).hidden = hide && !low(regs);
+      if (hide) { list = list.filter((c) => low(c[3])); mine = mine.filter((x) => low(x.registers)); }
+    }
+    const names = [...list.map(([id, name]) => [id, name]), ...mine.map((x) => [x.id, x.name])].filter(([id]) => on.includes(id)).map(([, name]) => name);
+    const built = list.every(([id]) => on.includes(id));
+    $(`${key}-out`).textContent = names.length === list.length + mine.length ? 'All' : built && names.length === list.length ? 'All built-in'
+      : names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join(', ');
+  }
+
+  // ---- the instrument editor --------------------------------------------------------------
+  // Own sounds in Instruments (tick, edit, make one), their list in the Library, and the editor's
+  // view: a name, a color, eight keys, the sliders. Every change is kept at once.
+  const everySound = (key) => {   // Allow all: the built-in sounds, and the own ones if there are any
+    const kind = OWN_KINDS.find((k) => OWN_KEY[k] === key);
+    return own[kind].length ? [...SOUNDS[kind].map(([id]) => id), ...own[kind].map((x) => x.id)] : [];
+  };
+  function ownTick(kind, id, on) {
+    const key = OWN_KEY[kind], now = state.spec[key].length ? state.spec[key] : SOUNDS[kind].map(([x]) => x);
+    const next = on ? [...now, id] : now.filter((x) => x !== id);
+    setSpec(key, soundIds(key, next));
+  }
+  function buildOwn() {
+    for (const kind of OWN_KINDS) {
+      const box = $(`own-${kind}`);
+      box.innerHTML = '<ul class="own-list"></ul>' + (kind === 'chords' ? '<label class="switch" for="own-only"><span data-info="The sound bed uses only your sounds that are ticked, in every register.">Only my sounds</span><input type="checkbox" id="own-only" role="switch"></label>' : '') +
+        '<button type="button" class="add-btn" aria-haspopup="menu" aria-expanded="false">+ Make your own from…</button>';
+      const add = box.querySelector('.add-btn');
+      add.addEventListener('click', () => popMenu(add, [...SOUNDS[kind].map(([id, name]) => [name, () => ownCreate(kind, id)]),
+        ...own[kind].map((x) => [ownEscape(x.name), () => ownCreate(kind, x.id)])], true));
+    }
+    $('own-only').addEventListener('change', (e) => {
+      const mine = state.spec.padSounds.filter((id) => ownOf(id));
+      setSpec('padSounds', soundIds('padSounds', e.target.checked ? mine : [...SOUNDS.chords.map(([id]) => id), ...mine]));
+    });
+    buildOwnEditor();
+  }
+  const ownEscape = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  function syncOwn() {
+    for (const kind of OWN_KINDS) {
+      const ul = $(`own-${kind}`).querySelector('.own-list'), list = own[kind], sign = JSON.stringify(list.map((x) => [x.id, x.name, x.color]));
+      if (ul.dataset.sign !== sign) {
+        ul.dataset.sign = sign;
+        ul.hidden = !list.length;
+        ul.replaceChildren(...list.map((it) => {
+          const li = document.createElement('li');
+          const pick = Object.assign(document.createElement('button'), { type: 'button', className: 'pick' });
+          pick.dataset.id = it.id;
+          pick.append(Object.assign(document.createElement('span'), { textContent: it.name }), ownDot(it));
+          pick.addEventListener('click', () => ownTick(kind, it.id, pick.getAttribute('aria-pressed') !== 'true'));
+          const edit = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('edit'), title: 'Edit' });
+          edit.setAttribute('aria-label', `Edit ${it.name}`);
+          edit.addEventListener('click', () => ownOpen(it));
+          li.append(pick, edit);
+          return li;
+        }));
+      }
+      const on = state.spec[OWN_KEY[kind]];
+      ul.querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', String(on.includes(b.dataset.id))));
+    }
+    const pads = state.spec.padSounds, mine = pads.some((id) => ownOf(id)), only = mine && !pads.some((id) => !ownOf(id));
+    $('own-only').closest('.switch').hidden = !mine;
+    $('own-only').checked = only;
+  }
+  function ownDot(it) {
+    const dot = Object.assign(document.createElement('i'), { className: 'dot' });
+    dot.style.background = it.color;
+    return dot;
+  }
+  function renderOwnSaved() {
+    const ul = $('saved-instrument');
+    if (!ul) return;
+    ul.replaceChildren(...OWN_KINDS.flatMap((kind) => own[kind].map((it) => {
+      const li = document.createElement('li'), what = Object.assign(document.createElement('span'), { className: 'what', textContent: it.name });
+      what.append(Object.assign(document.createElement('span'), { className: 'when', textContent: kind === 'chords' ? 'Sound bed' : 'Motifs' }));
+      const dot = Object.assign(document.createElement('span'), { className: 'swatch' });
+      dot.style.background = it.color;
+      const edit = Object.assign(document.createElement('button'), { type: 'button', className: 'text-btn', textContent: 'Edit' });
+      edit.setAttribute('aria-label', `Edit ${it.name}`);
+      edit.addEventListener('click', () => ownOpen(it));
+      li.append(dot, what, edit);
+      return li;
+    })));
+  }
+
+  // A copy of a sound (built-in or own), ticked in the current Sound and open in the editor.
+  function ownCreate(kind, id) {
+    const mine = ownOf(id), built = SOUNDS[kind].find(([x]) => x === id), name = mine ? mine.name : built[1];
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789', bytes = crypto.getRandomValues(new Uint8Array(8));
+    const names = new Set(own[kind].map((x) => x.name)), title = `My ${name.replace(/^My /, '').replace(/ \d+$/, '')}`.slice(0, 36);
+    let label = title;
+    for (let n = 2; names.has(label); n++) label = `${title} ${n}`;
+    const item = ownClean(kind, { ...(mine || { ...SOUND_VALUES[id], from: id, color: built.at(-1) }), name: label,
+                                  id: `my-${[...bytes].map((b) => chars[b % 36]).join('')}` });
+    if (!ownAdd(kind, item)) { status(`You can have ${OWN_MAX} sounds of your own here. Delete one first.`); return; }
+    storeOwn();
+    sendOwn();
+    ownTick(kind, item.id, true);
+    ownOpen(item);
+  }
+  let editing = null, keyOctave = 4, keyChord = true;
+  function ownOpen(item) {
+    editing = item;
+    keyOctave = ownKind(item) === 'chords' ? ({ low: 2, mid: 3, high: 5 })[item.registers.includes('mid') ? 'mid' : item.registers[0]] : 4;
+    keyChord = true;
+    showView('instrument', true);
+  }
+  function ownDelete(item) {
+    const kind = ownKind(item), key = OWN_KEY[kind];
+    keysOff();
+    own[kind].splice(own[kind].indexOf(item), 1);
+    editing = null;
+    if (state.spec[key].includes(item.id)) setSpec(key, soundIds(key, state.spec[key].filter((x) => x !== item.id)));
+    storeOwn();
+    sendOwn();
+    syncControls();
+    showView('instruments', true);
+    recordStep(`Delete ${item.name}`);
+  }
+  // A change in the editor. The level follows a moment later (it takes a measurement).
+  let levelTimer = 0;
+  function ownChange(patch) {
+    const it = editing, kind = ownKind(it), sound = !('name' in patch || 'color' in patch);
+    Object.assign(it, patch);
+    const used = state.settings[OWN_KEY[kind]].includes(it.id) || state.spec[OWN_KEY[kind]].includes(it.id);
+    const send = () => {
+      storeOwn();
+      sendOwn();
+      if (used) noteChange();
+    };
+    if (used && sound) leaveTogether();
+    send();
+    syncOwn();
+    syncOwnEditor();
+    if ('color' in patch) syncDisplay();
+    if (!sound) return;
+    clearTimeout(levelTimer);
+    levelTimer = setTimeout(() => {
+      if (!own[kind].includes(it)) return;
+      it.levelDb = ownLevel(kind, it);
+      send();
+      // A scene keeps its chord sounds: it starts again with the change. A motif uses it from its next note.
+      if (used && kind === 'chords' && state.playing) { clearTimeout(state.pending); state.pending = setTimeout(play, 300); }
+    }, 120);
+  }
+
+  // The keys: C major over one octave. A chord sound plays chords or single notes. While paused,
+  // they play over a silent scene, which stops after a while.
+  const KEY_STEPS = [0, 2, 4, 5, 7, 9, 11, 12], KEY_NAMES_C = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'];
+  const keysHeld = new Map();   // a key's number → the engine's note ids
+  let keyId = 1000, quietTimer = 0;
+  async function keyOn(k) {
+    keyOff(k);
+    const ids = [], it = editing;
+    keysHeld.set(k, ids);
+    try { await ensureAudio(); } catch (e) { status(`Audio could not start: ${e.message}.`); return; }
+    if (!state.node || keysHeld.get(k) !== ids || editing !== it) return;   // released, or audio is not ready yet
+    const kind = ownKind(it), major = (d) => KEY_STEPS[d % 7] + 12 * Math.floor(d / 7);
+    if (!state.playing && !state.quiet) {
+      state.node.port.postMessage({ type: 'quiet', query: `seed=0.5&light=0.5&energy=0.5&key=0&scale=4&padOverlap=0.74&padLevel=0&motifLevel=0&noiseLevel=0&volume=${state.settings.volume}` });
+      state.quiet = true;
+    }
+    clearTimeout(quietTimer);
+    const notes = kind === 'chords' && keyChord ? [0, 2, 4].map((d, voice) => [major(k + d), voice]) : [[major(k), 1]];
+    for (const [semi, voice] of notes) {
+      ids.push(keyId += 1);
+      state.node.port.postMessage({ type: 'auditionBegin', id: keyId, kind: OWN_KINDS.indexOf(kind), index: SOUNDS[kind].length + it.slot,
+                                    frequency: 440 * 2 ** ((12 * (keyOctave + 1) + semi - 69) / 12), voice });
+    }
+  }
+  function keyOff(k) {
+    const ids = keysHeld.get(k);
+    if (!ids) return;
+    keysHeld.delete(k);
+    for (const id of ids) state.node.port.postMessage({ type: 'auditionEnd', id });
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(quietEnd, 15000);
+  }
+  function keysOff() { for (const k of [...keysHeld.keys()]) keyOff(k); }
+  function quietEnd() {
+    if (!state.quiet || state.playing) return;
+    state.quiet = false;
+    state.node.port.postMessage({ type: 'pause' });
+    clearTimeout(state.suspendTimer);
+    state.suspendTimer = setTimeout(() => { if (!state.playing && !state.quiet) state.ctx.suspend(); }, 3000);
+  }
+
+  // A slider's place 0 … 1 (Brightness: a log scale) and its value.
+  function ownRange(kind, key) {
+    const [, , lo, hi] = OWN_SLIDERS[kind].find(([k]) => k === key);
+    return key === 'cutoff' ? cutoffRange(kind, editing.filter) : [lo, hi];
+  }
+  function ownFrom(kind, key, x) {
+    const [lo, hi] = ownRange(kind, key);
+    if (key === 'cutoff') return Math.round(lo * (hi / lo) ** x);
+    return Math.round((lo + (hi - lo) * x) * 1000) / 1000;
+  }
+  function ownTo(kind, key, v) {
+    const [lo, hi] = ownRange(kind, key);
+    return key === 'cutoff' ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);
+  }
+  const ownText = (key, v) => (key === 'overtone' ? `×${v.toFixed(2)}` : key === 'decay' || key === 'tail' ? `${v.toFixed(1)} s`
+    : key === 'tremolo' ? `${v.toFixed(1)} Hz` : '');
+  let builtFor = '';
+  function buildOwnEditor() {
+    $('own-name').addEventListener('input', (e) => { if (e.target.value.trim()) ownChange({ name: e.target.value.trim() }); });
+    $('own-name').addEventListener('change', (e) => { e.target.value = editing.name; });
+    $('own-color').addEventListener('input', (e) => ownChange({ color: e.target.value.toLowerCase() }));
+    $('own-keys').innerHTML = KEY_NAMES_C.map((n, k) => `<button type="button" data-k="${k}" aria-label="Play ${n}${k === 7 ? ', the next octave' : ''}">${n}</button>`).join('');
+    $('own-keys').querySelectorAll('button').forEach((b) => {
+      const k = Number(b.dataset.k), off = () => { b.classList.remove('down'); keyOff(k); };
+      b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); b.classList.add('down'); keyOn(k); });
+      b.addEventListener('pointerup', off);
+      b.addEventListener('pointercancel', off);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => { if (e.detail === 0) { keyOn(k); setTimeout(() => keyOff(k), 900); } });   // Enter or Space
+    });
+    for (const [id, step] of [['own-down', -1], ['own-up', 1]]) $(id).addEventListener('click', () => { keysOff(); keyOctave += step; syncOwnEditor(); });
+    for (const [id, chord] of [['own-chord', true], ['own-note', false]]) $(id).addEventListener('click', () => { keyChord = chord; syncOwnEditor(); });
+    $('own-copy').addEventListener('click', () => ownCreate(ownKind(editing), editing.id));
+    let sure = 0;
+    $('own-delete').addEventListener('click', () => {
+      const b = $('own-delete'), done = () => { clearTimeout(sure); sure = 0; b.textContent = 'Delete'; };
+      if (sure) { done(); ownDelete(editing); return; }
+      b.textContent = 'Tap again to delete';
+      sure = setTimeout(done, 3000);
+    });
+  }
+  function syncOwnEditor() {
+    if (!editing) return;
+    const it = editing, kind = ownKind(it), chords = kind === 'chords', rows = $('own-rows');
+    if (builtFor !== it.id) {   // the rows of this kind
+      builtFor = it.id;
+      const picks = (key, label, info, items) => `<div class="picks-row" data-own="${key}"><div class="row-top"><span data-info="${info}">${label}</span></div>
+        <div class="picks" role="group" aria-label="${label}">${items.map(([v, text]) => `<button type="button" class="pick" data-v="${v}">${text}</button>`).join('')}</div></div>`;
+      rows.innerHTML = picks('wave', 'Wave', 'The basic tone, from pure (Sine) to rich (Saw, Square).', WAVES) +
+        (chords ? picks('overtone', 'Overtone', 'A second tone above the note, as a multiple of its pitch. 1.5 is a fifth, 2 is an octave.', OVERTONES.map((v) => [v, `×${v}`])) : '') +
+        OWN_SLIDERS[kind].map(([key, label, , , info]) => `<div class="row plain"><div class="row-top"><label for="own-${key}" data-info="${info}">${label}</label>
+          <span class="end"><output id="own-${key}-out"></output></span></div><input type="range" id="own-${key}" min="0" max="1" step="0.01"></div>`).join('') +
+        (chords ? picks('registers', 'Notes', 'Which notes of a chord may use this sound.', REGISTERS.map((r) => [r, r[0].toUpperCase() + r.slice(1)])) : '');
+      rows.querySelectorAll('[data-own]').forEach((row) => row.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
+        const key = row.dataset.own, v = b.dataset.v;
+        if (key !== 'registers') { ownChange({ [key]: key === 'overtone' ? Number(v) : v }); return; }
+        const next = REGISTERS.filter((r) => (r === v) !== editing.registers.includes(r));
+        if (next.length) ownChange({ registers: next });   // at least one stays
+      })));
+      for (const [key] of OWN_SLIDERS[kind]) $(`own-${key}`).addEventListener('input', (e) => ownChange({ [key]: ownFrom(kind, key, Number(e.target.value)) }));
+      $('own-name').value = it.name;
+    }
+    $('own-color').value = it.color;
+    rows.querySelectorAll('[data-own]').forEach((row) => row.querySelectorAll('.pick').forEach((b) => {
+      const v = it[row.dataset.own];
+      b.setAttribute('aria-pressed', String(Array.isArray(v) ? v.includes(b.dataset.v) : String(v) === b.dataset.v));
+    }));
+    for (const [key] of OWN_SLIDERS[kind]) {
+      const input = $(`own-${key}`), x = ownTo(kind, key, it[key]);
+      if (document.activeElement !== input || Math.abs(Number(input.value) - x) > 0.02) input.value = x;
+      $(`own-${key}-out`).textContent = ownText(key, it[key]) || x.toFixed(2);
+    }
+    $('own-mode').hidden = !chords;
+    $('own-chord').setAttribute('aria-checked', String(keyChord));
+    $('own-note').setAttribute('aria-checked', String(!keyChord));
+    $('own-octave').textContent = `Octave ${keyOctave}`;
+    $('own-down').disabled = keyOctave <= 1;
+    $('own-up').disabled = keyOctave >= 6;
   }
 
   // Octave weights: a bar per octave (1..6), dragged up or down; a drag across the bars paints
@@ -2148,17 +2645,17 @@
       {"id": "anywhere", "name": "Anywhere", "group": "Any", "blurb": "Any scale, any tempo", "spec": {"light": {"range": [0, 1]}, "energy": {"range": [0, 1]}}},
     ],
     instruments: [
-      {"id": "glass-bells", "name": "Glass and bells", "group": "High", "blurb": "Glass pads, ringing bells", "spec": {"padCells": 48, "padOctaveWeights": [0, 0, 1, 1, 1, 0], "padWidth": {"range": [0.55, 0.8]}, "padOverlap": 0.75, "motifSounds": ["glass-bell", "tubular-chime"], "motifOctaveWeights": [0, 0, 0, 1, 1, 1, 0]}},
-      {"id": "airy-strings", "name": "Airy strings", "group": "High", "blurb": "High strings, light bells", "spec": {"padCells": 3076, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.5, 0.9]}, "padOverlap": 0.7, "motifSounds": ["glass-bell", "vibraphone"], "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
-      {"id": "high-glass", "name": "High glass", "group": "High", "blurb": "Only the top: glass, chimes", "spec": {"padCells": 36, "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.7, 1]}, "padOverlap": 0.7, "motifSounds": ["glass-bell", "tubular-chime"], "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
-      {"id": "warm-choir", "name": "Warm choir", "group": "Middle", "blurb": "Voices and soft mallets", "spec": {"padCells": 1728, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.85, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "soft-sines", "name": "Soft sines", "group": "Middle", "blurb": "Plain round tones, soft vibes", "spec": {"padCells": 7, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.8, "motifSounds": ["soft-vibraphone", "glass-bell"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "mallets", "name": "Mallets", "group": "Middle", "blurb": "Marimba, vibes and handpan over voices", "spec": {"padCells": 1538, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": 0.5, "padOverlap": 0.75, "motifSounds": ["marimba", "vibraphone", "handpan"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "handpan-garden", "name": "Handpan garden", "group": "Middle", "blurb": "Handpan in the middle, soft pads", "spec": {"padCells": 131, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.7]}, "padOverlap": 0.8, "motifSounds": ["handpan", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 1, 1, 0, 0, 0]}},
-      {"id": "wide-chorus", "name": "Wide chorus", "group": "Middle", "blurb": "Detuned ensembles, very wide", "spec": {"padCells": 1616, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.85, "motifSounds": ["vibraphone", "glass-bell"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
-      {"id": "deep-slow", "name": "Deep and wide", "group": "Low", "blurb": "Low pads, deep bells", "spec": {"padCells": 65, "padOctaveWeights": [1, 1, 1, 0, 0, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.9, "motifSounds": ["deep-bell", "singing-bowl"], "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
-      {"id": "singing-bowls", "name": "Singing bowls", "group": "Low", "blurb": "Warm low pads, bowls and deep bells", "spec": {"padCells": 193, "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.6, 0.9]}, "padOverlap": 0.9, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
-      {"id": "everything", "name": "Everything", "group": "Any", "blurb": "Any sound, any register", "spec": {"padCells": 0, "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.3, 0.9]}, "padOverlap": {"range": [0.6, 0.9]}, "motifSounds": [], "motifOctaveWeights": [0, 0, 1, 1, 1, 1, 0]}},
+      {"id": "glass-bells", "name": "Glass and bells", "group": "High", "blurb": "Glass pads, ringing bells", "spec": {"padSounds": ["glass-undertone", "glass-ensemble", "glass-partials"], "padOctaveWeights": [0, 0, 1, 1, 1, 0], "padWidth": {"range": [0.55, 0.8]}, "padOverlap": 0.75, "motifSounds": ["glass-bell", "tubular-chime"], "motifOctaveWeights": [0, 0, 0, 1, 1, 1, 0]}},
+      {"id": "airy-strings", "name": "Airy strings", "group": "High", "blurb": "High strings, light bells", "spec": {"padSounds": ["drifting-triangle", "clear-sine", "wide-choir", "high-strings", "high-choir"], "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.5, 0.9]}, "padOverlap": 0.7, "motifSounds": ["glass-bell", "vibraphone"], "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
+      {"id": "high-glass", "name": "High glass", "group": "High", "blurb": "Only the top: glass, chimes", "spec": {"padSounds": ["drifting-triangle", "clear-sine", "glass-ensemble", "glass-partials"], "padOctaveWeights": [0, 0, 0, 1, 1, 1], "padWidth": {"range": [0.7, 1]}, "padOverlap": 0.7, "motifSounds": ["glass-bell", "tubular-chime"], "motifOctaveWeights": [0, 0, 0, 0, 1, 1, 0]}},
+      {"id": "warm-choir", "name": "Warm choir", "group": "Middle", "blurb": "Voices and soft mallets", "spec": {"padSounds": ["dark-chorus", "velvet-pulse", "warm-horn", "wide-choir", "string-ensemble", "high-strings"], "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.85, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "soft-sines", "name": "Soft sines", "group": "Middle", "blurb": "Plain round tones, soft vibes", "spec": {"padSounds": ["round-sine", "organ-bloom", "drifting-triangle", "clear-sine"], "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.8, "motifSounds": ["soft-vibraphone", "glass-bell"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "mallets", "name": "Mallets", "group": "Middle", "blurb": "Marimba, vibes and handpan over voices", "spec": {"padSounds": ["round-sine", "drifting-triangle", "wide-choir", "string-ensemble", "high-strings"], "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": 0.5, "padOverlap": 0.75, "motifSounds": ["marimba", "vibraphone", "handpan"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "handpan-garden", "name": "Handpan garden", "group": "Middle", "blurb": "Handpan in the middle, soft pads", "spec": {"padSounds": ["round-sine", "organ-bloom", "drifting-triangle", "dark-chorus", "warm-horn"], "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.4, 0.7]}, "padOverlap": 0.8, "motifSounds": ["handpan", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 1, 1, 0, 0, 0]}},
+      {"id": "wide-chorus", "name": "Wide chorus", "group": "Middle", "blurb": "Detuned ensembles, very wide", "spec": {"padSounds": ["glass-undertone", "glass-ensemble", "dark-chorus", "velvet-pulse", "wide-choir", "string-ensemble", "high-strings"], "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.85, "motifSounds": ["vibraphone", "glass-bell"], "motifOctaveWeights": [0, 0, 1, 1, 1, 0, 0]}},
+      {"id": "deep-slow", "name": "Deep and wide", "group": "Low", "blurb": "Low pads, deep bells", "spec": {"padSounds": ["round-sine", "organ-bloom", "dark-chorus", "velvet-pulse"], "padOctaveWeights": [1, 1, 1, 0, 0, 0], "padWidth": {"range": [0.8, 1]}, "padOverlap": 0.9, "motifSounds": ["deep-bell", "singing-bowl"], "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
+      {"id": "singing-bowls", "name": "Singing bowls", "group": "Low", "blurb": "Warm low pads, bowls and deep bells", "spec": {"padSounds": ["round-sine", "organ-bloom", "dark-chorus", "velvet-pulse", "warm-horn"], "padOctaveWeights": [0, 1, 1, 1, 0, 0], "padWidth": {"range": [0.6, 0.9]}, "padOverlap": 0.9, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 1, 1, 1, 0, 0, 0]}},
+      {"id": "everything", "name": "Everything", "group": "Any", "blurb": "Any sound, any register", "spec": {"padSounds": [], "padOctaveWeights": [0, 1, 1, 1, 1, 0], "padWidth": {"range": [0.3, 0.9]}, "padOverlap": {"range": [0.6, 0.9]}, "motifSounds": [], "motifOctaveWeights": [0, 0, 1, 1, 1, 1, 0]}},
     ],
     movement: [
       {"id": "slow-drift", "name": "Slow drift", "group": "Calm", "blurb": "Long chords that waver a little", "spec": {"padLength": {"range": [0.7, 1]}, "padDrift": {"range": [0.2, 0.4]}, "padTransition": {"pick": [0]}, "motifDensity": {"range": [0.15, 0.3]}, "motifNoteLength": {"range": [0.6, 0.85]}, "motifArticulation": 0.3}},
@@ -2204,14 +2701,14 @@
   };
   // The Listen Sounds, from core/data/sounds.json.
   const LISTEN = [
-    {"id": "slow-tide", "name": "Slow tide", "blurb": "Low waves and long, warm chords", "picture": "amber-ring", "spec": {"light": {"range": [0.2, 0.32]}, "energy": {"range": [0, 0.12]}, "scale": {"pick": [2]}, "progression": {"pick": [0, 1]}, "tempo": {"range": [44, 52]}, "padCells": 0, "padSounds": ["round-sine", "wide-choir", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.85, "padLength": {"range": [0.85, 1]}, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "singing-bowl"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.7, 0.85]}, "motifArticulation": 0.2, "motifReverb": 0.6, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.18, 0.3]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.4, "padLevel": 0.42, "noiseLevel": 0.42}},
-    {"id": "first-light", "name": "First light", "blurb": "Glass, small bells and open air", "picture": "cyan-mesh", "spec": {"light": {"range": [0.68, 0.82]}, "energy": {"range": [0.1, 0.25]}, "scale": {"pick": [4]}, "progression": {"pick": [1, 3]}, "tempo": {"range": [50, 60]}, "padCells": 0, "padSounds": ["round-sine", "glass-ensemble", "drifting-triangle", "clear-sine"], "padOctaveWeights": [0, 0, 2, 2, 0.5, 0], "padWidth": {"range": [0.55, 0.75]}, "padOverlap": 0.8, "padLength": {"range": [0.7, 0.9]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["glass-bell", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.36, 0.48]}, "motifNoteLength": {"range": [0.6, 0.8]}, "motifArticulation": 0.3, "motifReverb": {"range": [0.6, 0.75]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.4, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.56, "noiseLevel": 0.2}},
-    {"id": "handpan-garden", "name": "Handpan garden", "blurb": "A handpan over soft, round tones", "picture": "murmuration", "spec": {"light": {"range": [0.3, 0.48]}, "energy": {"range": [0.25, 0.4]}, "scale": {"pick": [2]}, "progression": {"pick": [1, 3, 4]}, "tempo": {"range": [58, 70]}, "padCells": 0, "padSounds": ["round-sine", "drifting-triangle", "wide-choir"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.45, 0.65]}, "padOverlap": 0.8, "padLength": {"range": [0.65, 0.85]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["handpan"], "motifOctaveWeights": [0, 0, 1, 2, 0, 0, 0], "motifDensity": {"range": [0.45, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.3, "motifReverb": {"range": [0.4, 0.55]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.5, "padLevel": 0.46, "noiseLevel": 0.15}},
-    {"id": "warm-choir", "name": "Warm choir", "blurb": "Wide voices that breathe slowly", "picture": "violet-rows", "spec": {"light": {"range": [0.5, 0.66]}, "energy": {"range": [0.05, 0.2]}, "scale": {"pick": [3]}, "progression": {"pick": [1, 2, 3]}, "tempo": {"range": [48, 58]}, "padCells": 0, "padSounds": ["wide-choir", "high-strings", "high-choir"], "padOctaveWeights": [0, 0, 2, 2, 0, 0], "padWidth": {"range": [0.6, 0.85]}, "padOverlap": 0.9, "padLength": {"range": [0.75, 0.95]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.65, 0.85]}, "motifArticulation": 0.2, "motifReverb": {"range": [0.55, 0.7]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.36, "padLevel": 0.5, "noiseLevel": 0.15}},
-    {"id": "temple-bells", "name": "Temple bells", "blurb": "Bowls and deep bells in a large hall", "picture": "noise-field", "spec": {"light": {"range": [0.2, 0.45]}, "energy": {"range": [0, 0.15]}, "scale": {"pick": [2]}, "progression": {"pick": [0, 3]}, "tempo": {"range": [44, 52]}, "padCells": 0, "padSounds": ["round-sine", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.6, 0.8]}, "padOverlap": 0.9, "padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "motifReverb": {"range": [0.75, 0.9]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.4, "noiseLevel": 0.18}},
-    {"id": "rain-window", "name": "Rain on the window", "blurb": "Soft rain, short light notes", "picture": "ink-paper", "spec": {"light": {"range": [0.2, 0.45]}, "energy": {"range": [0.2, 0.35]}, "scale": {"pick": [1, 2]}, "progression": {"pick": [1, 2, 3]}, "tempo": {"range": [56, 68]}, "padCells": 0, "padSounds": ["round-sine", "drifting-triangle", "warm-horn", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.8, "padLength": {"range": [0.65, 0.85]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.5, 0.65]}, "motifNoteLength": {"range": [0.35, 0.5]}, "motifArticulation": 0.5, "motifReverb": {"range": [0.35, 0.5]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.5, 0.6]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.42, "padLevel": 0.46, "noiseLevel": 0.4}},
-    {"id": "evening-walk", "name": "Evening walk", "blurb": "Vibraphone and marimba, moving along", "picture": "green-columns", "spec": {"light": {"range": [0.36, 0.62]}, "energy": {"range": [0.45, 0.6]}, "scale": {"pick": [2, 3]}, "progression": {"pick": [3, 4, 5]}, "tempo": {"range": [72, 86]}, "padCells": 0, "padSounds": ["round-sine", "drifting-triangle", "wide-choir", "warm-horn"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.72, "padLength": {"range": [0.45, 0.6]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifSounds": ["vibraphone", "marimba", "handpan"], "motifOctaveWeights": [0, 0, 1, 2, 1, 0, 0], "motifDensity": {"range": [0.6, 0.75]}, "motifNoteLength": {"range": [0.4, 0.55]}, "motifArticulation": 0.4, "motifReverb": {"range": [0.3, 0.45]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.46, "padLevel": 0.5, "noiseLevel": 0.12}},
-    {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "sound-flock", "spec": {"chakra": {"pick": [3]}, "bellRate": {"range": [0.4, 0.6]}, "padCells": 0, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padDrift": {"range": [0.1, 0.25]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
+    {"id": "slow-tide", "name": "Slow tide", "blurb": "Low waves and long, warm chords", "picture": "amber-ring", "spec": {"light": {"range": [0.2, 0.32]}, "energy": {"range": [0, 0.12]}, "scale": {"pick": [2]}, "progression": {"pick": [0, 1]}, "tempo": {"range": [44, 52]}, "padSounds": ["round-sine", "wide-choir", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.85, "padLength": {"range": [0.85, 1]}, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "singing-bowl"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.7, 0.85]}, "motifArticulation": 0.2, "motifReverb": 0.6, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.18, 0.3]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.4, "padLevel": 0.42, "noiseLevel": 0.42}},
+    {"id": "first-light", "name": "First light", "blurb": "Glass, small bells and open air", "picture": "cyan-mesh", "spec": {"light": {"range": [0.68, 0.82]}, "energy": {"range": [0.1, 0.25]}, "scale": {"pick": [4]}, "progression": {"pick": [1, 3]}, "tempo": {"range": [50, 60]}, "padSounds": ["round-sine", "glass-ensemble", "drifting-triangle", "clear-sine"], "padOctaveWeights": [0, 0, 2, 2, 0.5, 0], "padWidth": {"range": [0.55, 0.75]}, "padOverlap": 0.8, "padLength": {"range": [0.7, 0.9]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["glass-bell", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.36, 0.48]}, "motifNoteLength": {"range": [0.6, 0.8]}, "motifArticulation": 0.3, "motifReverb": {"range": [0.6, 0.75]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.4, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.56, "noiseLevel": 0.2}},
+    {"id": "handpan-garden", "name": "Handpan garden", "blurb": "A handpan over soft, round tones", "picture": "murmuration", "spec": {"light": {"range": [0.3, 0.48]}, "energy": {"range": [0.25, 0.4]}, "scale": {"pick": [2]}, "progression": {"pick": [1, 3, 4]}, "tempo": {"range": [58, 70]}, "padSounds": ["round-sine", "drifting-triangle", "wide-choir"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.45, 0.65]}, "padOverlap": 0.8, "padLength": {"range": [0.65, 0.85]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["handpan"], "motifOctaveWeights": [0, 0, 1, 2, 0, 0, 0], "motifDensity": {"range": [0.45, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.3, "motifReverb": {"range": [0.4, 0.55]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.5, "padLevel": 0.46, "noiseLevel": 0.15}},
+    {"id": "warm-choir", "name": "Warm choir", "blurb": "Wide voices that breathe slowly", "picture": "violet-rows", "spec": {"light": {"range": [0.5, 0.66]}, "energy": {"range": [0.05, 0.2]}, "scale": {"pick": [3]}, "progression": {"pick": [1, 2, 3]}, "tempo": {"range": [48, 58]}, "padSounds": ["wide-choir", "high-strings", "high-choir"], "padOctaveWeights": [0, 0, 2, 2, 0, 0], "padWidth": {"range": [0.6, 0.85]}, "padOverlap": 0.9, "padLength": {"range": [0.75, 0.95]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.65, 0.85]}, "motifArticulation": 0.2, "motifReverb": {"range": [0.55, 0.7]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.36, "padLevel": 0.5, "noiseLevel": 0.15}},
+    {"id": "temple-bells", "name": "Temple bells", "blurb": "Bowls and deep bells in a large hall", "picture": "noise-field", "spec": {"light": {"range": [0.2, 0.45]}, "energy": {"range": [0, 0.15]}, "scale": {"pick": [2]}, "progression": {"pick": [0, 3]}, "tempo": {"range": [44, 52]}, "padSounds": ["round-sine", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.6, 0.8]}, "padOverlap": 0.9, "padLength": {"range": [0.9, 1]}, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "motifReverb": {"range": [0.75, 0.9]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.4, "noiseLevel": 0.18}},
+    {"id": "rain-window", "name": "Rain on the window", "blurb": "Soft rain, short light notes", "picture": "ink-paper", "spec": {"light": {"range": [0.2, 0.45]}, "energy": {"range": [0.2, 0.35]}, "scale": {"pick": [1, 2]}, "progression": {"pick": [1, 2, 3]}, "tempo": {"range": [56, 68]}, "padSounds": ["round-sine", "drifting-triangle", "warm-horn", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.8, "padLength": {"range": [0.65, 0.85]}, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.5, 0.65]}, "motifNoteLength": {"range": [0.35, 0.5]}, "motifArticulation": 0.5, "motifReverb": {"range": [0.35, 0.5]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.5, 0.6]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.42, "padLevel": 0.46, "noiseLevel": 0.4}},
+    {"id": "evening-walk", "name": "Evening walk", "blurb": "Vibraphone and marimba, moving along", "picture": "green-columns", "spec": {"light": {"range": [0.36, 0.62]}, "energy": {"range": [0.45, 0.6]}, "scale": {"pick": [2, 3]}, "progression": {"pick": [3, 4, 5]}, "tempo": {"range": [72, 86]}, "padSounds": ["round-sine", "drifting-triangle", "wide-choir", "warm-horn"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.72, "padLength": {"range": [0.45, 0.6]}, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifSounds": ["vibraphone", "marimba", "handpan"], "motifOctaveWeights": [0, 0, 1, 2, 1, 0, 0], "motifDensity": {"range": [0.6, 0.75]}, "motifNoteLength": {"range": [0.4, 0.55]}, "motifArticulation": 0.4, "motifReverb": {"range": [0.3, 0.45]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.46, "padLevel": 0.5, "noiseLevel": 0.12}},
+    {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "sound-flock", "spec": {"chakra": {"pick": [3]}, "bellRate": {"range": [0.4, 0.6]}, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padDrift": {"range": [0.1, 0.25]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
   ];
   // @presets end
   const LIBRARIES = [['tuning', 'Tuning'], ['instruments', 'Instruments'], ['movement', 'Movement'], ['space', 'Space'], ['picture', 'Picture']];
@@ -2302,7 +2799,7 @@
     const d = state.display;
     if (!d.fromSound && !(d.theme === 3 && d.themeLines === 'sound')) return d;
     const main = soundColor(), linesSound = d.themeLines === 'sound';
-    return { ...d, color: d.fromSound ? main : d.color, rainbow: false, linesSound, themeLines: linesSound ? main : d.themeLines };
+    return { ...d, color: main, rainbow: false, linesSound, themeLines: linesSound ? main : d.themeLines };
   }
   // The sound's main color: the chakra's, or the color of the instrument that most chord voices use.
   function soundColor() {
@@ -2311,8 +2808,10 @@
   }
   // By the engine's number: 0.. a chord sound, 64.. a melody sound.
   function instrumentColor(n) {
-    const item = n >= 64 ? SOUNDS.melody[n - 64] : SOUNDS.chords[n];
-    return item && item[item.length - 1];
+    const kind = n >= 64 ? 'melody' : 'chords', i = n >= 64 ? n - 64 : n, item = SOUNDS[kind][i];
+    if (item) return item[item.length - 1];
+    const mine = own[kind].find((x) => x.slot === i - SOUNDS[kind].length);
+    return mine && mine.color;
   }
   // The Scale | Chakra switch: the other tuning's keys stay as they are. quiet: no step and
   // no replay (opening a link or a history step does those).
@@ -2483,24 +2982,14 @@
     // for an Auto key, the last one off turns Auto on.
     document.querySelectorAll('.picks-row[data-pick]').forEach((row) => {
       const key = row.dataset.pick;
-      if (key === 'motifSounds') { buildMotifSounds(row); return; }
+      if (SOUND_LISTS[key]) { buildSounds(row, key); return; }
       const def = PICKS[key];
       row.innerHTML = `<div class="row-top"><span data-info="${def.info}">${def.label}</span><output id="${key}-out"></output></div>
         <div class="picks" role="group" aria-label="${def.label}">` +
         (def.auto ? `<button type="button" class="pick auto-pick" data-v="auto">Auto</button>` : '') +
         def.items.map(([v, label]) => `<button type="button" class="pick" data-v="${v}">${label}</button>`).join('') + '</div>';
       if (['key', 'scale', 'progression'].includes(key)) {
-        row.classList.add('collapsible');
-        const more = Object.assign(document.createElement('button'), { type: 'button', className: 'row-more', innerHTML: icon('down') });
-        more.setAttribute('aria-expanded', 'false');
-        more.setAttribute('aria-label', `${def.label}: show the choices`);
-        row.querySelector('.row-top').append(more);
-        row.querySelector('.row-top').addEventListener('click', (e) => {
-          if (e.target.closest('[data-info]') && e.pointerType !== 'mouse' && e.target !== more) return;
-          const open = !row.classList.contains('open');
-          row.classList.toggle('open', open);
-          more.setAttribute('aria-expanded', String(open));
-        });
+        foldRow(row, def.label);
       }
       row.querySelectorAll('.pick').forEach((b) => b.addEventListener('click', () => {
         const list = picksOf(key);
@@ -2516,7 +3005,7 @@
         setSpec(key, { pick: next });
       }));
     });
-    buildPadCells();
+    buildOwn();
     document.querySelectorAll('.row[data-weights]').forEach(buildWeights);
     buildPresets();
     buildChakras();
@@ -2561,43 +3050,44 @@
     $('lib-saved').addEventListener('click', () => libTab(true));
     for (const part of PARTS) $(`save-${part}`).addEventListener('click', () => libTab(true));
     // The panel's views: the Fine-tune list (groups of sections), a section, the Library or the
-    // Settings. Each section has a switcher at its head (its name: a menu of the others).
+    // Settings. In a sound section or Picture the panel's title is a menu of the others.
     const VIEW_GROUPS = [['Sound', ['tuning', 'instruments', 'movement', 'space', 'mix']], ['Visual', ['view']], ['Session', ['library', 'settings']]];
-    const VIEW_IDS = ['listen', ...VIEW_GROUPS.flatMap(([, ids]) => ids)];
+    const VIEW_IDS = ['listen', 'instrument', ...VIEW_GROUPS.flatMap(([, ids]) => ids)];
     const nameOf = (id) => $(`pane-${id}`).dataset.name;
     $('finetune-index').innerHTML = VIEW_GROUPS.map(([group, ids]) => `<section><h3>${group}</h3><ul>` +
       ids.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
       '</ul></section>').join('');
     $('finetune-index').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, true)));
     const SOUND_VIEWS = ['tuning', 'instruments', 'movement', 'space', 'mix', 'view'];
-    document.querySelectorAll('.pane').forEach((pane) => {
-      const head = pane.querySelector('.pane-head'), id = pane.dataset.tab;
-      if (!head || !SOUND_VIEWS.includes(id)) return;
-      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'section-pick', innerHTML: `<span>${pane.dataset.name}</span>${icon('down')}` });
-      btn.setAttribute('aria-haspopup', 'menu');
-      btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', `Section: ${pane.dataset.name}. Choose another`);
-      btn.addEventListener('click', () => popMenu(btn, SOUND_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === id])));
-      head.append(btn);
-    });
+    $('section-pick').addEventListener('click', () => popMenu($('section-pick'),
+      SOUND_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === panelView]), true));
     showView = (id, focus) => {
       if (id !== 'index' && !VIEW_IDS.includes(id)) id = 'index';
+      if (id === 'instrument' && !editing) id = 'instruments';
+      if (id !== 'instrument') { keysOff(); editing = null; builtFor = ''; }
+      else syncOwnEditor();
       panelView = id;
       $('finetune-index').hidden = id !== 'index';
       document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
-      $('panel-title').textContent = id === 'index' ? 'Fine-tune' : nameOf(id);
+      const name = id === 'index' ? 'Fine-tune' : nameOf(id), pick = $('section-pick'), picks = SOUND_VIEWS.includes(id);
+      $('panel-title').textContent = name;
+      $('panel-title').hidden = picks;
+      pick.hidden = !picks;
+      pick.firstElementChild.textContent = name;
+      pick.setAttribute('aria-label', `Section: ${name}. Choose another`);
       $('panel-back').hidden = id === 'index' || id === 'listen';
-      if (id !== 'index' && !TOP_VIEWS.includes(id)) store.set(LAST_VIEW_STORE, id);
+      $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : 'Back to Fine-tune');
+      if (id !== 'index' && !TOP_VIEWS.includes(id)) store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
       const last = store.get(LAST_VIEW_STORE);
       $('finetune-index').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === last)));
       store.set(TAB_STORE, id);
       $('panel').scrollTop = 0;
       if (panelOpen()) setPanel(true);
-      if (focus) ($(id === 'index' ? 'finetune-index' : `pane-${id}`).querySelector('button') || $('panel-title')).focus({ preventScroll: true });
+      if (focus) (picks ? pick : $(id === 'index' ? 'finetune-index' : `pane-${id}`).querySelector('button') || $('panel-title')).focus({ preventScroll: true });
     };
     buildListen();
     showView(store.get(TAB_STORE) || 'listen');
-    $('panel-back').addEventListener('click', () => showView('index', true));
+    $('panel-back').addEventListener('click', () => showView(panelView === 'instrument' ? 'instruments' : 'index', true));
     // Mood map with Area on: a drag draws the rectangle that Regen's mood points stay in.
     {
       const map = $('mood-map');
@@ -2646,7 +3136,7 @@
           state.spec[key] = all ? { range: [min, max] } : s[key];
         } else if (PICKS[key]) {
           state.spec[key] = { pick: all ? PICKS[key].items.map(([v]) => v) : [s[key] || 0] };
-        } else if (all) state.spec[key] = key in SOUND_LISTS ? [] : 0;   // every sound
+        } else if (all) state.spec[key] = key in SOUND_LISTS ? everySound(key) : 0;
       }
       storeSpec();
       specChanged(keys);
@@ -3146,8 +3636,9 @@
     });
     document.querySelectorAll('.dual[data-key]').forEach((d) => syncRange(d.dataset.key));
     syncPicks();
-    syncMotifSounds();
-    syncPadCells();
+    syncSounds('padSounds');
+    syncSounds('motifSounds');
+    syncOwn();
     document.querySelectorAll('.row[data-weights]').forEach(syncWeights);
     // Effects: the amount shows only when an effect may be on.
     document.querySelectorAll('.fx[data-fx]').forEach((row) => {
@@ -3882,7 +4373,7 @@
 
   const PARTS = ['sound', 'picture'];
   const savedPart = (item) => (partOf(item.link, 'sound') ? 'sound' : 'picture');
-  const renderSaved = () => { PARTS.forEach(renderSavedPart); renderListenSaved(); };
+  const renderSaved = () => { PARTS.forEach(renderSavedPart); renderOwnSaved(); renderListen(); };
   function renderSavedPart(part) {
     const all = savedList(), list = all.map((item, i) => ({ item, i })).filter(({ item }) => savedPart(item) === part);
     $(`saved-${part}`).replaceChildren(...list.map(({ item, i }, n) => {
@@ -3932,12 +4423,14 @@
     const link = partOf(fragment, part), scene = part === 'sound' ? soundName(link) : pictureName(link);
     const label = name ? `${name} (${scene})` : scene;
     let kept = 0;
-    const list = [{ at: Date.now(), label, link }, ...savedList()].filter((item) => savedPart(item) !== part || ++kept <= 30);
+    const at = Math.max(Date.now(), ...savedList().map((item) => item.at + 1));   // Home names a saved item by its `at`
+    const list = [{ at, label, link }, ...savedList()].filter((item) => savedPart(item) !== part || ++kept <= 30);
     store.set(SAVED_STORE, JSON.stringify(list));
     renderSaved();
     const text = savedList().length ? `Saved ${part}: ${label}.` : 'Saving is unavailable in this browser.';
     status(text);
     setTimeout(() => { if ($('status').textContent === text) status(''); }, 2000);
+    return at;
   }
   function soundName(fragment) {
     const sc = state.local.preview(fragment, parse(fragment).seed);
@@ -4052,7 +4545,9 @@
     }
     if (pictureAllowed) look += `&pictureAllowed=${encodeURIComponent(JSON.stringify(pictureAllowed))}`;
     const spec = allowed ? `&allowed=${encodeURIComponent(JSON.stringify(allowed))}` : '';
-    return `${SHARE_BASE}#v=${SHARE_VERSION}&${soundQuery}${spec}${look}`;
+    const mine = ownNamed(soundQuery + JSON.stringify(allowed || null));
+    const instruments = mine ? `&instruments=${encodeURIComponent(JSON.stringify(mine))}` : '';
+    return `${SHARE_BASE}#v=${SHARE_VERSION}&${soundQuery}${spec}${instruments}${look}`;
   }
   // One part of a link's fragment ('sound' or 'picture'), as a fragment; '' if it has none.
   const PICTURE_KEYS = ['shape', 'particles', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'themeBackground', 'themeLines',
@@ -4091,7 +4586,7 @@
   function openShared(fragment) {
     const version = Number(new URLSearchParams(fragment).get('v')) || SHARE_VERSION;
     for (const part of PARTS) if (partOf(fragment, part)) savePart(fragmentNow(), part, 'Before shared link');
-    applyFragment(fragment);
+    applyFragment(ownRename(fragment));
     setPanel(true);
     status(version > SHARE_VERSION
       ? 'This link is from a newer version of in halation; some settings may not apply.'
@@ -4110,6 +4605,7 @@
     syncControls();
   }
   function applySound(fragment, p) {
+    ownAdopt(p);   // first: the lists below name them
     // A Together link joins its timeline; any other link or step leaves it.
     let together = null;
     try { together = p.has('together') ? togetherFrom({ period: p.get('together'), seed: p.get('seed'), spec: JSON.parse(p.get('allowed')) }) : null; }
@@ -4173,7 +4669,8 @@
 
   // ---- Listen ---------------------------------------------------------------------------
   // The finished Sounds (LISTEN, from core/data/sounds.json). A tap plays one, a new result
-  // of its spec each time, with its suggested Picture. The saved Sounds and Pictures are here too.
+  // of its spec each time, with its suggested Picture. Presets lists them, the Picture presets and
+  // the saved items; + puts one on Home, the person's own short list. Home holds only keys.
 
   function applyListen(sound) {
     const seed = randomSeed(), sampled = state.local.sampleAllowed(sound.spec, seed);
@@ -4197,16 +4694,16 @@
   }
   const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
   function pictureTile(label, shape, theme, lines, background) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: SHAPE_ART[shape] });
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tile', innerHTML: SHAPE_ART[shape] });
     const svg = b.querySelector('svg'), rainbow = lines === 'rainbow', dark = theme === 0;
-    if (lines === 'sound') { lines = '#8fb8ff'; if (theme !== 1 && theme !== 2) b.className = 'multi'; }
+    if (lines === 'sound') { lines = '#8fb8ff'; if (theme !== 1 && theme !== 2) b.classList.add('multi'); }
     svg.style.background = theme === 3 ? background : dark ? '#0b0b0c' : theme === 2 && !rainbow ? lines : '#f4f4f2';
     svg.style.color = theme === 3 ? (rainbow ? '#d98fff' : lines) : dark ? (rainbow ? '#d98fff' : lines) : '#1b1b1b';
     b.append(Object.assign(document.createElement('span'), { textContent: label }));
     return b;
   }
   function soundRow(name, blurb, load) {
-    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { type: 'button', innerHTML: PLAY_ICON });
+    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { type: 'button', className: 'play', innerHTML: PLAY_ICON });
     b.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('span'), { textContent: blurb }));
     // The current one: play or pause (Regen gives a new result). Another one: load it and play.
     b.addEventListener('click', () => {
@@ -4217,49 +4714,143 @@
     li.append(b);
     return li;
   }
-  function buildListen() {
-    $('listen-sounds').replaceChildren(...LISTEN.map((sound) => {
-      const li = soundRow(sound.name, sound.blurb, () => applyListen(sound));
-      li.firstChild.dataset.id = sound.id;
-      return li;
-    }));
-    $('listen-edit').addEventListener('click', () => showView('index', true));
-    renderListenSaved();
+  // Without a stored Home: the first three Sounds, each with its picture.
+  const HOME_START = LISTEN.slice(0, 3);
+  let homeEditing = false;
+  function homeList() {
+    let home = null;
+    try { home = JSON.parse(store.get(HOME_STORE) || 'null'); } catch (e) { /* the start list */ }
+    if (!home) home = { sound: HOME_START.map((x) => x.id), picture: HOME_START.map((x) => x.picture) };
+    return Object.fromEntries(PARTS.map((part) => [part, [...new Set(Array.isArray(home[part]) ? home[part] : [])].filter((key) => homeItem(part, key))]));
   }
-  // The saved items, and the picture tiles (the Picture presets, then the saved Pictures).
-  function renderListenSaved() {
-    const saved = savedList(), sounds = saved.filter((item) => savedPart(item) === 'sound'), pictures = saved.filter((item) => savedPart(item) === 'picture');
-    $('listen-saved-box').hidden = !sounds.length;
-    $('listen-saved').replaceChildren(...sounds.map((item) => {
-      const li = soundRow(item.label, `Saved ${new Date(item.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}`, () => loadSaved(item));
-      li.firstChild.dataset.link = partOf(item.link, 'sound');
-      return li;
-    }));
-    $('listen-pictures').replaceChildren(...PRESETS.picture.map((p) => {
-      const b = pictureTile(p.name, p.viz, p.display.theme, p.display.fromSound ? 'sound' : p.display.rainbow ? 'rainbow' : p.display.color);
-      b.dataset.id = p.id;
-      b.addEventListener('click', () => applyPreset('picture', p.id));
-      return b;
-    }), ...pictures.map((item) => {
-      const p = new URLSearchParams(item.link), theme = Number(p.get('theme')), word = (v) => (v === 'rainbow' || v === 'sound' ? v : `#${v}`);
-      const b = pictureTile(item.label, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('fromSound') === '1' ? 'sound' : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`);
-      b.dataset.link = partOf(item.link, 'picture');
-      b.addEventListener('click', () => loadSaved(item));
-      return b;
-    }));
+  // What a key names: { name, preset } or { name, saved }; null if it is gone.
+  function homeItem(part, key) {
+    if (typeof key === 'number') {
+      const saved = savedList().find((item) => item.at === key && savedPart(item) === part);
+      return saved ? { name: saved.label, saved } : null;
+    }
+    const preset = part === 'sound' ? LISTEN.find((x) => x.id === key) : PRESETS.picture.find((x) => x.id === key);
+    return preset ? { name: preset.name, preset } : null;
+  }
+  function setHome(part, keys) {
+    store.set(HOME_STORE, JSON.stringify({ ...homeList(), [part]: keys }));
+    renderHome();
+  }
+  const addHome = (part, key) => setHome(part, [...homeList()[part], key]);
+  const saveHome = (fragment, part) => addHome(part, savePart(fragment, part));   // your own: saved, and on Home
+
+  // One row or tile, without its buttons.
+  function listenItem(part, key) {
+    const { name, preset, saved } = homeItem(part, key);
+    let el;
+    if (part === 'sound') {
+      el = soundRow(name, preset ? preset.blurb : `Saved ${new Date(saved.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}`, () => (preset ? applyListen(preset) : loadSaved(saved)));
+    } else {
+      let b;
+      if (preset) b = pictureTile(name, preset.viz, preset.display.theme, preset.display.fromSound ? 'sound' : preset.display.rainbow ? 'rainbow' : preset.display.color);
+      else {
+        const p = new URLSearchParams(saved.link), theme = Number(p.get('theme')), word = (v) => (v === 'rainbow' || v === 'sound' ? v : `#${v}`);
+        b = pictureTile(name, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('fromSound') === '1' ? 'sound' : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`);
+      }
+      b.addEventListener('click', () => (preset ? applyPreset('picture', key) : loadSaved(saved)));
+      el = document.createElement('div');
+      el.append(b);
+    }
+    el.dataset.key = key;
+    el.dataset.part = part;
+    return el;
+  }
+  function listenButton(text, label, act, off) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', textContent: text, disabled: !!off });
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.addEventListener('click', act);
+    return b;
+  }
+  function renderHome() {
+    const home = homeList();
+    for (const part of PARTS) {
+      const keys = home[part];
+      $(`home-${part}`).replaceChildren(...keys.map((key, i) => {
+        const el = listenItem(part, key), { name } = homeItem(part, key);
+        if (!homeEditing) return el;
+        const move = (d) => { const next = [...keys]; [next[i], next[i + d]] = [next[i + d], next[i]]; setHome(part, next); };
+        if (part === 'sound') el.append(listenButton('↑', `Move ${name} up`, () => move(-1), i === 0), listenButton('↓', `Move ${name} down`, () => move(1), i === keys.length - 1));
+        el.append(listenButton('×', `Remove ${name} from Home`, () => setHome(part, keys.filter((k) => k !== key))));
+        return el;
+      }));
+    }
+    const none = !home.sound.length && !home.picture.length;
+    if (none) homeEditing = false;
+    $('home-empty').hidden = !!home.sound.length;
+    $('home-edit').textContent = homeEditing ? 'Done' : 'Edit';
+    $('home-edit').setAttribute('aria-pressed', String(homeEditing));
+    $('home-edit').disabled = none;
     syncListen();
+  }
+  function listenTab(presets) {
+    $('listen-tab-home').setAttribute('aria-selected', String(!presets));
+    $('listen-tab-presets').setAttribute('aria-selected', String(presets));
+    $('listen-home').hidden = presets;
+    $('listen-presets').hidden = !presets;
+    $('home-edit').hidden = presets;
+    if (homeEditing) { homeEditing = false; renderHome(); }
+  }
+  function buildListen() {
+    $('listen-tab-home').addEventListener('click', () => listenTab(false));
+    $('listen-tab-presets').addEventListener('click', () => listenTab(true));
+    $('home-edit').addEventListener('click', () => { homeEditing = !homeEditing; renderHome(); });
+    // What plays now: a preset goes on Home as it is; anything else is saved first.
+    for (const part of PARTS) $(`home-add-${part}`).addEventListener('click', () => {
+      const key = currentKeys(part)[0];
+      if (key !== undefined) addHome(part, key); else saveHome(fragmentNow(), part);
+    });
+    renderListen();
+  }
+  // Presets, with a + (or a check) for Home, and Home.
+  function renderListen() {
+    const saved = savedList(), mine = (part) => saved.filter((item) => savedPart(item) === part).map((item) => item.at);
+    const row = (part) => (key) => {
+      const el = listenItem(part, key), { name } = homeItem(part, key);
+      const b = listenButton('', '', () => {
+        const keys = homeList()[part];
+        setHome(part, keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]);
+      });
+      b.dataset.add = name;
+      el.append(b);
+      return el;
+    };
+    $('listen-sounds').replaceChildren(...LISTEN.map((x) => x.id).map(row('sound')));
+    $('listen-saved-box').hidden = !mine('sound').length;
+    $('listen-saved').replaceChildren(...mine('sound').map(row('sound')));
+    $('listen-pictures').replaceChildren(...PRESETS.picture.map((x) => x.id).map(row('picture')), ...mine('picture').map(row('picture')));
+    renderHome();
+  }
+  // The keys of the preset or the saved items that the settings still are.
+  function currentKeys(part) {
+    const preset = part === 'sound' ? matchingListen() : matchingPreset('picture');
+    const plain = (l) => (l || '').replace(/&instruments=[^&]*/, '');   // an edited instrument is still the same Sound
+    const link = plain(partOf(fragmentNow(), part));
+    return [...(preset ? [preset.id] : []), ...savedList().filter((item) => savedPart(item) === part && plain(partOf(item.link, part)) === link).map((item) => item.at)];
   }
   function syncListen() {
     if (!$('listen-sounds').children.length || !state.spec) return;
-    const now = matchingListen(), picture = matchingPreset('picture'), link = fragmentNow();
-    const sound = partOf(link, 'sound'), look = partOf(link, 'picture');
-    document.querySelectorAll('.sounds button').forEach((b) => {
-      const on = b.dataset.id ? !!now && b.dataset.id === now.id : b.dataset.link === sound;
-      b.setAttribute('aria-current', String(on));
-      b.querySelector('path').setAttribute('d', on && state.playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l11-6.5z');
-    });
-    document.querySelectorAll('.pictures button').forEach((b) =>
-      b.setAttribute('aria-pressed', String(b.dataset.id ? !!picture && b.dataset.id === picture.id : b.dataset.link === look)));
+    const home = homeList();
+    for (const part of PARTS) {
+      const now = currentKeys(part).map(String), here = home[part].map(String);
+      document.querySelectorAll(`#pane-listen [data-part="${part}"]`).forEach((el) => {
+        const on = now.includes(el.dataset.key), b = el.firstElementChild, add = el.querySelector('[data-add]');
+        b.setAttribute(part === 'sound' ? 'aria-current' : 'aria-pressed', String(on));
+        if (part === 'sound') b.querySelector('path').setAttribute('d', on && state.playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l11-6.5z');
+        if (!add) return;
+        const kept = here.includes(el.dataset.key);
+        add.textContent = kept ? '✓' : '+';
+        add.setAttribute('aria-pressed', String(kept));
+        add.title = kept ? 'Remove from Home' : 'Add to Home';
+        add.setAttribute('aria-label', kept ? `Remove ${add.dataset.add} from Home` : `Add ${add.dataset.add} to Home`);
+      });
+      $(`home-add-${part}`).hidden = now.some((key) => here.includes(key));
+    }
   }
 
   // ---- start ----------------------------------------------------------------------------
@@ -4281,6 +4872,7 @@
       status('This browser can\'t run in halation (it needs WebAssembly and AudioWorklet).');
       return;
     }
+    sendOwn();
     const parsed = parse(store.get(STORE) || `seed=${randomSeed()}`);
     state.settings = parsed.traits;
     state.seed = parsed.seed;
@@ -4303,7 +4895,7 @@
       status(state.freeze ? 'Keep sound on: Regen keeps the key, tempo, sounds and effects, and plays new notes.' : 'Keep sound off: Regen can change the sound.');
     });
     setFreeze(state.freeze);
-    for (const part of PARTS) $(`save-${part}`).addEventListener('click', () => savePart(fragmentNow(), part));
+    for (const part of PARTS) $(`save-${part}`).addEventListener('click', () => saveHome(fragmentNow(), part));
     renderSaved();
     // History: the state at start is a step (unless it equals the last one).
     if (steps.index >= 0) storeSteps();
