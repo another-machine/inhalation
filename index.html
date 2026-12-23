@@ -5157,7 +5157,7 @@
     $('grip').addEventListener('click', () => setPanel(false));
     $('bar-more').addEventListener('click', () => popMenu($('bar-more'), [
       ['Library', () => { showView('library'); setPanel(true); }, 'library'],
-      ['Create', () => { if (panelView === 'library') showView(store.get(LAST_VIEW_STORE) || 'index'); setPanel(true); }, 'tune'],
+      ['Create', () => { showView('index'); setPanel(true); }, 'tune'],
       ['Share', shareNow, 'share'],
       ['Keep sound', () => {
         setFreeze(!state.freeze);
@@ -5165,6 +5165,7 @@
       }, 'lock', !!state.together, state.freeze],
       [sleepLeft() ? `Sleep in ${Math.ceil(sleepLeft() / 60)} min` : 'Sleep timer', () => popMenu($('bar-more'), [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hr']]
         .map(([min, label]) => [label, () => setSleep(min), '', false, min === state.sleepMinutes])), 'moon'],
+      ['Settings', () => { showView('settings'); setPanel(true); }, 'settings'],
       ['Hide the controls', () => { setPanel(false); setChrome(false); }, 'hide'],
     ]));
     canvas.addEventListener('pointerdown', pointerDown);
