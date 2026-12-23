@@ -435,6 +435,8 @@
   .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .swatch { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; box-shadow: inset 0 0 0 4px var(--surface); }
   .swatch[aria-checked="true"] { border-color: var(--ink); border-width: 2px; }
+  .swatch.gradient { padding: 0; box-shadow: none; }
+  .swatch.gradient[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
   .swatch:disabled { opacity: 0.3; cursor: default; }
   .swatch.same { background: none; color: var(--dim); font: 15px var(--body); display: grid; place-items: center; }
   .swatch.sound { display: grid; place-items: center; color: var(--ink); background: none; padding: 0; }
@@ -547,6 +549,8 @@
   .panel { transition: transform 260ms ease, background-color 160ms, border-color 160ms; }
   .panel.peek { background-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-color: transparent; }
   .panel.peek * { visibility: hidden; }
+  .playbar { transition: opacity 160ms; }
+  body:has(.panel.peek) .playbar { opacity: 0; }
   .panel.peek .peek-keep, .panel.peek .peek-keep * { visibility: visible; }
   .panel.peek .peek-keep { background: color-mix(in srgb, var(--surface) 72%, transparent); border-radius: 12px;
                            box-shadow: 0 0 0 8px color-mix(in srgb, var(--surface) 72%, transparent); }
@@ -800,8 +804,8 @@
           <div class="swatches" id="swatches" role="group" aria-label="Color"></div>
         </div>
         <div class="theme-rows card" id="theme-rows" hidden>
-          <div class="auto"><span data-info="The color that fills the screen.">Background color</span>
-            <div class="swatches"><label class="custom" id="theme-bg" title="Background color">+<input type="color" aria-label="Background color"></label></div></div>
+          <div class="auto"><span data-info="The color that fills the screen. The first button makes it a gradient: darker and lighter places of the same color that move slowly.">Background color</span>
+            <div class="swatches"><button type="button" class="swatch gradient" id="theme-gradient" aria-label="Gradient background" title="Gradient"></button><label class="custom" id="theme-bg" title="Background color">+<input type="color" aria-label="Background color"></label></div></div>
           <div class="auto lines-row"><span data-info="The color of the lines: one color, Rainbow (a random color for each voice), or From the sound (the note: each note in the color of its instrument).">Line color</span>
             <div class="swatches" role="radiogroup" aria-label="Line color">
               <button type="button" class="swatch rainbow" role="radio" id="theme-lines-rainbow" aria-label="Rainbow lines"></button>
@@ -1114,9 +1118,10 @@
   // fromSound: each note has the color of its instrument (SOUNDS), a drone of one note on a chakra's frequency has that chakra's.
   // rainbow: each node gets its own random hue. noisePicture: how the noise bed shows (NOISE_PICTURES), 0 off.
   // Theme ids: 0 Dark, 1 Light, 2 Color, 3 Custom (with its own background, line, glow and
-  // noise colors: a hex, or 'rainbow', or 'lines' for the line color).
+  // noise colors: a hex, or 'rainbow', or 'lines' for the line color; themeGradient: darker and lighter
+  // places of the background color that move slowly).
   const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, noisePicture: 1, rainbow: false, fromSound: false, theme: 0,
-                             themeBackground: null, themeLines: '#ffffff', themeGlow: 'lines', themeNoise: 'lines' };
+                             themeBackground: null, themeGradient: false, themeLines: '#ffffff', themeGlow: 'lines', themeNoise: 'lines' };
   const displayFrom = (saved) => {
     const d = { ...DISPLAY_DEFAULTS };
     for (const k in DISPLAY_DEFAULTS) if (saved && k in saved) d[k] = saved[k];
@@ -2051,7 +2056,7 @@
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
     shape: 'Shape', noisePicture: 'Noise', theme: 'Theme', color: 'Color', rainbow: 'Color', fromSound: 'Color',
-    glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
+    glow: 'Glow', burnIn: 'Burn-in', themeBackground: 'Theme colors', themeGradient: 'Gradient', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     scale: 'Scale', harmony: 'Harmony', padSounds: 'Sound bed sounds', motifSounds: 'Motif sounds', instruments: 'Your instrument',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
   });
@@ -3460,6 +3465,7 @@
     for (const b of document.querySelectorAll('[data-strip]')) b.addEventListener('click', () => setStrip(b.dataset.strip));
     buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
+    $('theme-gradient').addEventListener('click', () => setDisplay({ themeGradient: !state.display.themeGradient }));
     $('theme-lines').querySelector('input').addEventListener('input', (e) => setDisplay({ themeLines: e.target.value }));
     $('theme-lines-rainbow').addEventListener('click', () => setDisplay({ themeLines: 'rainbow' }));
     $('theme-lines-sound').addEventListener('click', () => setDisplay({ themeLines: 'sound' }));
@@ -3507,6 +3513,8 @@
       const linesHex = d.themeLines === 'rainbow' || d.themeLines === 'sound' ? '#ffffff' : d.themeLines;
       const glowHex = d.themeGlow === 'rainbow' || d.themeGlow === 'lines' ? linesHex : d.themeGlow;
       pick('theme-bg', d.themeBackground, true);
+      $('theme-gradient').setAttribute('aria-pressed', String(d.themeGradient));
+      $('theme-gradient').style.backgroundImage = gradientCss(d.themeBackground);
       pick('theme-lines', linesHex, d.themeLines !== 'rainbow' && d.themeLines !== 'sound');
       $('theme-lines-sound').setAttribute('aria-checked', String(d.themeLines === 'sound'));
       $('theme-lines-rainbow').setAttribute('aria-checked', String(d.themeLines === 'rainbow'));
@@ -3603,6 +3611,16 @@
     return d.theme === 3 && phosphor ? !!d.linesSound : d.fromSound && d.theme !== 2;
   }
 
+  // The dark and the light end of a gradient background, in the hue of its color (0..1). Black gets a grey light end.
+  function gradientEnds(hex) {
+    const [h, s, l] = hsl(hexRgb(hex)), end = (to) => hslRgb(h, s, to).map((v) => v / 255);
+    return { dark: end(l * (0.35 + 0.45 * l)), light: end(l + (1 - l) * (0.14 + 0.16 * Math.min(1, l / 0.2))) };
+  }
+  function gradientCss(hex) {
+    const { dark, light } = gradientEnds(hex), css = (c) => rgbHex(c.map((v) => v * 255));
+    return `radial-gradient(circle at 75% 25%, ${css(light)}, transparent 65%), radial-gradient(circle at 20% 80%, ${css(dark)}, ${hex} 75%)`;
+  }
+
   // The Custom theme's colors (0..1).
   function themeParams() {
     const d = pic();
@@ -3611,7 +3629,7 @@
     const lines = linesRainbow ? [1, 1, 1] : color(d.themeLines);
     const glowRainbow = d.themeGlow === 'rainbow' || (d.themeGlow === 'lines' && linesRainbow);
     const glow = d.themeGlow === 'lines' || d.themeGlow === 'rainbow' ? lines : color(d.themeGlow);
-    return { bg: hexRgb(d.themeBackground).map((v) => v / 255), lines, glow, linesRainbow, glowRainbow,
+    return { bg: hexRgb(d.themeBackground).map((v) => v / 255), lines, glow, linesRainbow, glowRainbow, gradient: d.themeGradient ? gradientEnds(d.themeBackground) : null,
              strength: [0.2 + 0.75 * d.glow, 0.15 + 0.8 * d.glow, 0.1 + 0.25 * d.glow], dpr };
   }
 
@@ -3729,6 +3747,8 @@
   // Burn-in accumulates in WebGL: each frame the old light is scaled down AND a small
   // constant is subtracted, so trails always reach true black (an 8-bit canvas fade
   // gets stuck at a dim grey). Half-float when the GPU allows it.
+  const shapeLight = { el: document.createElement('canvas'), wanted: false, ease: 0.12 };
+  shapeLight.ctx = shapeLight.el.getContext('2d', { alpha: false });
   function makePhosphor() {
     const el = document.createElement('canvas');
     const gl = el.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false,
@@ -3770,49 +3790,74 @@
         precision highp float;
         in vec2 uv; out vec4 o; uniform sampler2D src; uniform vec2 texel;
         void main() {
-          vec3 c = vec3(0.0);
+          vec4 c = vec4(0.0);
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
-            c += texture(src, uv + vec2(float(x) * 2.0, float(y) * 2.0) * texel).rgb;
-          o = vec4(c / 9.0, 1.0);
+            c += texture(src, uv + vec2(float(x) * 2.0, float(y) * 2.0) * texel);
+          o = c / 9.0;
         }`);
       const down4 = program(`#version 300 es
         precision highp float;
         in vec2 uv; out vec4 o; uniform sampler2D src; uniform vec2 texel;
         void main() {
-          vec3 c = vec3(0.0);
+          vec4 c = vec4(0.0);
           for (int y = 0; y <= 1; y++) for (int x = 0; x <= 1; x++)
-            c += texture(src, uv + (vec2(float(x), float(y)) * 2.0 - 1.0) * texel).rgb;
-          o = vec4(c / 4.0, 1.0);
+            c += texture(src, uv + (vec2(float(x), float(y)) * 2.0 - 1.0) * texel);
+          o = c / 4.0;
         }`);
+      // The noise picture on the same screen (its own light, with alpha): a place stays lit and fades as the shapes' lines do.
+      const keep = program(`#version 300 es
+        precision highp float;
+        in vec2 uv; out vec4 o; uniform sampler2D prev, frame; uniform float decay, floorv;
+        void main() { o = max(max(texture(prev, uv) * decay - floorv, 0.0), texture(frame, uv)); }`);
+      const copy = program('#version 300 es\nprecision highp float; in vec2 uv; out vec4 o; uniform sampler2D src; void main() { o = vec4(texture(src, uv).rgb, 1.0); }');
       const themed = program(`#version 300 es
         precision highp float;
         in vec2 uv; out vec4 o;
-        uniform sampler2D base, glowA, glowB;
+        uniform sampler2D base, glowA, glowB, noise, noiseA, noiseB;
+        uniform float noiseOn; uniform vec2 noiseGlow;   // close glow, wide halo
         uniform vec3 strength;        // close glow, wide halo, sheen
         uniform float sheenOffset;    // one CSS pixel, in uv
-        uniform vec3 bg, lines, glowColor;
+        uniform vec3 bg, lines, glowColor, dark, light; uniform float gradient, time; uniform vec2 shapeOf;   // shapeOf: width and height, the shorter one 1
         uniform float linesRainbow, glowRainbow, plain;
         float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
         // A small glow copy made large with a cubic curve: with straight steps, the glow had beads along a line.
-        vec3 soft(sampler2D tex, vec2 uv) {
+        vec4 soft(sampler2D tex, vec2 uv) {
           vec2 size = vec2(textureSize(tex, 0)), p = uv * size - 0.5, f = fract(p); p -= f;
           vec2 s = 1.0 - f, w0 = s * s * s / 6.0, w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0, w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
           vec2 a = w0 + w1, b = w2 + w3, from = (p - 0.5 + w1 / a) / size, to = (p + 1.5 + w3 / b) / size;
-          return (texture(tex, from).rgb * a.x + texture(tex, vec2(to.x, from.y)).rgb * b.x) * a.y
-               + (texture(tex, vec2(from.x, to.y)).rgb * a.x + texture(tex, to).rgb * b.x) * b.y;
+          return (texture(tex, from) * a.x + texture(tex, vec2(to.x, from.y)) * b.x) * a.y
+               + (texture(tex, vec2(from.x, to.y)) * a.x + texture(tex, to) * b.x) * b.y;
+        }
+        // The background: one color, or a mesh of darker and lighter places of it that move slowly.
+        vec3 ground() {
+          if (gradient < 0.5) return bg;
+          // Each place moves around its own part of the screen, so dark and light never come together.
+          vec2 home[6] = vec2[6](vec2(0.1, 0.2), vec2(0.88, 0.12), vec2(0.5, 0.5), vec2(0.9, 0.72), vec2(0.15, 0.85), vec2(0.55, 0.98));
+          vec3 sum = vec3(0.0); float all = 0.0;
+          for (int i = 0; i < 6; i++) {
+            float k = float(i), t = time * (0.16 + 0.02 * k) + k * 2.4;
+            vec2 at = home[i] + 0.24 * vec2(sin(t + k * 1.7), cos(t * 0.83 + k * 2.9));
+            vec2 far = (uv - at) * mix(vec2(1.0), shapeOf, 0.5);
+            float w = 1.0 / pow(dot(far, far) + 0.05, 1.7);
+            sum += w * (i % 3 == 0 ? dark : i % 3 == 1 ? light : bg); all += w;
+          }
+          float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;   // no bands
+          return sum / all + grain / 255.0;
         }
         void main() {
           vec3 b = texture(base, uv).rgb;
-          vec3 g = soft(glowA, uv) * strength.x + soft(glowB, uv) * strength.y
+          vec4 mist = noiseOn > 0.5 ? min(texture(noise, uv) + soft(noiseA, uv) * noiseGlow.x + soft(noiseB, uv) * noiseGlow.y, 1.0) : vec4(0.0);
+          vec3 g = soft(glowA, uv).rgb * strength.x + soft(glowB, uv).rgb * strength.y
                  + texture(base, uv - vec2(0.0, sheenOffset)).rgb * strength.z;
-          if (plain > 0.5) { o = vec4(min(b + g, 1.0), 1.0); return; }
+          if (plain > 0.5) { o = vec4(min(b + g + mist.rgb, 1.0), 1.0); return; }
           float lineAmount = min(1.0, peak(b)), glowAmount = min(1.0, peak(g));
           // Rainbow: the drawn hue (normalised); otherwise the chosen color.
           vec3 lineColor = linesRainbow > 0.5 ? b / max(peak(b), 1e-4) : lines;
           vec3 glowC = glowRainbow > 0.5 ? g / max(peak(g), 1e-4) : glowColor;
           // Each layer goes toward its own color. No choice between lighter and darker: with one, a color near the
           // background's lightness jumped between them from pixel to pixel.
-          o = vec4(mix(mix(bg, glowC, glowAmount), lineColor, lineAmount), 1.0);
+          // The noise lies between the background and the shape.
+          o = vec4(mix(mix(ground() * (1.0 - mist.a) + mist.rgb, glowC, glowAmount), lineColor, lineAmount), 1.0);
         }`);
       const quad = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -3826,11 +3871,13 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         return t;
       };
-      const frameTex = texture();
+      const frameTex = texture(), noiseTex = texture();
       let targets = [];
       let glows = [];   // 1/6 and 1/24 size
+      let groundTime = Math.random() * 600;   // of a gradient background
+      let mist = null;   // the noise's own: two full-size buffers and two glows, made when a noise picture shows
       let current = 0;
-      const target = (w, h, linear) => {
+      const target = (w, h, linear, clear = 1) => {
         const tex = texture();
         if (linear) {
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -3841,17 +3888,19 @@
         const fb = gl.createFramebuffer();
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-        gl.clearColor(0, 0, 0, 1);
+        gl.clearColor(0, 0, 0, clear);
         gl.clear(gl.COLOR_BUFFER_BIT);
         return { tex, fb, w, h };
       };
+      const drop = (list) => list.forEach(({ tex, fb }) => { gl.deleteTexture(tex); gl.deleteFramebuffer(fb); });
+      const smaller = (w, h, clear) => [6, 24].map((by) => target(Math.max(1, Math.round(w / by)), Math.max(1, Math.round(h / by)), true, clear));
+      const dropMist = () => { if (mist) drop([...mist.targets, ...mist.glows]); mist = null; };
       const allocate = (w, h) => {
         el.width = w;
         el.height = h;
-        [...targets, ...glows].forEach(({ tex, fb }) => { gl.deleteTexture(tex); gl.deleteFramebuffer(fb); });
+        drop([...targets, ...glows]); dropMist();
         targets = [0, 1].map(() => target(w, h, false));
-        glows = [target(Math.max(1, Math.round(w / 6)), Math.max(1, Math.round(h / 6)), true),
-                 target(Math.max(1, Math.round(w / 24)), Math.max(1, Math.round(h / 24)), true)];
+        glows = smaller(w, h, 1);
       };
       const bindTex = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
       // Downsample `src` (w × h) into `dst` with program `pr`.
@@ -3883,7 +3932,8 @@
         // decay: fraction kept this frame; dt: seconds
         // theme: { plain, strength, dpr }, or for the Custom theme { bg, lines, glow: [r,g,b] 0..1, linesRainbow, glowRainbow,
         // strength: [close, wide, sheen], dpr }; the canvas then shows the finished picture.
-        step(source, decay, dt, theme) {
+        // noise: the canvas of the noise picture, or null.
+        step(source, decay, dt, theme, noise) {
           const w = el.width, h = el.height;
           gl.viewport(0, 0, w, h);
           gl.activeTexture(gl.TEXTURE1);
@@ -3906,6 +3956,40 @@
           current = 1 - current;
           downsample(down6, to.tex, w, h, glows[0]);
           downsample(down4, glows[0].tex, glows[0].w, glows[0].h, glows[1]);
+          if (!noise) dropMist();
+          else {
+            mist ||= { targets: [0, 1].map(() => target(w, h, false, 0)), glows: smaller(w, h, 0), current: 0 };
+            const was = mist.targets[mist.current], is = mist.targets[1 - mist.current];
+            mist.current = 1 - mist.current;
+            bindTex(1, noiseTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, noise);
+            const f = noise.width === w ? gl.NEAREST : gl.LINEAR;   // the soft pictures are made smaller
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+            bindTex(0, was.tex);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, is.fb);
+            gl.viewport(0, 0, w, h);
+            gl.useProgram(keep);
+            gl.uniform1i(gl.getUniformLocation(keep, 'prev'), 0);
+            gl.uniform1i(gl.getUniformLocation(keep, 'frame'), 1);
+            gl.uniform1f(gl.getUniformLocation(keep, 'decay'), decay);
+            gl.uniform1f(gl.getUniformLocation(keep, 'floorv'), ((half ? 0.12 : 0.55) / 255) * dt * 60);
+            draw(keep);
+            downsample(down6, is.tex, w, h, mist.glows[0]);
+            downsample(down4, mist.glows[0].tex, mist.glows[0].w, mist.glows[0].h, mist.glows[1]);
+          }
+          // The wide glow alone, small, for the noise picture (`shapeLight`): it goes through this canvas before the picture.
+          if (shapeLight.wanted) {
+            const small = glows[1], { el: map, ctx, ease } = shapeLight;
+            if (map.width !== small.w || map.height !== small.h) { map.width = small.w; map.height = small.h; }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.viewport(0, 0, small.w, small.h);
+            bindTex(0, small.tex);
+            gl.useProgram(copy); gl.uniform1i(gl.getUniformLocation(copy, 'src'), 0);
+            draw(copy);
+            ctx.globalAlpha = 1 - Math.exp(-dt / ease);
+            ctx.drawImage(el, 0, h - small.h, small.w, small.h, 0, 0, small.w, small.h);
+          }
           bindTex(0, to.tex);   // back to nearest for the accumulation pass
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -3918,11 +4002,22 @@
           gl.uniform1i(u('base'), 0);
           gl.uniform1i(u('glowA'), 1);
           gl.uniform1i(u('glowB'), 2);
+          if (mist) [mist.targets[mist.current], ...mist.glows].forEach(({ tex }, i) => bindTex(3 + i, tex));
+          ['noise', 'noiseA', 'noiseB'].forEach((name, i) => gl.uniform1i(u(name), 3 + i));
+          gl.uniform1f(u('noiseOn'), mist ? 1 : 0);
+          gl.uniform2fv(u('noiseGlow'), theme.noiseGlow);
           gl.uniform3fv(u('strength'), theme.strength);
           gl.uniform1f(u('sheenOffset'), theme.dpr / h);
           gl.uniform1f(u('plain'), theme.plain ? 1 : 0);
           if (!theme.plain) {
             gl.uniform3fv(u('bg'), theme.bg);
+            gl.uniform1f(u('gradient'), theme.gradient ? 1 : 0);
+            if (theme.gradient) {
+              groundTime += Math.min(dt, 0.05) * (reduceMotion ? 0 : 1);
+              gl.uniform3fv(u('dark'), theme.gradient.dark); gl.uniform3fv(u('light'), theme.gradient.light);
+              gl.uniform1f(u('time'), groundTime);
+              gl.uniform2f(u('shapeOf'), w / Math.min(w, h), h / Math.min(w, h));
+            }
             gl.uniform3fv(u('lines'), theme.lines);
             gl.uniform3fv(u('glowColor'), theme.glow);
             gl.uniform1f(u('linesRainbow'), theme.linesRainbow ? 1 : 0);
@@ -4145,10 +4240,46 @@
 
   // Knot: each note against the lowest chord note, as the two inputs of an oscilloscope. The figure is the
   // nearest simple ratio of the two pitches; what is left over (in cents) turns it slowly. A low note is large.
-  // Motif notes draw a small knot at their own place.
+  // A motif note has no figure of its own: it plucks these, as a string. A small wave and a light start at the height of
+  // the note and run both ways along the line. A high note plucks a high chord note's figure (a small one). With no chord note, the motif notes draw the figures.
   const KNOT_RATIOS = [[1, 1], [2, 1], [3, 2], [4, 3], [5, 3], [5, 4], [6, 5], [7, 4], [7, 5], [7, 6], [8, 5], [9, 5], [9, 8]]
     .map(([a, b]) => ({ a, b, cents: 1200 * Math.log2(a / b) }));
   const KNOT = { fade: 1.4, still: 0.25, turn: [0.03, 0.012, 0.5] };   // s; s; rad/s: least, per cent, most
+  const PLUCK = { max: 12, life: 3.4, speed: 0.36, long: 0.13, high: 0.02, wave: [0.34, 0.2], light: 0.8 };   // s; the lengths are parts of the short side; wave: low .. high note
+  const plucks = [];
+  function stepPlucks(list, dt) {
+    for (const p of plucks) p.age += dt;
+    for (let i = plucks.length - 1; i >= 0; i--) if (plucks[i].age > PLUCK.life) plucks.splice(i, 1);
+    const loud = Math.max(...list.map((n) => (n.touch ? 0 : n.amplitude)));
+    const strings = list.filter((n) => !n.touch && n.amplitude > loud * 0.5).sort((a, b) => a.frequency - b.frequency);
+    for (const n of list) {
+      if (!n.touch) continue;
+      const d = n.track.pluck ||= { since: Infinity, m: n.track.m, floor: 0 };
+      d.since += dt;
+      d.floor = Math.min(d.floor, n.amplitude);
+      const struck = d.since > 0.15 && (n.amplitude > d.floor * 1.5 + 0.03 || Math.abs(n.track.m - d.m) > 0.7);   // new, struck again, or moved
+      if (!struck) continue;
+      Object.assign(d, { since: 0, m: n.track.m, floor: Infinity });
+      plucks.push({ n: { ...n }, on: strings[Math.min(strings.length - 1, Math.floor(n.t * strings.length))].track, age: 0, turn: Math.floor(Math.random() * 840), back: Math.random() < 0.5 });
+      if (plucks.length > PLUCK.max) plucks.shift();
+    }
+  }
+  // The plucks on one figure of this length: where each one started (0 .. 1 along the line), and its wave now (canvas px).
+  function plucksOn(track, ratio, length, short) {
+    return plucks.filter((p) => p.on === track).map((p) => {
+      const up = Math.asin(2 * p.n.t - 1) / (Math.PI * 2), left = 1 - p.age / PLUCK.life;
+      return { n: p.n, at: ((p.turn % ratio.b) + (p.back ? 0.5 - up : up)) / ratio.b, front: p.age * PLUCK.speed * short, length,
+        long: PLUCK.long * short, turn: (Math.PI * 2) / (mix(PLUCK.wave, p.n.t) * short), strength: left * left * Math.min(1, p.age / 0.06) };
+    });
+  }
+  function pluckedBy(on, u, short) {
+    let off = 0;
+    for (const p of on) {
+      const x = (u - p.at - Math.round(u - p.at)) * p.length;
+      for (const y of [x - p.front, x + p.front]) if (Math.abs(y) < p.long * 2.5) off += Math.exp(-((y / p.long) ** 2)) * Math.cos(y * p.turn) * p.strength;
+    }
+    return off * PLUCK.high * short * 0.6;
+  }
   function knotRatio(cents) {
     let best = null, bestScore = Infinity;
     for (const k of KNOT_RATIOS) {
@@ -4161,8 +4292,11 @@
   function stepKnots(list, dt) {
     let low = Infinity;
     for (const n of list) if (!n.touch) low = Math.min(low, n.frequency);
-    if (low === Infinity) low = state.settings.home;
+    const alone = low === Infinity;
+    if (alone) low = state.settings.home;
+    stepPlucks(alone ? [] : list, dt);
     for (const n of list) {
+      if (n.touch && !alone) continue;
       let cents = 1200 * Math.log2(Math.max(n.frequency, 1) / low);
       while (cents > 1250) cents -= 1200;
       while (cents < -50) cents += 1200;
@@ -4177,30 +4311,45 @@
   }
   function drawKnots(list) {
     const W = layer.width, H = layer.height, fade = lg.globalAlpha;
-    const loud = Math.max(0.05, ...list.map((n) => (n.touch ? 0 : n.amplitude)));   // a chord note on its way out goes dim early
+    const short = Math.min(W, H), x = W / 2, y = H / 2, alone = list.every((n) => n.touch);
+    const loud = Math.max(0.05, ...list.map((n) => (n.touch && !alone ? 0 : n.amplitude)));   // a note on its way out goes dim early
     for (const n of list) {
       const k = n.track.knot;
-      if (!k) continue;
-      let x = W / 2, y = H / 2, rx, ry;
-      if (n.touch) {
-        ({ x, y } = ringOf(n, W, H));
-        rx = ry = 6 * dpr + Math.min(W, H) * 0.09 * n.amplitude;
-      } else {
-        const size = (0.92 - 0.55 * n.t) * (0.96 + 0.06 * n.amplitude);
-        rx = Math.min(W, H * 1.35) * 0.45 * size; ry = Math.min(H, W * 1.35) * 0.45 * size;
-      }
+      if (!k || (n.touch && !alone)) continue;
+      const size = (0.92 - 0.55 * n.t) * (0.96 + 0.06 * n.amplitude);
+      const rx = Math.min(W, H * 1.35) * 0.45 * size, ry = Math.min(H, W * 1.35) * 0.45 * size;
       const e = k.mix * k.mix * (3 - 2 * k.mix), wave = smoothWave(n);
       const edge = 0.025 + n.roughness * 0.06;
-      for (const [ratio, part] of [[k.old, 1 - 2 * e], [k.now, k.old ? 2 * e - 1 : e]]) {
+      // The two figures overlap a little: all can change at once, and the picture must not go dark.
+      for (const [ratio, part] of [[k.old, 1 - 1.4 * e], [k.now, k.old ? 1.4 * e - 0.4 : e]]) {
         if (!ratio || part < 0.01) continue;
-        closedCurve(curvePlaces(4 * (ratio.a * rx + ratio.b * ry), 32 * ratio.a, 900), (u) => {
-          const q = 1 + (ringWave(wave, u) - 0.5) * edge * 2;
-          return [x + rx * q * Math.sin(ratio.a * u * Math.PI * 2 + k.phase), y - ry * q * Math.sin(ratio.b * u * Math.PI * 2)];
-        });
+        const length = 4 * (ratio.a * rx + ratio.b * ry), on = plucksOn(n.track, ratio, length, short);
+        const point = (u) => {
+          const q = 1 + (ringWave(wave, u) - 0.5) * edge * 2, ax = ratio.a * u * Math.PI * 2 + k.phase, ay = ratio.b * u * Math.PI * 2;
+          const px = x + rx * q * Math.sin(ax), py = y - ry * q * Math.sin(ay), off = on.length ? pluckedBy(on, u, short) : 0;
+          if (!off) return [px, py];
+          const dx = ratio.a * rx * Math.cos(ax), dy = -ratio.b * ry * Math.cos(ay), side = off / (Math.hypot(dx, dy) + short * 0.06);   // across the line; less at a turn
+          return [px - dy * side, py + dx * side];
+        };
+        const seen = n.touch ? 1 : Math.min(1, n.amplitude / loud) ** 1.5;
+        closedCurve(curvePlaces(length, 32 * ratio.a, 900), point);
         lg.globalAlpha = fade * part;
-        lg.strokeStyle = light(n, (0.16 + 0.42 * n.amplitude) * (n.touch ? 0.9 : Math.min(1, n.amplitude / loud) ** 1.5));
+        lg.strokeStyle = light(n, (0.16 + 0.42 * n.amplitude) * seen);
         lg.lineWidth = 1.3 * dpr;
         lg.stroke();
+        // The light of each pluck: a few lengths of the same line, one in the other, so its ends are soft.
+        lg.lineCap = 'butt';
+        lg.lineWidth = 1.9 * dpr;
+        for (const p of on) {
+          lg.strokeStyle = light(p.n, PLUCK.light * p.strength * seen / 5);
+          for (const way of [-1, 1]) for (let i = 1; i <= 5; i++) {
+            const half = p.long * 1.6 * i / 5, places = Math.max(4, Math.round(half * 2 / (5 * dpr)));
+            lg.beginPath();
+            for (let j = 0; j <= places; j++) lg.lineTo(...point((((p.at + (way * p.front + half * (2 * j / places - 1)) / length) % 1) + 1) % 1));
+            lg.stroke();
+          }
+        }
+        lg.lineCap = 'round';
       }
     }
     lg.globalAlpha = fade;
@@ -4258,11 +4407,11 @@
     }
   }
 
-  function composite(dt) {
+  function composite(dt, noise) {
     const glow = state.display.glow;
     if (phosphor) {   // the GPU paints the finished picture
-      phosphor.step(layer, persist.decay, dt, state.display.theme === 3 ? themeParams()
-        : { plain: true, strength: [0.2 + 0.75 * glow, 0.15 + 0.8 * glow, 0.1 + 0.25 * glow], dpr });
+      phosphor.step(layer, persist.decay, dt, { ...(state.display.theme === 3 ? themeParams()
+        : { plain: true, strength: [0.2 + 0.75 * glow, 0.15 + 0.8 * glow, 0.1 + 0.25 * glow], dpr }), noiseGlow: [0.55 * glow, 0.5 * glow] }, noise);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'copy';
@@ -4379,7 +4528,24 @@
   // bed: `level` (0 .. 1), `tone`, and the part of the width that it fills.
   const NOISE_BASE = `#version 300 es
     precision highp float;
-    uniform vec2 size; uniform float dpr, t, level, tone, middle, reach, fade; uniform vec3 ink[7];
+    uniform vec2 size; uniform float dpr, t, s, beats, level, tone, middle, reach, fade, lit, tinted; uniform vec3 ink[7];
+    uniform sampler2D shape;
+    // The light of the shape around one place (at: 0 … 1 from the top left): how near it is, its color, and the way from it.
+    struct Near { float near; vec3 color; vec2 away; };
+    Near around(vec2 at) {
+      vec3 sum = textureLod(shape, at, 1.0).rgb; vec2 slope = vec2(0.0);
+      for (int i = 0; i < 12; i++) {
+        float a = float(i) * 2.399963, far = 24.0 + float(i) * 8.0;
+        vec2 dir = vec2(cos(a), sin(a)); vec3 c = textureLod(shape, at + dir * far / size, 1.6).rgb;
+        sum += c; slope -= dir * dot(c, vec3(0.3333));
+      }
+      sum /= 13.0;
+      float top = max(sum.r, max(sum.g, sum.b));
+      return Near((1.0 - exp(-top * 10.0)) * lit, sum / max(top, 1e-3), slope * lit);
+    }
+    // Far from the shape the noise is dim, near it bright. With no shape it is as before.
+    float glowOf(Near n) { return mix(1.0, 0.3 + 1.9 * n.near, lit); }
+    vec3 inkOf(vec3 own, Near n) { return mix(own, n.color * max(own.r, max(own.g, own.b)), tinted * smoothstep(0.05, 0.5, n.near)); }
     float hash(vec2 p) {   // whole numbers: a hash made with fract() put the grains in rows
       uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
       uint n = (q.x ^ q.y) * 1597334673u; n = (n ^ (n >> 15)) * 2246822519u;
@@ -4397,39 +4563,48 @@
     float side(float x) { float over = abs(x * 2.0 - 1.0 - middle) - reach; return over > 0.0 ? exp(-over * over * 14.0) : 1.0; }`;
   const NOISE_HEAD = `${NOISE_BASE}
     in vec2 uv; out vec4 o;
+    Near n;
     float draw(vec2 px, vec2 at);
     void main() {
       vec2 at = vec2(uv.x, 1.0 - uv.y), px = at * size;   // px: CSS pixels from the top left
-      float a = clamp(draw(px, at) * side(at.x) * fade, 0.0, 1.0);
+      float a = draw(px, at);   // (it also finds the light around: n)
+      if (a <= 0.0) { o = vec4(0.0); return; }
+      a = clamp(a * glowOf(n) * side(at.x) * fade, 0.0, 1.0);
       a = clamp(a + (hash(gl_FragCoord.xy + floor(fract(t) * 512.0)) - 0.5) / 255.0 * step(0.002, a), 0.0, 1.0);   // no bands in the dark
-      o = vec4(paint(noise(vec3(px / 260.0, t * 0.05)) * 1.6 + t * 0.01) * a, a);
+      o = vec4(inkOf(paint(noise(vec3(px / 260.0, t * 0.05)) * 1.6 + t * 0.01), n) * a, a);
     }`;
   const NOISE_SHADERS = {
     // Light on the floor of a pool.
     3: `float draw(vec2 px, vec2 at) {
-      float s = t * mix(0.22, 0.6, tone), c = 0.0, a = 1.0;
-      vec2 q = px / mix(120.0, 62.0, tone);
+      float c = 0.0, a = 1.0;
+      n = around(at);
+      px += n.away * 26.0;   // the light bends around the shape
+      vec2 q = (px - size * 0.5) / mix(120.0, 62.0, tone);   // from the middle, so Tone does not move the whole picture
       for (int i = 0; i < 4; i++) {
         float k = float(i) + 1.0;
         q += vec2(sin(q.y * 1.15 + s * (0.7 + 0.13 * k) + k * 1.7), cos(q.x * 1.05 - s * (0.6 + 0.1 * k) + k * 2.3)) * 0.62;
-        c += a * pow(1.0 - abs(sin(q.x + q.y * 0.35)) * abs(cos(q.y - q.x * 0.3 + k)), 9.0);
+        c += a * pow(1.0 - abs(sin(q.x + q.y * 0.35)) * abs(cos(q.y - q.x * 0.3 + k)), 16.0 + 26.0 * n.near);   // finer lines near the shape, as its own
         a *= 0.72;
       }
-      return pow(c * 0.42, 1.5) * (0.35 + 0.9 * noise(vec3(px / 260.0, s * 0.2))) * (0.1 + 0.8 * level);
+      return pow(c * 0.52, 1.5) * (0.35 + 0.9 * noise(vec3(px / 260.0, s * 0.2))) * (0.1 + 0.8 * level);
     }`,
     // Smoke made of fine grains that flicker. A grain is whole device pixels.
     4: `in float smoke;
     float draw(vec2 px, vec2 at) {
       vec2 pixel = floor(px * dpr);
-      float cell = floor(mix(2.4, 1.6, tone) * dpr + 0.5), grain = max(1.0, floor(cell * 0.6));
+      float cell = floor(2.0 * dpr + 0.5), grain = max(1.0, floor(cell * 0.6));
       vec2 c = floor(pixel / cell), place = floor(vec2(hash(c + 19.0), hash(c + 43.0)) * (cell - grain + 1.0)), q = pixel - c * cell - place;
       float own = hash(c), beat = hash(c + 71.0);   // each grain has its own place in its cell, or a grid shows
-      float flicker = 0.5 + 0.5 * sin(t * mix(0.5, 2.4, tone) * (0.5 + beat) + own * 60.0);
-      return step(own, smoke * mix(0.12, 0.62, level)) * mix(0.35, 1.0, beat * flicker) * step(0.0, min(q.x, q.y)) * step(max(q.x, q.y), grain - 0.5) * (0.5 + 0.6 * level);
+      float flicker = 0.5 + 0.5 * sin(beats * (0.5 + beat) + own * 60.0);
+      if (own > smoke * mix(0.12, 0.62, level) || min(q.x, q.y) < 0.0 || max(q.x, q.y) > grain - 0.5) return 0.0;
+      n = around(at);
+      return mix(0.35, 1.0, beat * flicker) * (0.5 + 0.6 * level);
     }`,
     // Curtains of light that hang and fold.
     5: `float draw(vec2 px, vec2 at) {
-      float s = t * mix(0.04, 0.13, tone), sum = 0.0, x = px.x / 200.0;
+      n = around(at);
+      float sum = 0.0, x = (px.x + n.away.x * 22.0 - size.x * 0.5) / 200.0;
+      at.y += n.away.y * 22.0 / size.y;
       for (int i = 0; i < 4; i++) {
         float k = float(i);
         float fold = (noise(vec3(x * 0.7 + k * 3.1, s * 1.1, k)) - 0.5) * 1.1 + (noise(vec3(x * 2.4, s * 2.0, k + 7.0)) - 0.5) * 0.22;
@@ -4447,9 +4622,9 @@
     void main() {
       ivec2 n = ivec2(ceil(size / 12.0)); int k = gl_VertexID / 6;
       vec2 at = (vec2(k % n.x, k / n.x) + corners[gl_VertexID % 6]) / vec2(n);
-      float s = t * mix(0.03, 0.1, tone); vec2 p = at * size / mix(210.0, 120.0, tone);
+      Near c = around(at); vec2 p = ((at - 0.5) * size + c.away * 26.0) / mix(210.0, 120.0, tone);
       vec2 w = vec2(cloud(vec3(p, s)), cloud(vec3(p + 5.2, s)));
-      smoke = smoothstep(0.36, 0.8, cloud(vec3(p * 0.8 + w * 1.8, s)));
+      smoke = smoothstep(0.36, 0.8, cloud(vec3(p * 0.8 + w * 1.8, s))) * mix(1.0, 0.7 + 0.9 * c.near, lit);
       uv = vec2(at.x, 1.0 - at.y); gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
     }`;
   // Silk: long threads that follow one current. `points` of each thread are kept, `gap` s apart; the last one moves.
@@ -4509,11 +4684,11 @@
     };
   }
   // The mist's particles as points: a small one is a square, a larger one is round, both with soft edges.
-  const MIST_POINTS = [`#version 300 es
-      in vec4 a; in float b; out float bright, wide; out vec3 color; uniform vec2 size; uniform float dpr; uniform vec3 ink[7];
+  const MIST_POINTS = [`${NOISE_BASE}
+      in vec4 a; in float b; out float bright, wide; out vec3 color;
       void main() {
-        bright = a.z; wide = b;
-        float hue = a.w * 6.0; int i = min(int(hue), 5); color = mix(ink[i], ink[i + 1], hue - float(i));
+        Near n = around(a.xy / (size * dpr));
+        bright = a.z * glowOf(n); wide = b; color = inkOf(paint(a.w), n);
         gl_PointSize = ceil(b) + 2.0;
         gl_Position = vec4(a.x / (size.x * dpr) * 2.0 - 1.0, 1.0 - a.y / (size.y * dpr) * 2.0, 0.0, 1.0);
       }`, `#version 300 es
@@ -4539,14 +4714,13 @@
       gl.attachShader(pr, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, compile(gl.FRAGMENT_SHADER, fs));
       gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      for (const u of ['size', 'dpr', 't', 'level', 'tone', 'middle', 'reach', 'fade', 'ink', 'width']) at[u] = gl.getUniformLocation(pr, u);
+      for (const u of ['size', 'dpr', 't', 's', 'beats', 'level', 'tone', 'middle', 'reach', 'fade', 'ink', 'width', 'lit', 'tinted', 'shape']) at[u] = gl.getUniformLocation(pr, u);
       return { pr, at };
     };
     const made = {}, silk = makeSilk();
     const full = '#version 300 es\nout vec2 uv; void main() { uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }';
-    const get = (kind) => made[kind] ||= kind === 1 ? program(...MIST_POINTS) : kind !== 2 ? program(kind === 4 ? SMOKE_GRID : full, NOISE_HEAD + NOISE_SHADERS[kind]) : program(`#version 300 es
-      in vec4 a, b; out float across, bright; out vec3 color;
-      uniform vec2 size; uniform float width, middle, reach, fade; uniform vec3 ink[7];
+    const get = (kind) => made[kind] ||= kind === 1 ? program(...MIST_POINTS) : kind !== 2 ? program(kind === 4 ? SMOKE_GRID : full, NOISE_HEAD + NOISE_SHADERS[kind]) : program(`${NOISE_BASE}
+      in vec4 a, b; out float across, bright; out vec3 color; uniform float width;
       void main() {   // one piece of a thread, from a to b, as a thin strip with soft sides
         vec2 along = b.xy - a.xy; float len = length(along);
         vec2 dir = len > 1e-4 ? along / len : vec2(1.0, 0.0);
@@ -4554,26 +4728,37 @@
         vec2 p = mix(a.xy, b.xy, end) + vec2(-dir.y, dir.x) * s * width;
         float over = abs(p.x / size.x * 2.0 - 1.0 - middle) - reach;
         across = s; bright = a.z * fade * (over > 0.0 ? exp(-over * over * 14.0) : 1.0);
-        float hue = a.w * 6.0; int i = int(hue); color = mix(ink[i], ink[i + 1], hue - float(i));
+        Near n = around(p / size);
+        bright *= glowOf(n); color = inkOf(paint(a.w), n);
         gl_Position = a.z < 0.0 ? vec4(2.0, 2.0, 0.0, 1.0) : vec4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
       }`, `#version 300 es
       precision highp float;
       in float across, bright; in vec3 color; out vec4 o;
       void main() { float a = clamp(bright * (1.0 - across * across), 0.0, 1.0); o = vec4(color * a, a); }`);
+    const shape = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, shape);
+    for (const [k, v] of [['MIN_FILTER', 'LINEAR_MIPMAP_LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}`], gl[v]);
     const buffer = gl.createBuffer(), empty = gl.createVertexArray(), strips = gl.createVertexArray(), dots = gl.createVertexArray();
-    let clock = Math.random() * 300, mist = new Float32Array(0);
+    // `motion` and `beats` add up, so a new Tone changes the speed and not the place (time × speed jumped).
+    let clock = Math.random() * 300, motion = Math.random() * 60, beats = 0, mist = new Float32Array(0);
     // n: {level, tone, middle, reach, fade, ink}; w, h: the screen in CSS pixels. Gives the canvas.
     return (kind, n, w, h, dt) => {
       const { pr, at } = get(kind), scale = kind === 1 || kind === 2 || kind === 4 ? dpr : Math.min(1, dpr);   // the soft ones need no more
       const W = Math.round(w * scale), H = Math.round(h * scale);
       if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
       clock += dt;
+      motion += dt * mix({ 3: [0.22, 0.6], 4: [0.03, 0.1] }[kind] || [0.04, 0.13], n.tone);
+      beats += dt * mix([0.5, 2.4], n.tone);
       gl.viewport(0, 0, W, H);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(pr);
-      gl.uniform2f(at.size, w, h); gl.uniform1f(at.dpr, scale); gl.uniform1f(at.t, clock);
-      for (const u of ['level', 'tone', 'middle', 'reach', 'fade']) gl.uniform1f(at[u], n[u]);
+      gl.uniform2f(at.size, w, h); gl.uniform1f(at.dpr, scale); gl.uniform1f(at.t, clock); gl.uniform1f(at.s, motion); gl.uniform1f(at.beats, beats);
+      for (const u of ['level', 'tone', 'middle', 'reach', 'fade', 'lit', 'tinted']) gl.uniform1f(at[u], n[u]);
       gl.uniform3fv(at.ink, n.ink);
+      gl.bindTexture(gl.TEXTURE_2D, shape);   // the only texture here, in unit 0
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shapeLight.el);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.uniform1i(at.shape, 0);
       if (kind === 1) {
         let k = 0;
         if (mist.length < noiseParticles.length * 5) mist = new Float32Array(noiseParticles.length * 5);
@@ -4609,22 +4794,23 @@
     };
   }
   let noiseView;   // made at the first use; null without WebGL2 (then every kind is the mist, on the 2D canvas)
-  function drawNoise(kind, v, dt, paint) {
+  function drawNoise(kind, v, dt, paint, tinted) {
     if (noiseView === undefined) { try { noiseView = makeNoiseView(); } catch (e) { console.warn('Noise picture unavailable', e); noiseView = null; } }
-    if (!noiseView) { drawMist(g, v, dt, paint); return; }
+    if (!noiseView) return null;
     const set = state.settings, inks = [0, 60, 120, 180, 240, 300, 360].flatMap((hue) => paint({ hue }, 1).match(/[\d.]+/g).slice(0, 3).map((c) => c / 255));
     noiseLevel += (Math.min(1, v.noise / PARTICLES.level) - noiseLevel) * (1 - Math.exp(-dt / 0.4));
-    const picture = noiseView(kind, {
-      visual: v, level: noiseLevel, tone: clamp01(set.noiseTone + 0.4 * (v.sweepTone || 0)), fade: noiseFade, ink: inks,
-      middle: (clamp01(set.noisePan + 0.3 * (v.sweepPan || 0)) * 2 - 1) * 0.9,
-      reach: 0.25 + 0.85 * clamp01(set.noiseWidth + 0.5 * (v.sweepWidth || 0)),
+    const now = { tone: clamp01(set.noiseTone + 0.4 * (v.sweepTone || 0)), middle: (clamp01(set.noisePan + 0.3 * (v.sweepPan || 0)) * 2 - 1) * 0.9,
+      reach: 0.25 + 0.85 * clamp01(set.noiseWidth + 0.5 * (v.sweepWidth || 0)) };
+    noiseEased ||= { ...now };
+    for (const k in now) noiseEased[k] += (now[k] - noiseEased[k]) * (1 - Math.exp(-dt / 1.2));   // to a new value slowly
+    return noiseView(kind, { ...noiseEased, visual: v, level: noiseLevel, fade: noiseFade, ink: inks, lit: noiseLit, tinted: tinted ? 1 : 0,
     }, canvas.width / dpr, canvas.height / dpr, reduceMotion && kind !== 1 ? dt * 0.3 : dt);
-    g.drawImage(picture, 0, 0, canvas.width, canvas.height);
   }
 
   let blank = false;
   // The noise picture fades when the switch changes, not at once. Another kind waits until the last one is gone.
-  let noiseFade = 0, noiseShown = 1, noiseLevel = 0;
+  let noiseFade = 0, noiseShown = 1, noiseLevel = 0, noiseEased = null;
+  let noiseLit = 0;   // 1: a shape shows, and its light falls on the noise
   function frame(now) {
     const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 1 / 60;
     lastFrame = now;
@@ -4633,7 +4819,7 @@
     if (!canvas.width || !canvas.height) {
       // Hidden or zero-size viewport (background tab, thumbnail): nothing to draw yet,
       // and drawImage would throw and stop this loop for good.
-    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.noisePicture && noiseFade < 0.002) {
+    } else if (state.settings && state.viz === 'none' && !vizFade && !state.display.noisePicture && noiseFade < 0.002 && !(phosphor && state.display.theme === 3)) {   // (Custom has a background to draw)
       animateSweepControls();
       if (!blank) {                                            // nothing to draw: clear once
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -4651,7 +4837,7 @@
       placeNodes(list, dt);
       const traced = (m) => ['traces', 'columns', 'weave'].includes(m);
       const shown = (m) => state.viz === m || vizFade?.from === m;
-      if (shown('knot')) stepKnots(list, dt);
+      if (shown('knot')) stepKnots(list, dt); else plucks.length = 0;
       if (shown('ripple')) stepDrops(list, dt); else drops.length = 0;
       begin(state.viz === 'ripple' || state.viz === 'knot' ? burnRate(30, 9) : traced(state.viz) ? burnRate(18, 4) : burnRate(26, 4), dt);
       const draw = (m, alpha) => {
@@ -4669,22 +4855,24 @@
         if (p >= 1) vizFade = null;
       } else draw(state.viz, 1);
       lg.globalAlpha = 1;
-      // The noise picture behind every shape. It skips the glow: drawn on the screen after the glow pass, so a
-      // particle or a thread stays crisp. (The glow is made at 1/6 and 1/24 size, so a particle there was a soft
-      // blob that jumped from cell to cell as it drifted.)
+      // The noise picture behind every shape. The shape's light falls on it, and it gets the same glow and burn-in.
       const kind = state.display.noisePicture, same = kind === noiseShown;
       noiseFade += ((kind && same ? 1 : 0) - noiseFade) * (1 - Math.exp(-dt / (kind && !same ? 0.25 : 0.5)));
       if (kind && !same && noiseFade < 0.03) { noiseShown = kind; noiseFade = 0; }
       if (!kind && noiseFade < 0.002) noiseFade = 0;
       const noiseOn = noiseFade > 0 && v && v.noise > 0.001;
-      // In the Custom theme it takes the Noise color and is drawn over the painted picture
+      // In the Custom theme it takes the Noise color and lies between the background and the shape
       // (normal blending, so dark noise shows on a pale background).
       const custom = phosphor && state.display.theme === 3;
-      composite(dt);
-      if (noiseOn) {
+      noiseLit += ((phosphor && state.viz !== 'none' ? 1 : 0) - noiseLit) * (1 - Math.exp(-dt / 0.6));
+      shapeLight.wanted = noiseOn;
+      const ink = custom ? particleInk() : light;
+      const noise = noiseOn ? drawNoise(noiseShown, v, dt, ink, !custom) : null;   // (in Custom the light has no color of its own)
+      composite(dt, noise);
+      if (noiseOn && !(noise && phosphor)) {   // without WebGL2: over the picture, with no glow and no burn-in
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.globalCompositeOperation = custom ? 'source-over' : 'lighter';
-        drawNoise(noiseShown, v, dt, custom ? particleInk() : light);
+        if (noise) g.drawImage(noise, 0, 0, canvas.width, canvas.height); else drawMist(g, v, dt, ink);
         g.globalCompositeOperation = 'source-over';
       }
     }
@@ -4868,7 +5056,7 @@
       `&glow=${n(d.glow)}&burnIn=${n(d.burnIn)}`;
     if (d.theme === 3) {
       const keep = (v, words) => (words.includes(v) ? v : hex6(v));
-      look += `&themeBackground=${hex6(d.themeBackground || '#000000')}&themeLines=${keep(d.themeLines, ['rainbow', 'sound'])}` +
+      look += `&themeBackground=${hex6(d.themeBackground || '#000000')}&themeGradient=${d.themeGradient ? 1 : 0}&themeLines=${keep(d.themeLines, ['rainbow', 'sound'])}` +
         `&themeGlow=${keep(d.themeGlow, ['rainbow', 'lines'])}&themeNoise=${keep(d.themeNoise || 'lines', ['rainbow', 'lines'])}`;
     }
     if (pictureAllowed) look += `&pictureAllowed=${encodeURIComponent(JSON.stringify(pictureAllowed))}`;
@@ -4881,7 +5069,7 @@
   const instrumentLink = (it) => `${SHARE_BASE}#v=${SHARE_VERSION}&instruments=${encodeURIComponent(JSON.stringify(ownNamed(it.id)))}`;
   // One part of a link's fragment ('sound' or 'picture'), as a fragment; '' if it has none.
   // Neither part has the link's name (linkName reads it).
-  const PICTURE_KEYS = ['shape', 'noisePicture', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'themeBackground', 'themeLines',
+  const PICTURE_KEYS = ['shape', 'noisePicture', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'themeBackground', 'themeGradient', 'themeLines',
                         'themeGlow', 'themeNoise', 'pictureAllowed'];
   function partOf(fragment, part) {
     const pairs = fragment.split('&').filter((pair) => {
@@ -5003,6 +5191,7 @@
     };
     if (change.theme === 3) {
       change.themeBackground = hex('themeBackground', '#000000');
+      change.themeGradient = p.get('themeGradient') === '1';
       change.themeLines = word('themeLines', ['rainbow', 'sound'], D.themeLines);
       change.themeGlow = word('themeGlow', ['rainbow', 'lines'], D.themeGlow);
       change.themeNoise = word('themeNoise', ['rainbow', 'lines'], D.themeNoise);
@@ -5177,11 +5366,12 @@
     return PRESET_SOUNDS.find(({ spec }) => Object.keys(spec).every((key) => JSON.stringify(canon(spec[key])) === JSON.stringify(canon(state.spec[key])))) || null;
   }
   const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
-  function pictureTile(label, shape, theme, lines, background) {
+  function pictureTile(label, shape, theme, lines, background, gradient) {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tile', innerHTML: SHAPE_ART[shape] });
     const svg = b.querySelector('svg'), rainbow = lines === 'rainbow', dark = theme === 0;
     if (lines === 'sound') { lines = '#8fb8ff'; if (theme !== 1 && theme !== 2) b.classList.add('multi'); }
     svg.style.background = theme === 3 ? background : dark ? '#0b0b0c' : theme === 2 && !rainbow ? lines : '#f4f4f2';
+    if (theme === 3 && gradient) svg.style.backgroundImage = gradientCss(background);
     svg.style.color = theme === 3 ? (rainbow ? '#d98fff' : lines) : dark ? (rainbow ? '#d98fff' : lines) : '#1b1b1b';
     b.append(Object.assign(document.createElement('span'), { textContent: label }));
     return b;
@@ -5234,7 +5424,7 @@
       if (preset) b = pictureTile(name, preset.viz, preset.display.theme, preset.display.fromSound ? 'sound' : preset.display.rainbow ? 'rainbow' : preset.display.color);
       else {
         const p = new URLSearchParams(saved.link), theme = Number(p.get('theme')), word = (v) => (v === 'rainbow' || v === 'sound' ? v : `#${v}`);
-        b = pictureTile(name, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('fromSound') === '1' ? 'sound' : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`);
+        b = pictureTile(name, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('fromSound') === '1' ? 'sound' : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`, p.get('themeGradient') === '1');
       }
       b.addEventListener('click', () => (preset ? applyPreset('picture', key) : loadSaved(saved)));
       el = document.createElement('div');
