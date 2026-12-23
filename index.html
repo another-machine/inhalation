@@ -79,7 +79,7 @@
      layer multiplies the white background to the chosen color. */
   /* The timeline (Picture → Timeline, code names strip): over the bottom of the picture,
      above the bar, on a see-through band whose edges fade out. */
-  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px); width: 100%; height: 96px;
+  #strip { position: fixed; left: 0; right: 0; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); width: 100%; height: 96px;
            box-sizing: content-box; padding: 20px 0;
            background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0.5) 20px, rgba(0,0,0,0.58) 50%, rgba(0,0,0,0.5) calc(100% - 20px), rgba(0,0,0,0));
            pointer-events: none; opacity: 0; transition: opacity 0.8s ease, bottom 0.3s ease; z-index: 1; }
@@ -103,12 +103,11 @@
   .icon-btn:hover { background: var(--card-hover); }
   .icon-btn:disabled { opacity: 0.35; cursor: default; background: none; }
   .icon-btn[aria-pressed="true"] { background: var(--sel-bg); color: var(--accent); }
-  .playbar { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom));
-         width: min(860px, calc(100% - 24px)); display: grid; align-items: center; padding: 6px 8px;
+  .playbar { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; align-items: center;
+         padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
          grid-template-columns: minmax(0, 1fr) 72px auto 72px minmax(0, 1fr);   /* Play is in the center */
-         border-radius: 18px; background: var(--bar-bg); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+         background: var(--bar-bg);
          backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); }
-  body.chrome-off .playbar { transform: translate(-50%, 8px); }
   .play-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent);
               display: grid; place-items: center; cursor: pointer; flex: none; }
   .play-btn svg { width: 22px; height: 22px; stroke: none; fill: currentColor; }
@@ -136,7 +135,7 @@
   body.together .together-label { display: inline; }
   body.together #auto-regen { display: none; }
   body.together .auto-chip { pointer-events: none; }
-  .notes { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px);
+  .notes { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 66px);
            width: min(600px, calc(100% - 24px)); display: grid; gap: 6px; justify-items: center; pointer-events: none; }
   .notes p { margin: 0; padding: 7px 14px; border-radius: 12px; background: var(--bar-bg); border: 1px solid var(--line); font-size: 13px;
              backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); text-align: center; }
@@ -146,21 +145,21 @@
            border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
            font-size: 13px; z-index: 6; pointer-events: none; transition: opacity 400ms; }
   @media (min-width: 900px) {
-    body.panel-open .playbar { left: calc((100% - var(--panel-w)) / 2); width: min(860px, calc(100% - var(--panel-w) - 24px)); }
+    body.panel-open .playbar { right: var(--panel-w); }
     body.panel-open .notes { left: calc((100% - var(--panel-w)) / 2); }
     body.panel-open #strip { right: auto; width: calc(100% - var(--panel-w)); }
   }
   /* Phones: the scene on its own line over five equal places, Play in the middle. */
   @media (max-width: 640px) {
-    .playbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr); row-gap: 6px; padding: 10px 8px 8px; }
+    .playbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr); row-gap: 6px; padding-top: 12px; }
     .playbar > * { grid-row: 2; }
     .playbar > .bar-scene { grid-row: 1; grid-column: 1 / -1; text-align: center; }
     .playbar > .auto-chip { grid-column: 1; justify-self: center; margin: 0; }
     .playbar > #bar-more { justify-self: center; }
     .play-btn { width: 56px; height: 56px; }
     .icon-btn { width: 44px; height: 44px; }
-    #strip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 126px); }
-    .notes { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 126px); }
+    #strip { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 120px); }
+    .notes { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 120px); }
   }
 
   /* On phones the sheet covers the place over the bar: notes show at the top. */
