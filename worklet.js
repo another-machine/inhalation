@@ -3,14 +3,14 @@
 // Defines globalThis.InHalationWasm.
 (function () {
   const VOICE_FLOATS = 68; // frequency, amplitude, pan, roughness/progress, waveform[64]; then an int, the instrument
-  // ih_traits (in_halation_c.h): these doubles, then these ints, no padding. The size and
+  // ih_traits (in_halation_c.h): these doubles, then these ints, then 4 bytes of padding. The size and
   // offsets are checked in in_halation_c.cpp.
-  const TRAIT_DOUBLES = ['volume', 'light', 'energy', 'padLength', 'padDrift', 'padOverlap', 'padWidth',
+  const TRAIT_DOUBLES = ['volume', 'light', 'chordLength', 'padDrift', 'padOverlap', 'padWidth',
     'motifDensity', 'motifNoteLength', 'motifArticulation', 'motifReverb', 'noiseTone', 'noisePan', 'noiseWidth',
     'motifLevel', 'padLevel', 'noiseLevel', 'motifFxAmount', 'padFxAmount', 'noiseFxAmount'];
   const TRAIT_INTS = ['padOctaveLow', 'padOctaveHigh', 'padTransition', 'motifOctaveLow', 'motifOctaveHigh',
     'noiseSweep', 'motifFx', 'padFx', 'noiseFx'];
-  const TRAITS_SIZE = 200;
+  const TRAITS_SIZE = 192;
 
   function utf8Decode(bytes) {
     let out = '';
@@ -164,7 +164,8 @@
       const mainInstrument = [...count].reduce((a, b) => (b[1] > a[1] ? b : a), [-1, 0])[0];
       const pool = [];
       for (let i = 0; i < x.ih_scene_pool_count(e); i++) pool.push(x.ih_scene_pool_at(e, i));
-      return { key: this.string(x.ih_scene_key(e)), tempo: x.ih_scene_tempo(e), chords, pool, mainInstrument };
+      const harmony = ['', 'chords', 'pairs', 'drone'][x.ih_scene_harmony(e)];
+      return { key: this.string(x.ih_scene_key(e)), harmony, chords, pool, mainInstrument };
     }
 
     /** Renders 128 frames into two Float32Arrays. */
@@ -300,8 +301,9 @@ if (typeof registerProcessor === 'function') {
         } else if (msg.type === 'ownInstruments') {
           this.ng.setOwnInstruments(msg.list);
         } else if (msg.type === 'quiet') {
-          // The instrument editor's keys while paused: a scene to play them over (nothing else changes).
-          if (!this.playing) { this.silent = false; this.ng.play(msg.query, 0.5); }
+          // A silent scene to play keys and examples over while paused (nothing else changes), or, with
+          // `over`, in place of the scene that plays (the page sends `play` after the example).
+          if (!this.playing || msg.over) { this.silent = false; this.ng.play(msg.query, 0.5); }
         } else if (msg.type === 'instrumentCount') {
           this.port.postMessage({ type: 'instrumentCount', chords: this.ng.instrumentCount(0), melody: this.ng.instrumentCount(1) });
         }
