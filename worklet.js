@@ -239,6 +239,8 @@ if (typeof registerProcessor === 'function') {
       this.tl = null;         // {k, start, frames, seeking}
       this.fade = 1;          // output gain after a join (0 → 1)
       this.hold = 0;          // frames of silence when the audio ran ahead of the clock
+      this.silent = false;    // after the sleep timer, until the next play
+      this.sleepFrames = 0;   // frames until the sleep timer stops the sound (0 = off)
       this.port.onmessage = (event) => this.handle(event.data);
     }
 
@@ -256,6 +258,7 @@ if (typeof registerProcessor === 'function') {
         } else if (msg.type === 'play') {
           this.query = msg.query;
           this.playing = true;
+          this.silent = false;
           if (this.together) { this.join(); return; }
           this.autoLeft = this.autoFrames;   // the countdown restarts when the scene changes
           const scene = this.ng.play(msg.query, msg.randomSeed);
@@ -272,8 +275,11 @@ if (typeof registerProcessor === 'function') {
           this.ng.setVolume(msg.value);
         } else if (msg.type === 'sweep') {
           this.ng.setSweep(msg.value);
+        } else if (msg.type === 'sleep') {
+          this.sleepFrames = Math.round(msg.seconds * sampleRate);
         } else if (msg.type === 'pause') {
           this.playing = false;
+          this.sleepFrames = 0;
           this.tl = null;
           this.fade = 1;
           this.ng.pause();
@@ -295,7 +301,7 @@ if (typeof registerProcessor === 'function') {
           this.ng.setOwnInstruments(msg.list);
         } else if (msg.type === 'quiet') {
           // The instrument editor's keys while paused: a scene to play them over (nothing else changes).
-          if (!this.playing) this.ng.play(msg.query, 0.5);
+          if (!this.playing) { this.silent = false; this.ng.play(msg.query, 0.5); }
         } else if (msg.type === 'instrumentCount') {
           this.port.postMessage({ type: 'instrumentCount', chords: this.ng.instrumentCount(0), melody: this.ng.instrumentCount(1) });
         }
@@ -384,6 +390,22 @@ if (typeof registerProcessor === 'function') {
             this.fade = Math.min(1, this.fade + 1 / (2 * sampleRate));
             left[j] *= this.fade;
             right[j] *= this.fade;
+          }
+        }
+        if (this.silent) { left.fill(0); right.fill(0); }
+        if (this.playing && this.sleepFrames > 0) {   // the last 30 s fade out
+          const span = 30 * sampleRate;
+          if (this.sleepFrames < span) for (let j = 0; j < 128; ++j) {
+            const g = Math.max(0, (this.sleepFrames - j) / span) ** 2;
+            left[j] *= g;
+            right[j] *= g;
+          }
+          if ((this.sleepFrames -= 128) <= 0) {
+            this.sleepFrames = 0;
+            this.playing = false;
+            this.silent = true;   // the engine's own fade after a pause stays unheard
+            this.ng.pause();
+            this.port.postMessage({ type: 'slept' });
           }
         }
       }

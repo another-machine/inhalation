@@ -9,9 +9,9 @@
 <title>in halation</title>
 <style>
   /* The visualization fills the screen. Over it: a top bar (the name; Listen, Share and
-     Fine-tune), a bottom bar (Play, Regen, Keep sound, the scene, Volume, Auto regen, more),
+     Create), a bottom bar (Play, Regen, Keep sound, the scene, Volume, Auto regen, more),
      and one panel (a right-hand panel on wide screens, a bottom sheet on phones) with the
-     Fine-tune list, its sections, the Library and the Settings. The controls' accent is the
+     Create list, its sections, the Library and the Settings. The controls' accent is the
      picture's light color (--light, set by script). */
   :root {
     --black: #000;
@@ -125,6 +125,7 @@
   .bar-scene { flex: 1; min-width: 0; display: grid; padding: 0 8px; }
   #scene-meta { font: 500 15px/1.25 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .chords { color: var(--dim); font: 12px var(--mono); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #scene-key:empty, #scene-chords:empty { display: none; }
   .chords span + span::before { content: "·"; margin: 0 0.5em; opacity: 0.5; }
   .bar-volume { display: flex; align-items: center; gap: 6px; width: 150px; flex: none; color: var(--dim); }
   .bar-volume .row { flex: 1; display: block; }
@@ -157,14 +158,27 @@
   /* Phones: the scene on its own line over the buttons; a shorter volume slider. */
   @media (max-width: 640px) {
     .playbar { flex-wrap: wrap; gap: 4px; padding: 8px 8px 6px; }
-    .bar-scene { order: -1; flex-basis: 100%; padding: 0 6px 2px; }
+    .bar-scene { order: -2; flex: 1 1 calc(100% - 60px); padding: 0 6px 2px; }
+    .play-btn { order: -1; }
     .bar-volume { flex: 1; width: auto; min-width: 0; gap: 4px; }
     .play-btn { width: 44px; height: 44px; }
-    .icon-btn { width: 36px; height: 36px; }
-    .auto-chip { padding: 0 4px; gap: 4px; }
+    .bar-volume input[type="range"] { height: 44px; }
+    .icon-btn { width: 44px; height: 44px; }
+    .top-actions { gap: 0; }
+    .icon-btn.text-icon { padding: 0 9px 0 7px; gap: 5px; }
+    .auto-chip { padding: 0 4px; gap: 4px; height: 44px; }
     #strip { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); }
     .notes { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 112px); }
   }
+
+  @media (max-width: 350px) { .icon-btn.text-icon span { font-size: 12.5px; } .brand { font-size: 14px; } }
+  /* On phones the sheet covers the place over the bar: notes show under the top bar. */
+  @media (max-width: 899px) {
+    body.panel-open .notes { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 58px); z-index: 6; }
+    body.panel-open #hint-start { display: none; }
+  }
+  /* Listen has fewer controls: Keep sound shows in Create, or while it is on. */
+  body.listening #freeze-btn[aria-pressed="false"] { display: none; }
 
   /* ---- the panel ---- */
   .panel {
@@ -195,18 +209,18 @@
   .panel-head #panel-back[hidden] { display: block !important; visibility: hidden; }
   @media (min-width: 900px) { .panel-head { top: calc(-1 * max(12px, env(safe-area-inset-top))); } }
 
-  /* The Fine-tune list: groups of rows (icon, name, a check at the open section, a chevron). */
+  /* The Create list: groups of rows (icon, name, a check at the open section, a chevron). */
   .index { display: grid; gap: 18px; }
   .index h3 { margin: 0 0 6px 4px; font: 600 12px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
   .index ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; border-radius: 14px; overflow: hidden; background: var(--line); }
-  .index button { width: 100%; display: grid; grid-template-columns: 24px 1fr auto 18px; align-items: center; gap: 12px; padding: 13px 14px;
+  .index nav button { width: 100%; display: grid; grid-template-columns: 24px 1fr auto 18px; align-items: center; gap: 12px; padding: 13px 14px;
                   border: 0; background: var(--surface); background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink);
                   font: 500 15px var(--body); text-align: left; cursor: pointer; }
-  .index button:hover { background: var(--card-hover); }
-  .index button svg { color: var(--dim); }
-  .index button .sub { color: var(--dim); font-size: 13px; font-weight: 400; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .index button[aria-current="true"] { color: var(--accent); background: var(--sel-bg); }
-  .index button[aria-current="true"] svg { color: var(--accent); }
+  .index nav button:hover { background: var(--card-hover); }
+  .index nav button svg { color: var(--dim); }
+  .index nav button .sub { color: var(--dim); font-size: 13px; font-weight: 400; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .index nav button[aria-current="true"] { color: var(--accent); background: var(--sel-bg); }
+  .index nav button[aria-current="true"] svg { color: var(--accent); }
 
   .pane { display: grid; gap: 14px; }
   .section-pick { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 14px; border: 0; border-radius: 10px;
@@ -262,6 +276,13 @@
   .row > input[type="range"], .row > .dual { grid-area: slider; }
   .row-more { grid-area: more; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--dim); cursor: pointer;
               display: grid; place-items: center; padding: 0; }
+  .row-more { position: relative; }
+  .row-more::after { content: ""; position: absolute; inset: -9px; }   /* a 44 px target */
+  @media (pointer: coarse) { .pick, .range-btn { height: 40px; } .seg button { height: 38px; } input[type="range"] { height: 40px; } }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root { --panel-on-dark: var(--surface) !important; --panel-on-pale: var(--surface) !important; --bar-on-dark: var(--surface) !important; --bar-on-pale: var(--surface) !important; }
+  }
+  @media (prefers-contrast: more) { :root { --dim: var(--ink) !important; --line: color-mix(in srgb, var(--ink) 55%, transparent) !important; } }
   .row-more svg { width: 16px; height: 16px; transition: transform 160ms ease; }
   .row-more[aria-expanded="true"] svg { transform: rotate(180deg); }
   .row-more:hover { background: var(--card-hover); color: var(--ink); }
@@ -299,9 +320,13 @@
   .range-btn:disabled { opacity: 0.4; cursor: default; }
   .pick.auto-pick { border-style: dashed; }
   .picks .gap { flex-basis: 100%; height: 0; }
-  /* The sounds of a layer: two columns of check rows (the chord sounds in groups, by range). */
-  .picks.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .picks.checks .pick { display: flex; align-items: center; gap: 8px; height: 38px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+  /* The sounds of a layer: a check row and a play button for each (the chord sounds in groups, by range). */
+  .picks.checks { display: grid; gap: 2px; }
+  .sound-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; }
+  .picks.checks .pick { display: flex; align-items: center; gap: 12px; height: 44px; font-size: 14px; text-align: left; overflow: hidden; border-color: transparent; background: none; }
+  .picks.checks .pick[aria-pressed="true"] { background: var(--sel-bg); }
+  .hear, .own-list .icon-btn.hear { width: 44px; height: 44px; color: var(--dim); }
+  .hear[aria-pressed="true"] { color: var(--accent); background: none; }
   .picks.checks .pick::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--dim); flex: none; }
   .picks.checks .pick[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent);
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 80%, transparent); }
@@ -311,14 +336,14 @@
   .own { display: grid; gap: 8px; }
   .own-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .own-list[hidden], .own .switch[hidden] { display: none; }
-  .own-list li { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 6px; }
-  .own-list .pick { display: flex; align-items: center; gap: 8px; height: 38px; text-align: left; }
+  .own-list li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 4px; }
+  .own-list .pick { display: flex; align-items: center; gap: 12px; height: 44px; font-size: 14px; text-align: left; }
   .own-list .pick span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
   .own-list .pick::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--dim); flex: none; }
   .own-list .pick[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent);
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 80%, transparent); }
   .own-list .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .own-list .icon-btn { width: 38px; height: 38px; }
+  .own-list .icon-btn { width: 44px; height: 44px; }
   .own-name { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
   .own-name input[type="text"] { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
                                  font: 500 16px var(--body); padding: 0 14px; min-width: 0; }
@@ -480,6 +505,38 @@
   .pictures .tile:hover { background: var(--card-hover); }
   .pictures .tile svg { width: 100%; height: 52px; padding: 9px 0; stroke-width: 1.3; }
   .pictures .tile[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  /* Listen, Adjust: a name, and a slider between two icons. */
+  .adjust { gap: 10px; padding: 14px 16px 10px; }
+  .adjust label { display: block; font: 500 15px var(--body); }
+  .adjust .ends { display: grid; grid-template-columns: 24px 1fr 24px; gap: 12px; align-items: center; color: var(--dim); }
+  .adjust .ends svg { width: 24px; height: 24px; }
+  .adjust input { height: 44px; }
+  .soft-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .soft-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px;
+              background: var(--card-hover); color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
+  .soft-btn svg { width: 18px; height: 18px; color: var(--accent); }
+  .soft-btn:hover:not(:disabled) { background: var(--sel-bg); }
+  .soft-btn:disabled { opacity: 0.4; cursor: default; }
+  .seg.icons button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; }
+  .seg.icons svg { width: 17px; height: 17px; }
+  /* Create: the name, Save and Share over the list. */
+  .make { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .make input, .name-field { grid-column: 1 / -1; height: 48px; min-width: 0; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+                color: var(--ink); font: 600 17px var(--body); padding: 0 14px; }
+  .make input::placeholder { color: var(--dim); font-weight: 500; opacity: 1; }
+  .name-field { height: 44px; font: 500 16px var(--body); }
+  #create-list { display: grid; gap: 18px; }
+  /* A shared link: what it is, a large Play, Save. */
+  #shared { width: min(340px, calc(100vw - 32px)); padding: 28px 24px 22px; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); color: var(--ink);
+            backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); text-align: center; }
+  #shared[open] { display: grid; justify-items: center; gap: 14px; }
+  #shared::backdrop { background: rgb(0 0 0 / 0.35); }
+  #shared h2 { margin: 0; font: 600 24px/1.2 var(--body); overflow-wrap: anywhere; }
+  #shared .note:empty { display: none; }
+  #shared-kind { margin: 0; color: var(--dim); font-size: 14px; }
+  #shared .play-btn { width: 84px; height: 84px; border-radius: 50%; margin: 6px 0; order: 0; }
+  #shared .play-btn svg { width: 38px; height: 38px; }
+  #shared-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; }
   /* Library. */
   .lib-top { display: flex; align-items: center; gap: 10px; }
   .lib-top .seg { flex: 1; }
@@ -561,6 +618,16 @@
   <symbol id="i-noise" viewBox="0 0 24 24"><path d="M3 12h1.5l1.5-4 2 9 2-12 2 14 2-10 2 7 1.5-4H21"/></symbol>
   <symbol id="i-texture" viewBox="0 0 24 24"><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="13" cy="5" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="16" cy="17" r="1" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/></symbol>
   <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-slow" viewBox="0 0 24 24"><path d="M2.5 12c3.2-6 6.3-6 9.5 0s6.3 6 9.5 0"/></symbol>
+  <symbol id="i-fast" viewBox="0 0 24 24"><path d="M2 12c1.1-6 2.2-6 3.3 0s2.2 6 3.4 0 2.2-6 3.3 0 2.2 6 3.3 0 2.2-6 3.4 0 2.2 6 3.3 0"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M12 3.5c-3 0-5 2.4-5 5.5v4.5L5 17h14l-2-3.5V9c0-3.1-2-5.5-5-5.5z"/><path d="M10 19.5a2 2 0 0 0 4 0M4 4l16 16"/></symbol>
+  <symbol id="i-calm" viewBox="0 0 24 24"><path d="M3 12h18"/></symbol>
+  <symbol id="i-near" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 6v12l9.5-6z" fill="currentColor"/></symbol>
   <symbol id="i-together" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 14.6c2.6-.6 5 .8 6 4"/></symbol>
   </defs>
 </svg>
@@ -573,11 +640,20 @@
 <header class="topbar chrome" id="topbar">
   <span class="brand">in halation</span>
   <div class="top-actions">
-    <button type="button" class="icon-btn text-icon" id="open-listen" aria-controls="panel" aria-expanded="false" title="Listen: finished sounds to play"><svg aria-hidden="true"><use href="#i-listen"/></svg><span>Listen</span></button>
-    <button type="button" class="icon-btn" id="share-btn" aria-label="Share" title="Share: a link that opens in halation with this sound and look"><svg><use href="#i-share"/></svg></button>
-    <button type="button" class="icon-btn" id="open-finetune" aria-label="Fine-tune" aria-controls="panel" aria-expanded="false" title="Fine-tune"><svg><use href="#i-tune"/></svg></button>
+    <button type="button" class="icon-btn text-icon" id="open-listen" aria-controls="panel" aria-expanded="false" title="Listen: play a sound and adjust it"><svg aria-hidden="true"><use href="#i-listen"/></svg><span>Listen</span></button>
+    <button type="button" class="icon-btn text-icon" id="open-create" aria-controls="panel" aria-expanded="false" title="Create: every setting of the sound and the picture"><svg aria-hidden="true"><use href="#i-tune"/></svg><span>Create</span></button>
+    <button type="button" class="icon-btn" id="share-btn" aria-label="Share" title="Share: a link that opens this sound and picture"><svg aria-hidden="true"><use href="#i-share"/></svg></button>
   </div>
 </header>
+
+<dialog id="shared" aria-labelledby="shared-name">
+  <button type="button" class="icon-btn" id="shared-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  <p id="shared-kind"></p>
+  <h2 id="shared-name"></h2>
+  <button type="button" class="play-btn" id="shared-play" aria-label="Play" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+  <button type="button" class="soft-btn" id="shared-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
+  <p class="note" id="shared-note"></p>
+</dialog>
 
 <div class="notes chrome">
   <p class="hint" id="hint-start" hidden>Tap Play to start.</p>
@@ -591,8 +667,8 @@
   <button type="button" class="icon-btn" id="regen-btn" disabled aria-label="Regen" title="Regen: a new scene inside the allowed values"><svg><use href="#i-dice"/></svg></button>
   <button type="button" class="icon-btn" id="freeze-btn" aria-pressed="false" aria-label="Keep sound" title="Keep sound: Regen keeps the key, tempo, sounds and effects, and plays new notes"><svg><use href="#i-lock"/></svg></button>
   <div class="bar-scene">
-    <span id="scene-meta">Loading the engine…</span>
-    <span class="chords" id="scene-chords"></span>
+    <span id="scene-meta">Loading…</span>
+    <span class="chords"><span id="scene-key"></span><span id="scene-chords"></span></span>
   </div>
   <div class="bar-volume"><svg aria-hidden="true"><use href="#i-volume"/></svg><div class="row" data-key="volume"></div></div>
   <label class="auto-chip" title="Auto regen: a new scene after this time (the countdown shows the time left)">
@@ -614,11 +690,18 @@
 <aside class="panel" id="panel" aria-label="Controls">
   <button class="grip" id="grip" aria-label="Hide controls"></button>
   <div class="panel-head">
-    <button type="button" class="icon-btn" id="panel-back" aria-label="Back to Fine-tune"><svg><use href="#i-left"/></svg></button>
-    <h2><span id="panel-title">Fine-tune</span><button type="button" class="section-pick" id="section-pick" aria-haspopup="menu" aria-expanded="false" hidden><span></span><svg><use href="#i-down"/></svg></button></h2>
+    <button type="button" class="icon-btn" id="panel-back" aria-label="Back to Create"><svg><use href="#i-left"/></svg></button>
+    <h2><span id="panel-title">Create</span><button type="button" class="section-pick" id="section-pick" aria-haspopup="menu" aria-expanded="false" hidden><span></span><svg><use href="#i-down"/></svg></button></h2>
     <button type="button" class="icon-btn" id="collapse" aria-label="Hide controls"><svg><use href="#i-close"/></svg></button>
   </div>
-  <nav class="index" id="finetune-index" aria-label="Sections"></nav>
+  <div class="index" id="create-index">
+    <div class="make">
+      <input type="text" id="make-name" maxlength="40" autocomplete="off" aria-label="Name" enterkeyhint="done">
+      <button type="button" class="soft-btn" id="make-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
+      <button type="button" class="soft-btn" id="make-share"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
+    </div>
+    <nav id="create-list" aria-label="Sections"></nav>
+  </div>
   <form id="settings-form" autocomplete="off">
     <section class="pane" id="pane-tuning" data-tab="tuning" data-name="Tuning" hidden>
       <div class="group">
@@ -689,6 +772,7 @@
           </div>
           <div class="keys" id="own-keys" role="group" aria-label="Keys"></div>
         </div>
+        <div class="card"><label class="switch" for="own-use"><span>Use in this sound</span><input type="checkbox" id="own-use" role="switch"></label></div>
         <div class="stack" id="own-rows"></div>
         <div class="add-row">
           <button type="button" class="add-btn" id="own-share">Share</button>
@@ -808,9 +892,10 @@
     <section class="pane" id="pane-listen" data-tab="listen" data-name="Listen" hidden>
       <div class="group">
         <div class="lib-top">
-          <div class="seg two" role="tablist" aria-label="Listen">
-            <button type="button" role="tab" id="listen-tab-home" aria-controls="listen-home" aria-selected="true">Home</button>
-            <button type="button" role="tab" id="listen-tab-presets" aria-controls="listen-presets" aria-selected="false">Presets</button>
+          <div class="seg icons" role="tablist" aria-label="Listen">
+            <button type="button" role="tab" id="listen-tab-home" aria-controls="listen-home" aria-selected="true"><svg aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+            <button type="button" role="tab" id="listen-tab-presets" aria-controls="listen-presets" aria-selected="false"><svg aria-hidden="true"><use href="#i-grid"/></svg>Presets</button>
+            <button type="button" role="tab" id="listen-tab-adjust" aria-controls="listen-adjust" aria-selected="false"><svg aria-hidden="true"><use href="#i-tune"/></svg>Adjust</button>
           </div>
           <button type="button" class="text-btn" id="home-edit" aria-pressed="false">Edit</button>
         </div>
@@ -829,6 +914,14 @@
           </div>
           <p class="subhead"><span data-info="Changes only the picture. The sound continues.">Pictures</span></p>
           <div class="pictures" id="listen-pictures" role="group" aria-label="Pictures"></div>
+        </div>
+        <div class="group" id="listen-adjust" role="tabpanel" aria-labelledby="listen-tab-adjust" hidden>
+          <div class="card adjust" id="adjust-rows"></div>
+          <div class="soft-row">
+            <button type="button" class="soft-btn" id="adjust-reset"><svg aria-hidden="true"><use href="#i-undo"/></svg><span>Reset</span></button>
+            <button type="button" class="soft-btn" id="adjust-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
+            <button type="button" class="soft-btn" id="adjust-share"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
+          </div>
         </div>
       </div>
     </section>
@@ -851,7 +944,7 @@
           <button type="button" class="text-btn" id="recent-more" hidden></button>
         </div>
         <div id="lib-saved-pane">
-          <p class="subhead"><span data-info="Saved sounds: pitch, instruments, movement, space and mix. Load changes the sound only.">Sounds</span></p>
+          <p class="subhead"><span data-info="Saved sounds, each with the picture it had.">Sounds</span></p>
           <ul class="saved" id="saved-sound"></ul>
           <p class="subhead"><span data-info="Saved pictures: shape, theme, colors, glow and particles. Load changes the picture only.">Pictures</span></p>
           <ul class="saved" id="saved-picture"></ul>
@@ -1049,7 +1142,7 @@
   const AUTO_CHOICES = [0, 0.5, 1, 3, 15, 60];   // minutes
   const autoFrom = (v) => (AUTO_CHOICES.includes(v) ? v : 3);
   const HISTORY_STORE = 'in-halation.history';
-  const TAB_STORE = 'in-halation.tab';          // the panel's view: 'index' (the Fine-tune list) or a section id
+  const TAB_STORE = 'in-halation.tab';          // the panel's view: 'index' (the Create list) or a section id
   const HOME_STORE = 'in-halation.home';        // { sound: [key], picture: [key] }; key = a preset id, or the `at` of a saved item
   const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link }]; link = a fragment with a Sound or a Picture
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
@@ -1106,6 +1199,8 @@
   }
   const randomSeed = () => Number((0.000001 + Math.random() * 0.999998).toFixed(6));
   function status(text) { $('status').textContent = text || ''; }
+  // A message that goes away.
+  function say(text, ms = 2400) { status(text); setTimeout(() => { if ($('status').textContent === text) status(''); }, ms); }
 
   // ---- settings <-> query string ------------------------------------------------
 
@@ -1319,20 +1414,16 @@
     showScene();
   }
 
+  const sceneName = () => (state.scene ? (chakraOn() ? state.scene.key : `${state.scene.key} · ${Math.round(state.scene.tempo)} bpm`) : '');
   function showScene() {
     const sc = state.scene;
     if (!sc) return;
     const chakra = chakraOn();
-    $('scene-meta').textContent = chakra ? sc.key : `${sc.key} · ${Math.round(sc.tempo)} bpm`;
+    $('scene-key').textContent = sceneName();
     $('scene-chords').replaceChildren(...(chakra ? ['Drone · bells · noise'] : sc.chords).map((c) => Object.assign(document.createElement('span'), { textContent: c })));
     $('seed-label').textContent = `Seed ${state.seed.toFixed(6)}`;
     if (state.spec && $('tempo-out')) { syncPicks(); syncMoodMap(); }   // Auto keys show the scene's values
-    if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: chakra ? sc.key : `${sc.key} · ${Math.round(sc.tempo)} bpm`, artist: 'in halation' });
-      } catch (e) { /* unsupported */ }
-    }
+    syncNow();
   }
 
   // ---- audio --------------------------------------------------------------------
@@ -1392,6 +1483,7 @@
       state.sceneSeed = m.scene.seed;
       showScene();
     }
+    else if (m.type === 'slept') pause();
     else if (m.type === 'joined') { if ($('status').textContent === 'Joining…') status(''); }
     else if (m.type === 'error') status(m.message);
   }
@@ -1405,7 +1497,7 @@
       state.playing = true;
       state.quiet = false;
       if (state.together) status('Joining…');
-      else if (!$('status').textContent.startsWith('Together is off')) status('');
+      else if (/^(Joining|Audio)/.test($('status').textContent)) status('');
       updatePlayButton();
       armAutoRegen();
     } catch (e) {
@@ -1417,10 +1509,23 @@
     if (!state.playing) return;
     state.node.port.postMessage({ type: 'pause' });
     state.playing = false;
+    state.sleepMinutes = state.sleepAt = 0;
     updatePlayButton();
     armAutoRegen();
     clearTimeout(state.suspendTimer);
     state.suspendTimer = setTimeout(() => { if (!state.playing) state.ctx.suspend(); }, 3000);
+  }
+
+  // The sleep timer: the sound fades out over its last 30 s, then stops. It runs in the worklet,
+  // on the audio clock, like Auto regen. Pause turns it off.
+  const sleepLeft = () => (state.sleepAt ? Math.max(1, (state.sleepAt - Date.now()) / 1000) : 0);
+  async function setSleep(minutes) {
+    if (minutes && !state.playing) await play();
+    if (minutes && !state.playing) return;
+    state.sleepMinutes = minutes;
+    state.sleepAt = minutes ? Date.now() + minutes * 60000 : 0;
+    if (state.node) state.node.port.postMessage({ type: 'sleep', seconds: minutes * 60 });
+    if (minutes) say(`The sound stops in ${minutes === 60 ? '1 hr' : `${minutes} min`}.`);
   }
 
   function setVolume(v) {
@@ -1459,7 +1564,7 @@
 
   let resetSection = () => {};   // set in buildControls
   let showView = () => {};       // set in buildControls
-  const LAST_VIEW_STORE = 'in-halation.lastView';   // the last section opened (marked in the Fine-tune list)
+  const LAST_VIEW_STORE = 'in-halation.lastView';   // the last section opened (marked in the Create list)
 
   // ---- allowed values -------------------------------------------------------------------
   // The spec (what Regen may pick; docs/config-design.md "The model"): per query key a fixed
@@ -2139,11 +2244,11 @@
     $('panel').classList.toggle('open', open);
     document.body.classList.toggle('panel-open', open);
     for (const v of TOP_VIEWS) $(`open-${v}`).setAttribute('aria-expanded', String(open && panelView === v));
-    $('open-finetune').setAttribute('aria-expanded', String(open && !TOP_VIEWS.includes(panelView)));
+    $('open-create').setAttribute('aria-expanded', String(open && !TOP_VIEWS.includes(panelView)));
     if (open) setChrome(true);
-    if (!open && document.activeElement && $('panel').contains(document.activeElement)) $(TOP_VIEWS.includes(panelView) ? `open-${panelView}` : 'open-finetune').focus();
+    if (!open && document.activeElement && $('panel').contains(document.activeElement)) $(TOP_VIEWS.includes(panelView) ? `open-${panelView}` : 'open-create').focus();
   }
-  const TOP_VIEWS = ['listen'];   // these have their own button in the top bar; the rest is Fine-tune
+  const TOP_VIEWS = ['listen'];   // these have their own button in the top bar; the rest is Create
   let panelView = 'index';   // set by showView
   // The bars over the picture: a tap on the picture hides or shows them. The first time they
   // hide, a note says how to get them back.
@@ -2284,13 +2389,15 @@
   };
   function buildSounds(row, key) {
     const [label, info] = SOUND_ROWS[key];
-    const pick = ([id, name]) => `<button type="button" class="pick" data-id="${id}">${name}</button>`;
+    const kind = key === 'padSounds' ? 'chords' : 'melody';
+    const pick = ([id, name]) => `<div class="sound-row"><button type="button" class="pick" data-id="${id}">${name}</button></div>`;
     const rows = key === 'motifSounds' ? SOUNDS.melody.map(pick).join('') :
       Object.entries(RANGES).map(([regs, name]) => [name, SOUNDS.chords.filter((c) => c[3].join() === regs)])
         .filter(([, list]) => list.length).map(([name, list]) => `<span class="range" data-range="${name}">${name}</span>` + list.map(pick).join('')).join('');
     row.innerHTML = `<div class="row-top"><span data-info="${info}">Sounds</span><output id="${key}-out"></output></div>` +
       `<div class="picks checks" role="group" aria-label="${label}">${rows}</div>`;
     foldRow(row, label);
+    row.querySelectorAll('.sound-row').forEach((r) => r.append(hearButton(kind, r.firstChild.dataset.id, r.textContent)));
     row.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
       const on = soundsOn(key), id = b.dataset.id;
       const next = on.includes(id) ? on.filter((x) => x !== id) : [...on, id];
@@ -2307,7 +2414,7 @@
       const low = (regs) => regs.some((r) => r !== 'high'), ids = [...list.filter((c) => low(c[3])).map(([id]) => id), ...mine.filter((x) => low(x.registers)).map((x) => x.id)];
       const hide = chakraOn() && ids.some((id) => on.includes(id));
       row.querySelector('[data-range="High"]').hidden = hide;
-      for (const [id, , , regs] of list) row.querySelector(`[data-id="${id}"]`).hidden = hide && !low(regs);
+      for (const [id, , , regs] of list) row.querySelector(`[data-id="${id}"]`).parentElement.hidden = hide && !low(regs);
       if (hide) { list = list.filter((c) => low(c[3])); mine = mine.filter((x) => low(x.registers)); }
     }
     const names = [...list.map(([id, name]) => [id, name]), ...mine.map((x) => [x.id, x.name])].filter(([id]) => on.includes(id)).map(([, name]) => name);
@@ -2326,7 +2433,7 @@
   function ownTick(kind, id, on) {
     const key = OWN_KEY[kind], now = state.spec[key].length ? state.spec[key] : SOUNDS[kind].map(([x]) => x);
     const next = on ? [...now, id] : now.filter((x) => x !== id);
-    setSpec(key, soundIds(key, next));
+    if (next.length) setSpec(key, soundIds(key, next));   // at least one stays
   }
   function buildOwn() {
     for (const kind of OWN_KINDS) {
@@ -2340,6 +2447,11 @@
     $('own-only').addEventListener('change', (e) => {
       const mine = state.spec.padSounds.filter((id) => ownOf(id));
       setSpec('padSounds', soundIds('padSounds', e.target.checked ? mine : [...SOUNDS.chords.map(([id]) => id), ...mine]));
+    });
+    $('own-use').addEventListener('change', (e) => {
+      const kind = ownKind(editing);
+      ownTick(kind, editing.id, e.target.checked);
+      $('own-use').checked = state.spec[OWN_KEY[kind]].includes(editing.id);   // the last sound stays on
     });
     buildOwnEditor();
   }
@@ -2359,7 +2471,7 @@
           const edit = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('edit'), title: 'Edit' });
           edit.setAttribute('aria-label', `Edit ${it.name}`);
           edit.addEventListener('click', () => ownOpen(it));
-          li.append(pick, edit);
+          li.append(pick, hearButton(kind, it.id, it.name), edit);
           return li;
         }));
       }
@@ -2400,7 +2512,7 @@
     for (let n = 2; names.has(label); n++) label = `${title} ${n}`;
     const item = ownClean(kind, { ...(mine || { ...SOUND_VALUES[id], from: id, color: built.at(-1) }), name: label,
                                   id: `my-${[...bytes].map((b) => chars[b % 36]).join('')}` });
-    if (!ownAdd(kind, item)) { status(`You can have ${OWN_MAX} sounds of your own here. Delete one first.`); return; }
+    if (!ownAdd(kind, item)) { say(`You can have ${OWN_MAX} sounds of your own here. Delete one first.`, 5000); return; }
     storeOwn();
     sendOwn();
     ownTick(kind, item.id, true);
@@ -2459,22 +2571,60 @@
   let keyId = 1000, quietTimer = 0;
   async function keyOn(k) {
     keyOff(k);
-    const ids = [], it = editing;
+    const ids = [], it = editing, kind = ownKind(it), major = (d) => KEY_STEPS[d % 7] + 12 * Math.floor(d / 7);
     keysHeld.set(k, ids);
-    try { await ensureAudio(); } catch (e) { status(`Audio could not start: ${e.message}.`); return; }
-    if (!state.node || keysHeld.get(k) !== ids || editing !== it) return;   // released, or audio is not ready yet
-    const kind = ownKind(it), major = (d) => KEY_STEPS[d % 7] + 12 * Math.floor(d / 7);
+    if (!await quietBegin() || keysHeld.get(k) !== ids || editing !== it) return;   // released, or audio is not ready yet
+    const notes = kind === 'chords' && keyChord ? [0, 2, 4].map((d, voice) => [major(k + d), voice]) : [[major(k), 1]];
+    for (const [semi, voice] of notes) ids.push(noteOn(kind, SOUNDS[kind].length + it.slot, 12 * (keyOctave + 1) + semi, voice));
+  }
+  function noteOn(kind, index, note, voice) {
+    keyId += 1;
+    state.node.port.postMessage({ type: 'auditionBegin', id: keyId, kind: OWN_KINDS.indexOf(kind), index, frequency: 440 * 2 ** ((note - 69) / 12), voice });
+    return keyId;
+  }
+  // The play button of a sound row: a C chord in the octave that suits the sound, or three struck notes.
+  let hearing = null;   // { button, ids, timers }
+  function hearEnd() {
+    if (!hearing) return;
+    hearing.timers.forEach(clearTimeout);
+    for (const id of hearing.ids) state.node.port.postMessage({ type: 'auditionEnd', id });
+    hearing.button.setAttribute('aria-pressed', 'false');
+    hearing = null;
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(quietEnd, 15000);
+  }
+  async function hear(kind, id, button) {
+    const same = hearing && hearing.button === button;
+    hearEnd();
+    if (same) return;
+    const h = hearing = { button, ids: [], timers: [] };
+    button.setAttribute('aria-pressed', 'true');
+    if (!await quietBegin()) { hearing = null; button.setAttribute('aria-pressed', 'false'); return; }
+    if (hearing !== h) return;
+    const mine = ownOf(id), at = SOUNDS[kind].findIndex(([x]) => x === id), index = mine ? SOUNDS[kind].length + mine.slot : at;
+    const regs = kind === 'chords' ? (mine ? mine.registers : SOUNDS.chords[at][3]) : [];
+    const base = kind === 'chords' ? (regs.includes('mid') ? 48 : regs[0] === 'low' ? 36 : 72) : 60;
+    if (kind === 'chords') [0, 4, 7].forEach((n, voice) => h.ids.push(noteOn(kind, index, base + n, voice)));
+    else [0, 7, 12].forEach((n, i) => h.timers.push(setTimeout(() => h.ids.push(noteOn(kind, index, base + n, 1)), i * 420)));
+    h.timers.push(setTimeout(hearEnd, kind === 'chords' ? 2600 : 2400));
+  }
+  function hearButton(kind, id, name) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn hear', innerHTML: icon('play'), title: 'Hear it' });
+    b.setAttribute('aria-label', `Hear ${name}`);
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => hear(kind, id, b));
+    return b;
+  }
+  // Audio for a key: while paused, a silent scene to play it over. False if audio cannot start.
+  async function quietBegin() {
+    try { await ensureAudio(); } catch (e) { status(`Audio could not start: ${e.message}.`); return false; }
+    if (!state.node) return false;
     if (!state.playing && !state.quiet) {
       state.node.port.postMessage({ type: 'quiet', query: `seed=0.5&light=0.5&energy=0.5&key=0&scale=4&padOverlap=0.74&padLevel=0&motifLevel=0&noiseLevel=0&volume=${state.settings.volume}` });
       state.quiet = true;
     }
     clearTimeout(quietTimer);
-    const notes = kind === 'chords' && keyChord ? [0, 2, 4].map((d, voice) => [major(k + d), voice]) : [[major(k), 1]];
-    for (const [semi, voice] of notes) {
-      ids.push(keyId += 1);
-      state.node.port.postMessage({ type: 'auditionBegin', id: keyId, kind: OWN_KINDS.indexOf(kind), index: SOUNDS[kind].length + it.slot,
-                                    frequency: 440 * 2 ** ((12 * (keyOctave + 1) + semi - 69) / 12), voice });
-    }
+    return true;
   }
   function keyOff(k) {
     const ids = keysHeld.get(k);
@@ -2538,6 +2688,7 @@
   function syncOwnEditor() {
     if (!editing) return;
     const it = editing, kind = ownKind(it), chords = kind === 'chords', rows = $('own-rows');
+    $('own-use').checked = state.spec[OWN_KEY[kind]].includes(it.id);
     if (builtFor !== it.id) {   // the rows of this kind
       builtFor = it.id;
       const picks = (key, label, info, items) => `<div class="picks-row" data-own="${key}"><div class="row-top"><span data-info="${info}">${label}</span></div>
@@ -2916,7 +3067,8 @@
       const lib = box.dataset.lib, match = matchingPreset(lib), was = presetOf(lib, chosen[lib]);
       box.querySelector('.preset-name').textContent = match ? match.name : was ? `Edited from ${was.name}` : 'Custom';
       const sub = $(`sub-${lib === 'picture' ? 'view' : lib}`);
-      if (sub) sub.textContent = chakraOn() && (lib === 'tuning' || lib === 'movement') ? '' : match ? match.name : was ? 'Edited' : 'Custom';
+      if (sub) sub.textContent = lib === 'tuning' && (chakraOn() || !match) ? $('scene-key').textContent
+        : chakraOn() && lib === 'movement' ? '' : match ? match.name : was ? 'Edited' : '';
       box.querySelector('[data-revert]').hidden = !!match || !was;
       box.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-selected', String(!!match && b.dataset.id === match.id)));
     });
@@ -3052,15 +3204,15 @@
     $('recent-more').addEventListener('click', () => { recentAll = !recentAll; renderRecent(); });
     $('lib-saved').addEventListener('click', () => libTab(true));
     for (const part of PARTS) $(`save-${part}`).addEventListener('click', () => libTab(true));
-    // The panel's views: the Fine-tune list (groups of sections), a section, the Library or the
+    // The panel's views: the Create list (groups of sections), a section, the Library or the
     // Settings. In a sound section or Picture the panel's title is a menu of the others.
     const VIEW_GROUPS = [['Sound', ['tuning', 'instruments', 'movement', 'space', 'mix']], ['Visual', ['view']], ['Session', ['library', 'settings']]];
     const VIEW_IDS = ['listen', 'instrument', ...VIEW_GROUPS.flatMap(([, ids]) => ids)];
     const nameOf = (id) => $(`pane-${id}`).dataset.name;
-    $('finetune-index').innerHTML = VIEW_GROUPS.map(([group, ids]) => `<section><h3>${group}</h3><ul>` +
+    $('create-list').innerHTML = VIEW_GROUPS.map(([group, ids]) => `<section><h3>${group}</h3><ul>` +
       ids.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
       '</ul></section>').join('');
-    $('finetune-index').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, true)));
+    $('create-index').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, true)));
     const SOUND_VIEWS = ['tuning', 'instruments', 'movement', 'space', 'mix', 'view'];
     $('section-pick').addEventListener('click', () => popMenu($('section-pick'),
       SOUND_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === panelView]), true));
@@ -3070,23 +3222,24 @@
       if (id !== 'instrument') { keysOff(); editing = null; builtFor = ''; }
       else syncOwnEditor();
       panelView = id;
-      $('finetune-index').hidden = id !== 'index';
+      document.body.classList.toggle('listening', TOP_VIEWS.includes(id));
+      $('create-index').hidden = id !== 'index';
       document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
-      const name = id === 'index' ? 'Fine-tune' : nameOf(id), pick = $('section-pick'), picks = SOUND_VIEWS.includes(id);
+      const name = id === 'index' ? 'Create' : nameOf(id), pick = $('section-pick'), picks = SOUND_VIEWS.includes(id);
       $('panel-title').textContent = name;
       $('panel-title').hidden = picks;
       pick.hidden = !picks;
       pick.firstElementChild.textContent = name;
       pick.setAttribute('aria-label', `Section: ${name}. Choose another`);
       $('panel-back').hidden = id === 'index' || id === 'listen';
-      $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : 'Back to Fine-tune');
+      $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : 'Back to Create');
       if (id !== 'index' && !TOP_VIEWS.includes(id)) store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
       const last = store.get(LAST_VIEW_STORE);
-      $('finetune-index').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === last)));
+      $('create-index').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === last)));
       store.set(TAB_STORE, id);
       $('panel').scrollTop = 0;
       if (panelOpen()) setPanel(true);
-      if (focus) (picks ? pick : $(id === 'index' ? 'finetune-index' : `pane-${id}`).querySelector('button') || $('panel-title')).focus({ preventScroll: true });
+      if (focus) (picks ? pick : $(id === 'index' ? 'create-list' : `pane-${id}`).querySelector('button') || $('panel-title')).focus({ preventScroll: true });
     };
     buildListen();
     showView(store.get(TAB_STORE) || 'listen');
@@ -3196,6 +3349,7 @@
     $('reset-btn').addEventListener('click', () => {
       const keep = state.seed;
       state.settings = parse('').traits;
+      setNow('', null);
       state.seed = keep;
       state.spec = specFrom(state.settings);
       storeSpec();
@@ -3205,7 +3359,7 @@
       soundChanged();
       recordStep('Reset to defaults');
     });
-    $('share-btn').addEventListener('click', () => shareUrl(state.together ? togetherLink() : shareLink(), $('share-btn')));
+    for (const id of ['share-btn', 'make-share', 'adjust-share']) $(id).addEventListener('click', shareNow);
     $('settings-form').addEventListener('submit', (e) => e.preventDefault());
     buildDisplayControls();
     // Screen readers: give each control its label's hover info as a description.
@@ -4393,7 +4547,7 @@
       const share = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('share') });
       share.setAttribute('aria-label', `Share ${item.label}`);
       share.title = 'Share';
-      share.addEventListener('click', () => shareUrl(savedLink(item), share));
+      share.addEventListener('click', () => shareUrl(savedLink(item), item.named ? item.label : ''));
       // Edit mode: only move (up, down) and delete, so a tap there never loads or shares.
       const swap = (a, x, y) => { [a[x], a[y]] = [a[y], a[x]]; };
       const change = (fn) => {
@@ -4409,7 +4563,7 @@
         return b;
       };
       if (savedEditing) {
-        li.append(swatchFor(item.link), what,
+        li.append(swatchFor(item.link), nameField(item),
           small('↑', `Move ${item.label} up`, () => change((next) => swap(next, i, list[n - 1].i)), n === 0),
           small('↓', `Move ${item.label} down`, () => change((next) => swap(next, i, list[n + 1].i)), n === list.length - 1),
           small('×', `Delete ${item.label}`, () => change((next) => next.splice(i, 1))));
@@ -4420,20 +4574,30 @@
     }));
   }
 
-  // Keeps one part of a fragment in Saved (the newest 30 of each part). A Sound is named by its
-  // scene (key · bpm), a Picture by its shape, theme and color.
-  function savePart(fragment, part, name) {
-    const link = partOf(fragment, part), scene = part === 'sound' ? soundName(link) : pictureName(link);
-    const label = name ? `${name} (${scene})` : scene;
+  // Keeps a Sound (with its Picture) or a Picture in Saved, the newest 30 of each. Without a name,
+  // a Sound is named by its scene (key · bpm), a Picture by its shape, theme and color.
+  function savePart(fragment, part, name, note) {
+    const picture = partOf(fragment, 'picture');
+    const link = part === 'sound' ? partOf(fragment, 'sound') + (picture ? `&${picture.replace(/^v=\d+&/, '')}` : '') : picture;
+    const scene = part === 'sound' ? soundName(link) : pictureName(link), label = name || (note ? `${note} (${scene})` : scene);
     let kept = 0;
     const at = Math.max(Date.now(), ...savedList().map((item) => item.at + 1));   // Home names a saved item by its `at`
-    const list = [{ at, label, link }, ...savedList()].filter((item) => savedPart(item) !== part || ++kept <= 30);
+    const list = [{ at, label, link, ...(name ? { named: true } : {}) }, ...savedList()].filter((item) => savedPart(item) !== part || ++kept <= 30);
     store.set(SAVED_STORE, JSON.stringify(list));
     renderSaved();
-    const text = savedList().length ? `Saved ${part}: ${label}.` : 'Saving is unavailable in this browser.';
-    status(text);
-    setTimeout(() => { if ($('status').textContent === text) status(''); }, 2000);
+    say(savedList().length ? `Saved: ${label}` : 'Saving is unavailable in this browser.');
     return at;
+  }
+  function renameSaved(at, label) {
+    store.set(SAVED_STORE, JSON.stringify(savedList().map((item) => (item.at === at ? { ...item, label, named: true } : item))));
+    renderSaved();
+  }
+  // The name of a saved item, as a field (while Edit is on).
+  function nameField(item) {
+    const input = Object.assign(document.createElement('input'), { type: 'text', className: 'name-field', maxLength: 40, value: item.label });
+    input.setAttribute('aria-label', 'Name');
+    input.addEventListener('change', () => { const text = cleanName(input.value); if (text) renameSaved(item.at, text); else input.value = item.label; });
+    return input;
   }
   function soundName(fragment) {
     const sc = state.local.preview(fragment, parse(fragment).seed);
@@ -4446,9 +4610,10 @@
     return [label('shape', Number(p.get('shape'))), theme === 0 ? '' : label('theme', theme), theme === 3 ? '' : color].filter(Boolean).join(' · ');
   }
 
-  const savedLink = (item) => `${SHARE_BASE}#${item.link}`;
+  const savedLink = (item) => withName(`${SHARE_BASE}#${item.link}`, item.named ? item.label : '');
 
   function loadSaved(item) {
+    if (savedPart(item) === 'sound') setNow(item.named ? item.label : '', item.at);
     applyFragment(item.link);
     recordStep(`Load ${item.label}`);
   }
@@ -4555,30 +4720,27 @@
   // The link for one own instrument alone. It has no Sound and no Picture.
   const instrumentLink = (it) => `${SHARE_BASE}#v=${SHARE_VERSION}&instruments=${encodeURIComponent(JSON.stringify(ownNamed(it.id)))}`;
   // One part of a link's fragment ('sound' or 'picture'), as a fragment; '' if it has none.
+  // Neither part has the link's name (linkName reads it).
   const PICTURE_KEYS = ['shape', 'particles', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'themeBackground', 'themeLines',
                         'themeGlow', 'themeNoise', 'pictureAllowed'];
   function partOf(fragment, part) {
     const pairs = fragment.split('&').filter((pair) => {
       const key = pair.split('=')[0];
-      return key && key !== 'v' && PICTURE_KEYS.includes(key) === (part === 'picture');
+      return key && key !== 'v' && key !== 'name' && PICTURE_KEYS.includes(key) === (part === 'picture');
     });
     // Instruments alone are not a Sound (openInstrument).
     return pairs.some((pair) => !pair.startsWith('instruments=')) ? `v=${SHARE_VERSION}&${pairs.join('&')}` : '';
   }
 
-  // Share: the system share sheet where there is one, else the link is copied (the button
-  // says so for a moment).
-  async function shareUrl(url, btn) {
+  // Share: the system share sheet where there is one, else the link is copied.
+  async function shareUrl(url, name) {
     if (navigator.share) {
-      try { await navigator.share({ title: 'in halation', url }); return; }
+      try { await navigator.share({ title: name ? `${name} · in halation` : 'in halation', url }); return; }
       catch (e) { if (e.name === 'AbortError') return; }
     }
-    const icon = !btn.textContent.trim(), text = btn.textContent;
     let said;
     try { await navigator.clipboard.writeText(url); said = 'Link copied'; } catch (e) { said = 'Copy blocked'; }
-    if (icon) { status(`${said}.`); setTimeout(() => { if ($('status').textContent === `${said}.`) status(''); }, 2000); return; }
-    btn.textContent = said;
-    setTimeout(() => { btn.textContent = text; }, 1600);
+    say(`${said}.`);
   }
 
   // The link's settings, or null when the page was opened without one.
@@ -4587,35 +4749,44 @@
     return /(^|&)v=\d/.test(h) ? h : null;
   }
 
-  // Opens a shared link: what it replaces (the Sound, the Picture or both) goes to Saved first
-  // ("Before shared link"), then the link applies. Playback does not start.
+  // Opens a shared link: what it replaces goes to Saved first ("Before shared link"), then the link
+  // applies. A Sound shows a card with its name and a Play button (a browser starts sound only
+  // on a tap); a Picture shows at once.
   function openShared(fragment) {
     if (!PARTS.some((part) => partOf(fragment, part))) { openInstrument(fragment); return; }
-    const version = Number(new URLSearchParams(fragment).get('v')) || SHARE_VERSION;
-    for (const part of PARTS) if (partOf(fragment, part)) savePart(fragmentNow(), part, 'Before shared link');
+    const version = Number(new URLSearchParams(fragment).get('v')) || SHARE_VERSION, sound = !!partOf(fragment, 'sound');
+    const kept = !currentKeys(sound ? 'sound' : 'picture').length;   // a preset or a saved one is not lost
+    if (kept) savePart(fragmentNow(), sound ? 'sound' : 'picture', '', 'Before shared link');
+    if (sound) setNow(linkName(fragment), null);
     applyFragment(ownRename(fragment));
-    setPanel(true);
-    status(version > SHARE_VERSION
-      ? 'This link is from a newer version of in halation; some settings may not apply.'
-      : 'Opened a shared link. Your earlier settings are in Saved.');
-    if (state.together) status('Opened a Together link. Tap Play to join: every device with this link plays the same sound.');
     window.history.replaceState(null, '', location.pathname + location.search);   // a reload keeps your later changes
     recordStep('Shared link');
+    const newer = version > SHARE_VERSION ? 'This link is from a newer version. Some settings may not apply.' : '';
+    if (!sound) { say(newer || 'Opened a shared picture.', 5000); return; }
+    status('');
+    setPanel(false);
+    $('shared-kind').textContent = state.together ? 'Listen together' : 'Shared with you';
+    $('shared-name').textContent = nowName() || sceneName();
+    $('shared-note').textContent = newer || (state.together ? 'Everyone with this link hears the same sound.' : kept ? 'Your last sound is in Saved.' : '');
+    $('shared-save').hidden = !!state.together;
+    $('shared-save').disabled = false;
+    $('shared-save').lastElementChild.textContent = 'Save';
+    if (!$('shared').open) $('shared').showModal();
   }
 
   // A link with only an instrument adds it to your own and opens it. The Sound and the Picture stay.
   function openInstrument(fragment) {
     window.history.replaceState(null, '', location.pathname + location.search);
     const p = new URLSearchParams(ownRename(fragment)), first = ownIn(p)[0];
-    if (!first) { status('This link has nothing that in halation can open.'); return; }
+    if (!first) { say('This link has nothing that in halation can open.', 5000); return; }
     const [kind, { id }] = first, here = ownOf(id);
     ownAdopt(p);
     const item = ownOf(id);
-    if (!item) { status(`You can have ${OWN_MAX} sounds of your own here. Delete one first.`); return; }
+    if (!item) { say(`You can have ${OWN_MAX} sounds of your own here. Delete one first.`, 5000); return; }
     syncControls();
     ownOpen(item);
     setPanel(true);
-    status(here ? `You already have ${item.name}.` : `Added ${item.name}. To use it, tick it in Instruments, ${kind === 'chords' ? 'Sound bed' : 'Motifs'}.`);
+    say(here ? `You already have ${item.name}.` : `Added ${item.name}.`, 4000);
   }
 
   // Applies a link: shared links, history steps and Saved. A part (Sound, Picture) that the
@@ -4694,7 +4865,110 @@
   // of its spec each time, with its suggested Picture. Presets lists them, the Picture presets and
   // the saved items; + puts one on Home, the person's own short list. Home holds only keys.
 
+  // What plays now: a name (typed in Create, from a link or a saved Sound) and the Listen item it
+  // started from (its key), so Adjust can go back to it. Stored as in-halation.now.
+  const NOW_STORE = 'in-halation.now';
+  let now = (() => { try { return { name: '', from: null, ...JSON.parse(store.get(NOW_STORE) || '{}') }; } catch (e) { return { name: '', from: null }; } })();
+  function setNow(name, from) {
+    now = { name, from };
+    store.set(NOW_STORE, JSON.stringify(now));
+    syncNow();
+  }
+  const cleanName = (text) => String(text || '').replace(/[\u0000-\u001f\u007f\ufffd]/g, ' ').replace(/\s+/g, ' ').trim().split(/(?:)/u).slice(0, 40).join('').trim();
+  const linkName = (fragment) => cleanName(new URLSearchParams(fragment).get('name'));
+  const withName = (url, name) => (name ? `${url}&name=${encodeURIComponent(name)}` : url);
+  const fromItem = () => (now.from === null ? null : homeItem('sound', now.from));
+  // Its name; an item without a given name is only its scene, so it has none.
+  const fromName = () => { const f = fromItem(); return f && (f.preset || f.saved.named) ? f.name : ''; };
+  const isFrom = () => currentKeys('sound').includes(now.from);   // still as it was
+  // The name to show and share: the given one, else the Listen item while it is unchanged.
+  const nowName = () => now.name || (isFrom() ? fromName() : '');
+  // The name for a new saved Sound: the given one, else "My Slow tide" (then "My Slow tide 2").
+  function newName() {
+    const base = now.name || (fromName() ? `My ${fromName().replace(/^My /, '').replace(/ \d+$/, '')}` : '');
+    if (!base || now.name) return base;
+    const names = new Set(savedList().map((item) => item.label));
+    let name = cleanName(base);
+    for (let n = 2; names.has(name); n++) name = cleanName(`${base} ${n}`);
+    return name;
+  }
+  function saveNow() {
+    const key = currentKeys('sound').find((k) => typeof k === 'number' && (!now.name || homeItem('sound', k).name === now.name));
+    if (key !== undefined) {   // saved already
+      if (!homeList().sound.includes(key)) addHome('sound', key);
+      say(`Saved: ${homeItem('sound', key).name}`);
+      return;
+    }
+    const name = newName();
+    setNow(name, saveHome(fragmentNow(), 'sound', name));
+  }
+  const shareNow = () => shareUrl(withName(state.together ? togetherLink() : shareLink(), nowName()), nowName());
+  function syncNow() {
+    if (!state.scene || !state.spec) return;
+    const title = nowName() || (fromName() ? `${fromName()} (edited)` : '');
+    $('scene-meta').textContent = title || sceneName();
+    $('scene-key').hidden = !title;
+    const field = $('make-name');
+    if (document.activeElement !== field) field.value = now.name;
+    field.placeholder = newName() || 'Name';
+    if ('mediaSession' in navigator && 'MediaMetadata' in window) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: title || sceneName(), artist: 'in halation' }); } catch (e) { /* unsupported */ }
+    }
+  }
+
+  // Adjust: the simple controls. Each slider covers only the part of its setting that sounds good.
+  // Mood also picks the scale (minor to major), because the filters alone change little.
+  const ADJUST = [
+    { key: 'light', label: 'Mood', ends: ['moon', 'sun'], range: [0.2, 0.9], tuning: 'scale' },
+    { key: 'tempo', label: 'Pace', ends: ['slow', 'fast'], range: [40, 96], tuning: 'scale' },
+    { key: 'motifDensity', label: 'Melody', ends: ['bell-off', 'motif'], range: [0, 0.8], tuning: 'scale' },
+    { key: 'bellRate', label: 'Bells', ends: ['slow', 'fast'], range: [0, 0.9], tuning: 'chakra' },
+    { key: 'noiseLevel', label: 'Noise', ends: ['calm', 'noise'], range: [0, 0.6] },
+    { key: 'motifReverb', label: 'Echo', ends: ['near', 'space'], range: [0, 0.95] },
+  ];
+  // The settings that Adjust moves in this tuning.
+  const adjustKeys = () => [...ADJUST.filter((a) => !a.tuning || a.tuning === tuning).map((a) => a.key), ...(chakraOn() ? [] : ['scale'])];
+  function buildAdjust() {
+    $('adjust-rows').innerHTML = ADJUST.map(({ key, label, ends, tuning: only }) =>
+      `<div${only ? ` class="${only}-only"` : ''}><label for="adjust-${key}">${label}</label><div class="ends">${icon(ends[0])}` +
+      `<input type="range" id="adjust-${key}" min="0" max="100" step="1">${icon(ends[1])}</div></div>`).join('');
+    for (const { key, range: [lo, hi] } of ADJUST) $(`adjust-${key}`).addEventListener('input', (e) => {
+      const v = lo + (hi - lo) * e.target.value / 100;
+      state.spec[key] = key === 'tempo' ? Math.round(v) : Number(v.toFixed(3));
+      if (key === 'light') state.spec.scale = { pick: [scaleIndex(v)] };
+      storeSpec();
+      specChanged(key === 'light' ? ['light', 'scale'] : [key]);
+    });
+    $('adjust-reset').addEventListener('click', () => {
+      const spec = fromSpec(), keys = adjustKeys();
+      for (const key of keys) { if (spec[key] === undefined) delete state.spec[key]; else state.spec[key] = structuredClone(spec[key]); }
+      storeSpec();
+      specChanged(keys);
+      recordStep('Reset');
+    });
+    $('adjust-save').addEventListener('click', saveNow);
+  }
+  // The allowed values of the Listen item that plays (null: none).
+  function fromSpec() {
+    const from = fromItem();
+    if (!from) return null;
+    if (from.preset) return from.preset.spec;
+    try { return JSON.parse(new URLSearchParams(from.saved.link).get('allowed')); } catch (e) { return null; }
+  }
+  function syncAdjust() {
+    if (!$('adjust-rows').children.length) return;
+    const s = state.settings;
+    for (const { key, range: [lo, hi] } of ADJUST) {
+      const input = $(`adjust-${key}`), v = key === 'tempo' && !(s.tempo > 0) ? sceneValue('tempo') : s[key];
+      const at = Math.round(100 * Math.min(1, Math.max(0, (v - lo) / (hi - lo))));
+      if (document.activeElement !== input || Math.abs(input.value - at) > 1) input.value = at;
+    }
+    const spec = fromSpec();
+    $('adjust-reset').disabled = !spec || ('chakra' in spec) !== chakraOn() || adjustKeys().every((key) => JSON.stringify(canon(spec[key])) === JSON.stringify(canon(state.spec[key])));
+  }
+
   function applyListen(sound) {
+    setNow('', sound.id);
     const seed = randomSeed(), sampled = state.local.sampleAllowed(sound.spec, seed);
     if (!sampled) return;
     const picture = presetOf('picture', sound.picture);
@@ -4759,7 +5033,7 @@
     renderHome();
   }
   const addHome = (part, key) => setHome(part, [...homeList()[part], key]);
-  const saveHome = (fragment, part) => addHome(part, savePart(fragment, part));   // your own: saved, and on Home
+  const saveHome = (fragment, part, name) => { const at = savePart(fragment, part, name); addHome(part, at); return at; };   // your own: saved, and on Home
 
   // One row or tile, without its buttons.
   function listenItem(part, key) {
@@ -4794,8 +5068,9 @@
     for (const part of PARTS) {
       const keys = home[part];
       $(`home-${part}`).replaceChildren(...keys.map((key, i) => {
-        const el = listenItem(part, key), { name } = homeItem(part, key);
+        const el = listenItem(part, key), { name, saved } = homeItem(part, key);
         if (!homeEditing) return el;
+        if (saved && part === 'sound') el.replaceChildren(nameField(saved));
         const move = (d) => { const next = [...keys]; [next[i], next[i + d]] = [next[i + d], next[i]]; setHome(part, next); };
         if (part === 'sound') el.append(listenButton('↑', `Move ${name} up`, () => move(-1), i === 0), listenButton('↓', `Move ${name} down`, () => move(1), i === keys.length - 1));
         el.append(listenButton('×', `Remove ${name} from Home`, () => setHome(part, keys.filter((k) => k !== key))));
@@ -4810,22 +5085,34 @@
     $('home-edit').disabled = none;
     syncListen();
   }
-  function listenTab(presets) {
-    $('listen-tab-home').setAttribute('aria-selected', String(!presets));
-    $('listen-tab-presets').setAttribute('aria-selected', String(presets));
-    $('listen-home').hidden = presets;
-    $('listen-presets').hidden = !presets;
-    $('home-edit').hidden = presets;
+  function listenTab(id) {
+    for (const tab of ['home', 'presets', 'adjust']) {
+      $(`listen-tab-${tab}`).setAttribute('aria-selected', String(tab === id));
+      $(`listen-${tab}`).hidden = tab !== id;
+    }
+    $('home-edit').hidden = id !== 'home';
     if (homeEditing) { homeEditing = false; renderHome(); }
   }
   function buildListen() {
-    $('listen-tab-home').addEventListener('click', () => listenTab(false));
-    $('listen-tab-presets').addEventListener('click', () => listenTab(true));
+    for (const tab of ['home', 'presets', 'adjust']) $(`listen-tab-${tab}`).addEventListener('click', () => listenTab(tab));
+    buildAdjust();
+    // Create: the name, Save and Share.
+    $('make-name').addEventListener('input', (e) => { now.name = cleanName(e.target.value); store.set(NOW_STORE, JSON.stringify(now)); syncNow(); });
+    $('make-name').addEventListener('change', (e) => { e.target.value = now.name; });
+    $('make-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+    $('make-save').addEventListener('click', saveNow);
+    $('shared-close').addEventListener('click', () => $('shared').close());
+    $('shared-play').addEventListener('click', () => { $('shared').close(); if (!state.playing) play(); });
+    $('shared-save').addEventListener('click', () => {
+      saveNow();
+      $('shared-save').disabled = true;
+      $('shared-save').lastElementChild.textContent = 'Saved';
+    });
     $('home-edit').addEventListener('click', () => { homeEditing = !homeEditing; renderHome(); });
     // What plays now: a preset goes on Home as it is; anything else is saved first.
     for (const part of PARTS) $(`home-add-${part}`).addEventListener('click', () => {
       const key = currentKeys(part)[0];
-      if (key !== undefined) addHome(part, key); else saveHome(fragmentNow(), part);
+      if (key !== undefined) addHome(part, key); else if (part === 'sound') saveNow(); else saveHome(fragmentNow(), part);
     });
     renderListen();
   }
@@ -4859,9 +5146,10 @@
     if (!$('listen-sounds').children.length || !state.spec) return;
     const home = homeList();
     for (const part of PARTS) {
-      const now = currentKeys(part).map(String), here = home[part].map(String);
+      const playing = currentKeys(part).map(String), here = home[part].map(String);
       document.querySelectorAll(`#pane-listen [data-part="${part}"]`).forEach((el) => {
-        const on = now.includes(el.dataset.key), b = el.firstElementChild, add = el.querySelector('[data-add]');
+        if (el.firstElementChild.matches('input')) return;   // Edit: its name
+        const on = playing.includes(el.dataset.key), b = el.firstElementChild, add = el.querySelector('[data-add]');
         b.setAttribute(part === 'sound' ? 'aria-current' : 'aria-pressed', String(on));
         if (part === 'sound') b.querySelector('path').setAttribute('d', on && state.playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l11-6.5z');
         if (!add) return;
@@ -4871,8 +5159,10 @@
         add.title = kept ? 'Remove from Home' : 'Add to Home';
         add.setAttribute('aria-label', kept ? `Remove ${add.dataset.add} from Home` : `Add ${add.dataset.add} to Home`);
       });
-      $(`home-add-${part}`).hidden = now.some((key) => here.includes(key));
+      $(`home-add-${part}`).hidden = playing.some((key) => here.includes(key));
     }
+    syncNow();
+    syncAdjust();
   }
 
   // ---- start ----------------------------------------------------------------------------
@@ -4914,10 +5204,11 @@
     $('regen-btn').addEventListener('click', regen);
     $('freeze-btn').addEventListener('click', () => {
       setFreeze(!state.freeze);
-      status(state.freeze ? 'Keep sound on: Regen keeps the key, tempo, sounds and effects, and plays new notes.' : 'Keep sound off: Regen can change the sound.');
+      say(state.freeze ? 'Regen keeps this sound and plays new notes.' : 'Regen can change the sound.');
     });
     setFreeze(state.freeze);
-    for (const part of PARTS) $(`save-${part}`).addEventListener('click', () => saveHome(fragmentNow(), part));
+    $('save-sound').addEventListener('click', saveNow);
+    $('save-picture').addEventListener('click', () => saveHome(fragmentNow(), 'picture'));
     renderSaved();
     // History: the state at start is a step (unless it equals the last one).
     if (steps.index >= 0) storeSteps();
@@ -4937,11 +5228,11 @@
     });
     syncTogether();
     $('together').addEventListener('change', (e) => (e.target.checked ? startTogether() : setTogether(null, '')));
-    $('together-share').addEventListener('click', () => { if (state.together) shareUrl(togetherLink(), $('together-share')); });
+    $('together-share').addEventListener('click', () => { if (state.together) shareUrl(withName(togetherLink(), nowName()), nowName()); });
     setInterval(showAutoCountdown, 500);
     $('collapse').addEventListener('click', () => setPanel(false));
     $('grip').addEventListener('click', () => setPanel(false));
-    $('open-finetune').addEventListener('click', () => {
+    $('open-create').addEventListener('click', () => {
       if (panelOpen() && !TOP_VIEWS.includes(panelView)) { setPanel(false); return; }
       if (TOP_VIEWS.includes(panelView)) showView(store.get(LAST_VIEW_STORE) || 'index');
       setPanel(true);
@@ -4954,6 +5245,8 @@
     $('bar-more').addEventListener('click', () => popMenu($('bar-more'), [
       ['Back', back, 'undo', steps.index <= 0 && !pendingStep],
       ['Forward', forward, 'redo', steps.index >= steps.list.length - 1],
+      [sleepLeft() ? `Sleep in ${Math.ceil(sleepLeft() / 60)} min` : 'Sleep timer', () => popMenu($('bar-more'), [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hr']]
+        .map(([min, label]) => [label, () => setSleep(min), '', false, min === state.sleepMinutes])), 'moon'],
       ['Hide the controls', () => { setPanel(false); setChrome(false); }, 'hide'],
     ]));
     canvas.addEventListener('pointerdown', pointerDown);
@@ -4963,8 +5256,17 @@
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     $('touch-play').addEventListener('change', (e) => setTouchPlay(e.target.checked));
     setTouchPlay(state.touchPlay);
+    // Arrow keys move through tabs and choices, as the roles promise.
+    document.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], group = step && e.target.matches('button') && e.target.closest('[role="tablist"], [role="radiogroup"]');
+      if (!group) return;
+      const all = [...group.querySelectorAll('button:not(:disabled)')], next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+      e.preventDefault();
+      next.focus();
+      next.click();
+    });
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setPanel(false);
+      if (e.key === 'Escape' && !$('shared').open) setPanel(false);
       if (e.key === ' ' && e.target === document.body) { e.preventDefault(); state.playing ? pause() : play(); }
     });
     if ('mediaSession' in navigator) {
