@@ -116,8 +116,6 @@
   .playbar > .bar-scene { grid-column: 1; justify-self: stretch; min-width: 0; display: grid; padding: 0 8px; }
   #prev-btn { grid-column: 2; }
   #next-btn { grid-column: 4; position: relative; }
-  #next-btn .kept { display: none; position: absolute; right: 3px; bottom: 5px; width: 13px; height: 13px; stroke-width: 2.4; color: var(--accent); }
-  #next-btn[data-kept] .kept { display: block; }   /* Keep sound is on */
   #play-btn { grid-column: 3; }
   .playbar > .auto-chip { grid-column: 5; justify-self: end; margin-right: 46px; }
   .playbar > #bar-more { grid-column: 5; justify-self: end; }
@@ -528,6 +526,7 @@
   /* Library. */
   .lib-top { display: flex; align-items: center; gap: 10px; }
   .lib-top .seg { flex: 1; }
+  .lib-top .seg.icons button { flex-direction: column; gap: 3px; height: 50px; font-size: 12px; }
   .text-btn { border: 0; background: none; color: var(--ink); font: 500 13.5px var(--body); height: 34px; padding: 0 10px; border-radius: 9px; cursor: pointer; }
   .text-btn:hover { background: var(--card-hover); }
   .text-btn:disabled { opacity: 0.4; cursor: default; }
@@ -543,6 +542,8 @@
   .saved .when { display: block; color: var(--dim); font: 400 12px var(--body); }
   .saved .swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); box-shadow: none; margin-right: 4px; }
   .saved .text-btn { height: 32px; padding: 0 9px; }
+  .saved .text-btn:has(svg) { display: inline-flex; align-items: center; gap: 5px; }
+  .saved .text-btn svg { width: 15px; height: 15px; }
   .saved .icon-btn { width: 40px; height: 40px; border-radius: 9px; font-size: 18px; }
   .saved .icon-btn svg { width: 18px; height: 18px; }
   .saved .history-now { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 13px; padding: 0 8px; }
@@ -581,7 +582,6 @@
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6.500v11L9.500 12zM6 6v12" stroke-width="2.2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.2"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6.500v11l8.500-5.500zM18 6v12" stroke-width="2.2"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
@@ -592,7 +592,6 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12"/></symbol>
-  <symbol id="i-hide" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/></symbol>
   <symbol id="i-tuning" viewBox="0 0 24 24"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
   <symbol id="i-instruments" viewBox="0 0 24 24"><path d="M12 3.5c-3 0-5 2.4-5 5.5v4.5L5 17h14l-2-3.5V9c0-3.1-2-5.5-5-5.5z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></symbol>
   <symbol id="i-movement" viewBox="0 0 24 24"><path d="M2.5 12c2.5-5.5 4.5-5.5 7 0s4.5 5.5 7 0c1.3-2.8 2.6-4 5-4"/></symbol>
@@ -660,7 +659,7 @@
     <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
     <span id="play-text" class="sr">Play</span>
   </button>
-  <button type="button" class="icon-btn" id="next-btn" disabled aria-label="New scene" title="New scene"><svg><use href="#i-plus"/></svg><svg class="kept" aria-hidden="true"><use href="#i-lock"/></svg></button>
+  <button type="button" class="icon-btn" id="next-btn" disabled aria-label="New scene" title="New scene"><svg><use href="#i-plus"/></svg></button>
   <button type="button" class="icon-btn" id="bar-more" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
 </div>
 
@@ -874,6 +873,7 @@
             <button type="button" role="tab" id="library-tab-home" aria-controls="library-home" aria-selected="true"><svg aria-hidden="true"><use href="#i-home"/></svg>Home</button>
             <button type="button" role="tab" id="library-tab-presets" aria-controls="library-presets" aria-selected="false"><svg aria-hidden="true"><use href="#i-grid"/></svg>Presets</button>
             <button type="button" role="tab" id="library-tab-adjust" aria-controls="library-adjust" aria-selected="false"><svg aria-hidden="true"><use href="#i-tune"/></svg>Adjust</button>
+            <button type="button" role="tab" id="library-tab-history" aria-controls="library-history" aria-selected="false"><svg aria-hidden="true"><use href="#i-history"/></svg>History</button>
           </div>
           <button type="button" class="text-btn" id="library-edit" aria-pressed="false">Edit</button>
         </div>
@@ -909,13 +909,11 @@
             <button type="button" class="soft-btn" id="adjust-share"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
           </div>
         </div>
-      </div>
-    </section>
-    <section class="pane" id="pane-history" data-tab="history" data-name="History" hidden>
-      <div class="group">
-        <p class="note">Every change, newest first. The bookmark keeps its sound or its picture in the Library.</p>
-        <ul class="saved" id="history-list"></ul>
-        <button type="button" class="text-btn" id="history-more" hidden></button>
+        <div class="group" id="library-history" role="tabpanel" aria-labelledby="library-tab-history" hidden>
+          <p class="note">Every change, newest first. The bookmark keeps its sound or its picture.</p>
+          <ul class="saved" id="history-list"></ul>
+          <button type="button" class="text-btn" id="history-more" hidden></button>
+        </div>
       </div>
     </section>
     <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" hidden>
@@ -931,7 +929,7 @@
             <input type="checkbox" id="touch-play" role="switch"></label>
         </div>
         <div class="card">
-          <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the time of the scene timer (at most 15 min), so Previous, Next and Keep sound rest. A change to the sound stops Together on this device. Volume and the Picture stay your own.">Listen together</span>
+          <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the time of the scene timer (at most 15 min), so Previous and Next rest. A change to the sound stops Together on this device. Volume and the Picture stay your own.">Listen together</span>
             <input type="checkbox" id="together" role="switch"></label>
           <div class="line"><span class="fine" id="together-out"></span>
             <button type="button" class="text-btn" id="together-share">Share link</button></div>
@@ -1077,7 +1075,6 @@
   const LOOK_STORE = 'in-halation.look';   // the Picture's allowed values: { shape: [ids], theme: [ids], color: [hex | 'rainbow' | 'sound'] }
   const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { tuning, instruments, movement, space, picture } (ids)
   const FOLDS_STORE = 'in-halation.folds';      // the groups that are closed: [data-fold ids]
-  const FREEZE_STORE = 'in-halation.freeze';    // '1' = a new scene keeps the current settings (only the seed changes)
   const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
   const TOGETHER_MAX = 900;
   const STRIP_STORE = 'in-halation.strip';       // the timeline: 'bottom' (default) or 'off'                       // s: the longest scene (a join seeks through at most this)
@@ -1152,7 +1149,7 @@
     autoMinutes: store.get(AUTO_STORE) === null ? 3 : autoFrom(Number(store.get(AUTO_STORE))),   // on by default: 3 min
     autoAt: 0,
     // The allowed values (what Regen may pick); read in init, after the settings.
-    spec: null, look: null, freeze: store.get(FREEZE_STORE) === '1',
+    spec: null, look: null,
     pending: 0, suspendTimer: 0,
     together: togetherFrom((() => { try { return JSON.parse(store.get(TOGETHER_STORE) || 'null'); } catch (e) { return null; } })()),
     viz: VIEWS[Number(store.get(VIZ_STORE))] || VIEWS[0],   // stored as a shape id
@@ -1439,7 +1436,7 @@
           state.settings = parse(m.query).traits;
           syncControls();
         }
-        if (!state.freeze) sampleLook();
+        sampleLook();
         save();
         recordStep(m.together ? 'Together' : 'Timer: new scene');
         if (!m.together) state.autoAt = Date.now() + state.autoMinutes * 60000;
@@ -1597,17 +1594,11 @@
     noteChange();
     syncPresets();   // a preset row shows "Edited" when its keys no longer match
   }
-  // What Regen samples: the spec, or with Keep sound (code: freeze) on every setting fixed where it is (Key,
-  // Scale and Tempo too, from the scene when they are Auto), so only the seed changes.
-  // The other tuning's keys stay where they are (Chakra: the Scale keys; Scale: no chakra,
+  // What a new scene samples: the spec. The other tuning's keys stay where they are (Chakra: the Scale keys; Scale: no chakra,
   // so the sampled query plays the chords).
   function activeSpec() {
     const s = state.settings, fixed = specFrom(s);
-    const out = state.freeze ? fixed : { ...state.spec };
-    if (state.freeze && !chakraOn()) {
-      for (const key of ['key', 'scale']) if (!(s[key] >= 0)) { const v = sceneValue(key); if (v >= 0) out[key] = { pick: [v] }; }
-      if (!(s.tempo > 0)) { const v = sceneValue('tempo'); if (v > 0) out.tempo = v; }
-    }
+    const out = { ...state.spec };
     if (chakraOn()) for (const key of SCALE_ONLY) { if (key in fixed) out[key] = fixed[key]; else delete out[key]; }
     else delete out.chakra;
     return out;
@@ -1832,12 +1823,6 @@
     const q = query().replace(/seed=[^&]*/, `seed=${t.seed.toFixed(6)}`);
     return `${linkFor(q, VIEWS.indexOf(state.viz), state.display, t.spec, state.look)}&together=${t.period}`;
   }
-  function setFreeze(on) {
-    state.freeze = on;
-    store.set(FREEZE_STORE, on ? '1' : '0');
-    syncSkip();
-    sendAllowed();
-  }
   // The scene's value of an Auto key (to keep the scene when Auto is turned off).
   function sceneValue(key) {
     const sc = state.scene, s = state.settings;
@@ -1907,7 +1892,7 @@
 
   // Picture: allowed values like the sound picks. Shape, Theme and
   // Color are chips (swatches for Color): a tap ticks or clears one, at least one stays;
-  // more than one ticked = Regen and auto regen pick one (not with Keep sound). The
+  // more than one ticked = Regen and auto regen pick one. The
   // picture always shows a ticked value (a cleared current one moves to the first).
   // Stored as in-halation.look; Glow, Burn-in and Noise particles stay single settings.
   const LOOK_PICKS = {
@@ -2067,7 +2052,7 @@
       syncControls();
       if (state.node) state.node.port.postMessage({ type: 'sweep', value: state.settings.noiseSweep });
     }
-    if (!state.freeze) sampleLook();
+    sampleLook();
     save();
     preview();
     if (state.playing) play();
@@ -2160,7 +2145,6 @@
   function syncSkip() {
     $('prev-btn').disabled = !!state.together || !state.local || (steps.index <= 0 && !pendingStep);
     $('next-btn').disabled = !!state.together || !state.local;
-    $('next-btn').toggleAttribute('data-kept', state.freeze);
     // At the newest step Next makes a new scene: a plus.
     const fresh = steps.index >= steps.list.length - 1;
     $('next-btn').querySelector('use').setAttribute('href', fresh ? '#i-plus' : '#i-next');
@@ -2185,7 +2169,7 @@
       what.append(when);
       const restore = i === steps.index
         ? Object.assign(document.createElement('span'), { className: 'history-now', innerHTML: `${icon('check')}Current` })
-        : Object.assign(document.createElement('button'), { type: 'button', className: 'text-btn', innerHTML: `↶ Restore` });
+        : Object.assign(document.createElement('button'), { type: 'button', className: 'text-btn', innerHTML: `${icon('undo')}Restore` });
       if (i !== steps.index) restore.addEventListener('click', () => goToStep(i));
       const keep = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('bookmark') });
       keep.title = 'Save';
@@ -3161,10 +3145,10 @@
     });
     $('panel').addEventListener('scroll', closeMenu, { passive: true });
     $('history-more').addEventListener('click', () => { historyAll = !historyAll; renderHistory(); });
-    // The panel's views: the Create list (groups of sections), a section, the History or the
+    // The panel's views: the Create list (groups of sections), a section, the Library or the
     // Settings. In a sound section or Picture the panel's title is a menu of the others.
-    const VIEW_GROUPS = [['Sound', ['tuning', 'instruments', 'movement', 'space', 'mix']], ['Visual', ['view']], ['Session', ['history', 'settings']]];
-    const VIEW_IDS = ['library', 'instrument', ...VIEW_GROUPS.flatMap(([, ids]) => ids)];
+    const VIEW_GROUPS = [['Sound', ['tuning', 'instruments', 'movement', 'space', 'mix']], ['Visual', ['view']]];
+    const VIEW_IDS = ['library', 'instrument', 'settings', ...VIEW_GROUPS.flatMap(([, ids]) => ids)];
     const nameOf = (id) => $(`pane-${id}`).dataset.name;
     $('create-list').innerHTML = VIEW_GROUPS.map(([group, ids]) => `<section><h3>${group}</h3><ul>` +
       ids.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
@@ -3187,9 +3171,10 @@
       pick.hidden = !picks;
       pick.firstElementChild.textContent = name;
       pick.setAttribute('aria-label', `Section: ${name}. Choose another`);
-      $('panel-back').hidden = id === 'index' || id === 'library';
+      const top = ['index', 'library', 'settings'].includes(id);   // opened from the ⋯ menu
+      $('panel-back').hidden = top;
       $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : 'Back to Create');
-      if (id !== 'index' && id !== 'library') store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
+      if (!top) store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
       const last = store.get(LAST_VIEW_STORE);
       $('create-index').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === last)));
       store.set(TAB_STORE, id);
@@ -5005,7 +4990,7 @@
     // Edit: on Home, the order and what is there; in Presets, your own sounds and pictures.
     const inHome = !$('library-home').hidden, none = inHome ? !home.sound.length && !home.picture.length : !savedList().length;
     if (none && libraryEditing) { libraryEditing = false; renderHome(); return; }
-    $('library-edit').hidden = !$('library-adjust').hidden || (!inHome && none);
+    $('library-edit').hidden = !$('library-adjust').hidden || !$('library-history').hidden || (!inHome && none);
     $('library-edit').textContent = libraryEditing ? 'Done' : 'Edit';
     $('library-edit').setAttribute('aria-pressed', String(libraryEditing));
     $('library-edit').disabled = none;
@@ -5013,8 +4998,9 @@
     $('library-yours').hidden = !libraryEditing;
     syncLibrary();
   }
+  const LIBRARY_TABS = ['home', 'presets', 'adjust', 'history'];
   function libraryTab(id) {
-    for (const tab of ['home', 'presets', 'adjust']) {
+    for (const tab of LIBRARY_TABS) {
       $(`library-tab-${tab}`).setAttribute('aria-selected', String(tab === id));
       $(`library-${tab}`).hidden = tab !== id;
     }
@@ -5022,7 +5008,7 @@
     renderHome();
   }
   function buildLibrary() {
-    for (const tab of ['home', 'presets', 'adjust']) $(`library-tab-${tab}`).addEventListener('click', () => libraryTab(tab));
+    for (const tab of LIBRARY_TABS) $(`library-tab-${tab}`).addEventListener('click', () => libraryTab(tab));
     buildAdjust();
     // Create: the name, Save and Share.
     $('make-name').addEventListener('input', (e) => { now.name = cleanName(e.target.value); store.set(NOW_STORE, JSON.stringify(now)); syncNow(); });
@@ -5131,7 +5117,6 @@
     $('play-btn').addEventListener('click', () => (state.playing ? pause() : play()));
     $('prev-btn').addEventListener('click', previous);
     $('next-btn').addEventListener('click', next);
-    setFreeze(state.freeze);
     renderSaved();
     // History: the state at start is a step (unless it equals the last one).
     if (steps.index >= 0) storeSteps();
@@ -5159,14 +5144,9 @@
       ['Library', () => { showView('library'); setPanel(true); }, 'library'],
       ['Create', () => { showView('index'); setPanel(true); }, 'tune'],
       ['Share', shareNow, 'share'],
-      ['Keep sound', () => {
-        setFreeze(!state.freeze);
-        say(state.freeze ? 'New scenes keep this sound and play new notes.' : 'New scenes can change the sound.');
-      }, 'lock', !!state.together, state.freeze],
       [sleepLeft() ? `Sleep in ${Math.ceil(sleepLeft() / 60)} min` : 'Sleep timer', () => popMenu($('bar-more'), [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hr']]
         .map(([min, label]) => [label, () => setSleep(min), '', false, min === state.sleepMinutes])), 'moon'],
       ['Settings', () => { showView('settings'); setPanel(true); }, 'settings'],
-      ['Hide the controls', () => { setPanel(false); setChrome(false); }, 'hide'],
     ]));
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
