@@ -642,11 +642,11 @@
   <symbol id="i-together" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 14.6c2.6-.6 5 .8 6 4"/></symbol>
   </defs>
 </svg>
-<canvas id="viz" aria-label="Visualization. Tap to show or hide the controls."></canvas>
+<canvas id="viz" aria-label="Visualization. Tap for controls."></canvas>
 <canvas id="strip" aria-hidden="true"></canvas>
 <div id="viz-tint" aria-hidden="true"></div>
 <div id="tip" role="tooltip" hidden></div>
-<p class="toast" id="toast" role="status" hidden>Tap the picture to show the controls</p>
+<p class="toast" id="toast" role="status" hidden>Tap for controls</p>
 
 
 <dialog id="shared" aria-labelledby="shared-name">
@@ -3833,6 +3833,8 @@
         uniform vec3 bg, lines, glowColor, dark, light; uniform float gradient, time; uniform vec2 shapeOf;   // shapeOf: width and height, the shorter one 1
         uniform float linesRainbow, glowRainbow, plain, inverted, prism;
         uniform vec2 tilt;            // tilt depth: how far the shape moves, in uv (the noise and the background go the other way)
+        uniform float goesOn;         // Lat, Lon and Mesh go on past the edge of the picture (mirrored); another shape ends there
+        uniform vec2 turn;            // and how much its plane turns around the center: the near side is larger
         float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
         // A small glow copy made large with a cubic curve: with straight steps, the glow had beads along a line.
         vec4 soft(sampler2D tex, vec2 uv) {
@@ -3860,11 +3862,15 @@
           return sum / all + grain / 255.0;
         }
         vec3 picture(vec2 place) {
-          vec2 at = place - tilt, back = place + tilt * 0.7;
+          vec2 at = 0.5 + (place - 0.5 - tilt) / (1.0 + dot(place - 0.5, turn)), back = place + tilt * 0.7;
           vec3 b = texture(base, at).rgb;
+          vec2 past = max(-at, at - 1.0);   // past the edge the lines end and the glow fades, or a ring there shows twice
+          float here = goesOn > 0.5 ? 1.0 : 1.0 - smoothstep(0.0, 0.02, max(past.x, past.y));
+          if (here < 1.0) b = vec3(0.0);
           vec4 mist = noiseOn > 0.5 ? min(texture(noise, back) + soft(noiseA, back) * noiseGlow.x + soft(noiseB, back) * noiseGlow.y, 1.0) : vec4(0.0);
           vec3 g = soft(glowA, at).rgb * strength.x + soft(glowB, at).rgb * strength.y
                  + texture(base, at - vec2(0.0, sheenOffset)).rgb * strength.z;
+          g *= here * here * here;
           if (plain > 0.5) {
             vec3 c = min(b + g + mist.rgb, 1.0);
             // Behind the light. Light and Color are inverted after this, so there the background goes in inverted.
@@ -4037,7 +4043,13 @@
           gl.uniform3fv(u('strength'), theme.strength);
           gl.uniform1f(u('sheenOffset'), theme.dpr / h);
           gl.uniform1f(u('prism'), theme.prism);
-          gl.uniform2f(u('tilt'), Math.round(tiltAt.x * Math.min(w, h)) / w, Math.round(tiltAt.y * Math.min(w, h)) / h);   // whole pixels keep the lines sharp
+          gl.uniform2f(u('tilt'), Math.round(tiltAt.x * Math.min(w, h)) / w, Math.round(tiltAt.y * Math.min(w, h)) / h);   // whole pixels keep the noise and a resting shape sharp
+          gl.uniform1f(u('goesOn'), ['traces', 'columns', 'weave'].includes(state.viz) ? 1 : 0);
+          // The turn, up to about 12 degrees. While the shape is turned, its lines lie between the pixels, so they need the smooth filter.
+          const short = Math.min(w, h), turned = Math.hypot(tiltAt.x, tiltAt.y) * TILT.turn * short > 1;
+          gl.uniform2f(u('turn'), turned ? tiltAt.x * TILT.turn * w / short : 0, turned ? tiltAt.y * TILT.turn * h / short : 0);
+          const filter = (kind) => { gl.activeTexture(gl.TEXTURE0); for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, kind); };
+          if (turned) filter(gl.LINEAR);
           gl.uniform1f(u('plain'), theme.plain ? 1 : 0);
           gl.uniform1f(u('inverted'), theme.theme ? 1 : 0);
           gl.uniform1f(u('gradient'), theme.gradient ? 1 : 0);
@@ -4055,6 +4067,7 @@
             gl.uniform1f(u('glowRainbow'), theme.glowRainbow ? 1 : 0);
           }
           draw(themed);
+          if (turned) filter(gl.NEAREST);
           gl.activeTexture(gl.TEXTURE0);
         },
       };
@@ -4735,7 +4748,7 @@
   // Tilt depth: the shape floats over the noise and the background when the phone turns. A setting of this device.
   // Each reading gives the direction that the screen faces. Its change, seen from the last reading, moves `turn`,
   // and `turn` goes back to 0 slowly (τ 5 s), so any way to hold the phone becomes the rest position.
-  const TILT_STORE = 'in-halation.tilt', TILT = { gain: 0.3, most: 0.07, rest: 5, ease: 0.07 };
+  const TILT_STORE = 'in-halation.tilt', TILT = { gain: 0.12, most: 0.028, rest: 5, ease: 0.12, turn: 5 };
   const tiltAt = { x: 0, y: 0 }, turn = { x: 0, y: 0, last: null };
   let tiltOn = false;
   const canTilt = 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
