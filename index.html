@@ -194,6 +194,9 @@
                 background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
   .panel-head h2 { margin: 0; text-align: center; font: 600 16px var(--body); }
   .panel-head #panel-back[hidden] { display: block !important; visibility: hidden; }
+  .panel-head > :is(#panel-back, #library-edit) { grid-area: 1 / 1; }   /* Edit takes the place of Back in the Library */
+  .panel-head > h2 { grid-column: 2; }
+  #library-edit { justify-self: start; min-height: 44px; }
   @media (min-width: 900px) { .panel-head { top: calc(-1 * max(12px, env(safe-area-inset-top))); } }
 
   /* The Customize list: groups of rows (icon, name, a check at the open section, a chevron). */
@@ -465,15 +468,20 @@
      saved ones; + puts one on Home). */
   .sounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .sounds li { display: flex; gap: 4px; align-items: center; }
-  .sounds .play { flex: 1; min-width: 0; display: grid; grid-template-columns: 34px 1fr; gap: 1px 12px; align-items: center; text-align: left; padding: 11px 14px;
+  .sounds .play { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px 1fr; gap: 1px 12px; align-items: center; text-align: left; padding: 8px 14px 8px 8px;
                    border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
   .sounds .play:hover { background: var(--card-hover); }
-  .sounds .play svg { grid-row: 1 / 3; width: 34px; height: 34px; padding: 9px; border-radius: 50%; background: var(--card-hover); color: var(--ink); fill: currentColor; stroke: none; }
+  .sounds .play .cover { grid-row: 1 / 3; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; align-self: center; }
+  .cover > * { grid-area: 1 / 1; }
+  .cover > :is(img, .art) { width: 100%; height: 100%; object-fit: cover; }
+  .cover > .art svg { display: block; width: 100%; height: 100%; padding: 3px; stroke-width: 1.3; }
+  .cover > .state { place-self: end; width: 20px; height: 20px; margin: 3px; padding: 4px; border-radius: 50%; background: rgb(0 0 0 / 0.6); color: #fff; fill: currentColor; stroke: none; }
   .sounds b { font-weight: 500; font-size: 15px; align-self: end; overflow-wrap: anywhere; min-width: 0; }
-  .sounds span { font-size: 12.5px; color: var(--dim); align-self: start; }
+  .sounds .play > span:not(.cover) { font-size: 12.5px; color: var(--dim); align-self: start; min-width: 0; }
+  .sounds .play > .words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sounds .play[aria-current="true"] { background: var(--sel-bg); border-color: var(--sel-line); }
   .sounds .play[aria-current="true"] b { color: var(--accent); }
-  .sounds .play[aria-current="true"] svg { background: var(--accent); color: var(--surface); }
+  .sounds .play[aria-current="true"] .state { background: var(--accent); color: var(--surface); }
   .sounds .icon-btn, .pictures .icon-btn { flex: none; font-size: 18px; }
   .sounds .icon-btn[aria-pressed="true"], .pictures .icon-btn[aria-pressed="true"] { color: var(--accent); }
   .home-empty { color: var(--dim); font-size: 14px; text-align: center; padding: 18px 12px 4px; margin: 0; }
@@ -525,7 +533,8 @@
   .image-style #image-size { grid-column: 1 / -1; }
   #image-shuffle { width: 44px; height: 38px; color: var(--accent); }
   #image textarea { height: 62px; field-sizing: content; min-height: 62px; max-height: 132px; padding: 10px 14px; resize: none; font-weight: 400; }
-  #shared-message { margin: 0; max-width: 100%; max-height: 45vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #shared-message { margin: 0; max-width: 100%; max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #shared-image { width: 200px; max-width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; }
   #shared-message:empty { display: none; }
   #shared-message.long { text-align: left; }
   #image-close { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; border-radius: 50%; background: var(--panel); z-index: 1; }
@@ -591,6 +600,7 @@
   <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4.5v15M9 4.5v15M13.5 8v11.5M16.5 5.5l4 14"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 4.5V9h4.5"/><path d="M4.6 9A8 8 0 1 1 4 12.5"/><path d="M12 8v4.5l3 2"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M6.5 5h11A2.5 2.5 0 0 1 20 7.5v6a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V16h-1A2.5 2.5 0 0 1 4 13.5v-6A2.5 2.5 0 0 1 6.5 5z"/><path d="M8 9h8M8 12h5"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.4"/><path d="M4.5 17l4.6-4.3 3.2 2.8 3.4-3.5 4 4"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
@@ -642,6 +652,7 @@
 <dialog id="shared" aria-labelledby="shared-name">
   <button type="button" class="icon-btn" id="shared-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   <p id="shared-kind"></p>
+  <img id="shared-image" alt="" hidden>
   <h2 id="shared-name"></h2>
   <p id="shared-message"></p>
   <button type="button" class="play-btn" id="shared-play" aria-label="Play" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
@@ -700,6 +711,7 @@
   <button class="grip" id="grip" aria-label="Hide controls"></button>
   <div class="panel-head">
     <button type="button" class="icon-btn" id="panel-back" aria-label="Back to Customize"><svg><use href="#i-left"/></svg></button>
+    <button type="button" class="text-btn" id="library-edit" aria-pressed="false" hidden>Edit</button>
     <h2><span id="panel-title">Customize</span><button type="button" class="section-pick" id="section-pick" aria-haspopup="menu" aria-expanded="false" hidden><span></span><svg><use href="#i-down"/></svg></button></h2>
     <button type="button" class="icon-btn" id="collapse" aria-label="Hide controls"><svg><use href="#i-close"/></svg></button>
   </div>
@@ -911,7 +923,6 @@
             <button type="button" role="tab" id="library-tab-adjust" aria-controls="library-adjust" aria-selected="false"><svg aria-hidden="true"><use href="#i-tune"/></svg>Adjust</button>
             <button type="button" role="tab" id="library-tab-history" aria-controls="library-history" aria-selected="false"><svg aria-hidden="true"><use href="#i-history"/></svg>History</button>
           </div>
-          <button type="button" class="text-btn" id="library-edit" aria-pressed="false">Edit</button>
         </div>
         <div class="group" id="library-home" role="tabpanel" aria-labelledby="library-tab-home">
           <p class="home-empty" id="home-empty" hidden>Nothing here yet. Add a sound from Presets.</p>
@@ -1167,7 +1178,7 @@
   const HISTORY_STORE = 'in-halation.history';
   const TAB_STORE = 'in-halation.tab';          // the panel's view: 'index' (the Customize list) or a section id
   const HOME_STORE = 'in-halation.home';        // { sound: [key], picture: [key] }; key = a preset id, or the `at` of a saved item
-  const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link }]; link = a fragment with a Sound or a Picture
+  const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link, message?, image? }]; link = a fragment with a Sound or a Picture
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
   // Shape ids are their index here: 0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None, 7 Knot, 8 Ripple, 9 Solid, 10 Orbits (1 and 6 are not used).
   const VIEWS = ['shapes', null, 'traces', 'columns', 'weave', 'none', null, 'knot', 'ripple', 'solid', 'orbits'];
@@ -3269,6 +3280,7 @@
       pick.setAttribute('aria-label', `Section: ${name}. Choose another`);
       const top = ['index', 'library', 'settings'].includes(id);   // opened from the ⋯ menu
       $('panel-back').hidden = top;
+      renderHome();   // Edit is in the head, only for the Library
       $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : 'Back to Customize');
       if (!top) store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
       const last = store.get(LAST_VIEW_STORE);
@@ -5237,16 +5249,20 @@
 
   // Keeps a Sound (with its Picture) or a Picture in the Library, the newest 30 of each. Without a name,
   // a Sound is named by its scene (its home and scale), a Picture by its shape, theme and color.
-  function savePart(fragment, part, name, note) {
+  // `keep`: a message and a small image that stay with it. An item with a message is a keepsake: it does not count, and stays.
+  function savePart(fragment, part, name, note, keep = {}) {
     const picture = partOf(fragment, 'picture');
     const link = part === 'sound' ? partOf(fragment, 'sound') + (picture ? `&${picture.replace(/^v=\d+&/, '')}` : '') : picture;
     const scene = part === 'sound' ? soundName(link) : pictureName(link), label = name || (note ? `${note} (${scene})` : scene);
     let kept = 0;
     const at = Math.max(Date.now(), ...savedList().map((item) => item.at + 1));   // Home names a saved item by its `at`
-    const list = [{ at, label, link, ...(name ? { named: true } : {}) }, ...savedList()].filter((item) => savedPart(item) !== part || ++kept <= 30);
+    const list = [{ at, label, link, ...(name ? { named: true } : {}), ...(keep.message ? { message: keep.message } : {}), ...(keep.image ? { image: keep.image } : {}) }, ...savedList()]
+      .filter((item) => savedPart(item) !== part || item.message || ++kept <= 30);
+    const stored = () => savedList().some((item) => item.at === at);
     store.set(SAVED_STORE, JSON.stringify(list));
+    if (!stored()) { delete list[0].image; store.set(SAVED_STORE, JSON.stringify(list)); }   // the storage is full: without its image
     renderSaved();
-    say(savedList().length ? `Saved: ${label}` : 'Saving is unavailable in this browser.');
+    say(stored() ? `Saved: ${label}` : 'Could not save: this browser has no room for it.');
     return at;
   }
   function renameSaved(at, label) {
@@ -5412,7 +5428,28 @@
   // Opens a shared link: what it replaces goes to the Library first ("Before shared link"), then the link
   // applies. A Sound shows a card with its name and a Play button (a browser starts sound only
   // on a tap); a Picture shows at once.
-  function openShared(fragment, kind = 'Shared with you', message = '') {
+  // `keep`: the message and a small copy of the image that it came in.
+  let keepsake = null, playShared = null;
+  // What came with the sound that plays, while the sound is still the same.
+  const keptNow = () => (keepsake && keepsake.sound === partOf(fragmentNow(), 'sound') ? keepsake : {});
+  function showCard(kind, name, { message = '', image = '' }, note) {
+    $('shared-kind').textContent = kind;
+    $('shared-name').textContent = name;
+    $('shared-message').textContent = message;
+    $('shared-message').classList.toggle('long', message.length > 160);
+    $('shared-note').textContent = note;
+    $('shared-image').hidden = !image;
+    if (image) $('shared-image').src = image;
+    if (!$('shared').open) $('shared').showModal();
+    $('shared-message').scrollTop = 0;
+  }
+  // A saved Sound with its image and message. Nothing changes until Play.
+  function openKeepsake(item) {
+    $('shared-save').hidden = true;
+    playShared = () => { if (!currentKeys('sound').includes(item.at)) loadSaved(item); };
+    showCard(`Saved ${savedDay(item)}`, item.label, item, '');
+  }
+  function openShared(fragment, kind = 'Shared with you', keep = {}) {
     if (!PARTS.some((part) => partOf(fragment, part))) { openInstrument(fragment); return; }
     const version = Number(new URLSearchParams(fragment).get('v')) || SHARE_VERSION, sound = !!partOf(fragment, 'sound');
     const kept = !currentKeys(sound ? 'sound' : 'picture').length;   // a preset or a saved one is not lost
@@ -5425,15 +5462,13 @@
     if (!sound) { say(newer || (pictureDraft ? `Opened the picture ${pictureDraft}.` : 'Opened a shared picture.'), 5000); return; }
     status('');
     setPanel(false);
-    $('shared-kind').textContent = state.together ? 'Listen together' : kind;
-    $('shared-name').textContent = nowName() || sceneName();
-    $('shared-message').textContent = message;
-    $('shared-message').classList.toggle('long', message.length > 160);
-    $('shared-note').textContent = newer || (state.together ? 'Everyone with this link hears the same sound.' : kept ? 'Your last sound is in the Library.' : '');
     $('shared-save').hidden = !!state.together;
     $('shared-save').disabled = false;
     $('shared-save').lastElementChild.textContent = 'Save';
-    if (!$('shared').open) $('shared').showModal();
+    playShared = null;
+    keepsake = { message: keep.message, image: keep.image, sound: partOf(fragmentNow(), 'sound') };
+    showCard(state.together ? 'Listen together' : kind, nowName() || sceneName(), keep,
+      newer || (state.together ? 'Everyone with this link hears the same sound.' : kept ? 'Your last sound is in the Library.' : ''));
   }
 
   // ---- the settings in an image ----------------------------------------------------------
@@ -5572,8 +5607,9 @@
 
   // The middle of the picture, as the screen shows it (with the effects that CSS adds), and
   // the hidden data in the center, in the color of the light. No visible text (the owner).
-  function drawImageOf(el) {
-    const w = IMAGE_W, h = IMAGE_H, theme = document.body.classList;
+  // The visual as it looks now, its middle, w × h.
+  function drawPicture(el, w, h) {
+    const theme = document.body.classList;
     if (el.width !== w || el.height !== h) Object.assign(el, { width: w, height: h });
     const c = el.getContext('2d', { willReadFrequently: true });
     const over = (mode, color) => { c.globalCompositeOperation = mode; c.fillStyle = color; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
@@ -5583,7 +5619,27 @@
     if (canvas.width && canvas.height) c.drawImage(canvas, (w - cw) / 2, (h - ch) / 2, cw, ch);
     if (theme.contains('bg-light') || theme.contains('bg-color')) over('difference', '#fff');
     if (theme.contains('bg-color')) over('multiply', tint.style.backgroundColor);
-    const pale = ['bg-light', 'bg-color', 'theme-pale'].some((x) => theme.contains(x));
+    return c;
+  }
+  // A small copy (JPEG) that a saved Sound keeps: of what plays, or of an opened image.
+  const COVER = 240;
+  function coverNow() {
+    if (!state.playing) return '';   // the picture is dark: the row shows its drawing
+    const el = document.createElement('canvas');
+    drawPicture(el, COVER, COVER);
+    return el.toDataURL('image/jpeg', 0.8);
+  }
+  async function smallImage(file) {
+    const bitmap = await createImageBitmap(file), el = Object.assign(document.createElement('canvas'), { width: COVER, height: COVER }), c = el.getContext('2d');
+    const k = COVER / Math.min(bitmap.width, bitmap.height), w = bitmap.width * k, h = bitmap.height * k;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(bitmap, (COVER - w) / 2, (COVER - h) / 2, w, h);
+    bitmap.close();
+    return el.toDataURL('image/jpeg', 0.8);
+  }
+  function drawImageOf(el) {
+    const w = IMAGE_W, h = IMAGE_H, c = drawPicture(el, w, h);
+    const pale = ['bg-light', 'bg-color', 'theme-pale'].some((x) => document.body.classList.contains(x));
     // On black the bytes add light in the strong channels of the light color; on a pale color they take the
     // other channels away. Near white: all three.
     const light = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--light').trim() || '#ffffff');
@@ -5678,7 +5734,7 @@
     try { data = JSON.parse(hiddenText(await readImage(file))); } catch (e) { /* not one of our images */ }
     const fragment = data && String(data.link).split('#')[1];
     if (!fragment || !/^v=\d/.test(fragment)) { say('This image has no sound in it. A screenshot or a smaller copy loses it.', 5000); return; }
-    openShared(fragment, 'From an image', cleanMessage(data.message));
+    openShared(fragment, 'From an image', { message: cleanMessage(data.message), image: await smallImage(file) });
   }
   function buildImage() {
     buildImageStyle();
@@ -5806,15 +5862,16 @@
     for (let n = 2; names.has(name); n++) name = cleanName(`${base} ${n}`);
     return name;
   }
-  function saveNow() {
-    const key = currentKeys('sound').find((k) => typeof k === 'number' && (!now.name || homeItem('sound', k).name === now.name));
+  function saveNow(keep = {}) {
+    const same = ({ name, saved }) => (!now.name || name === now.name) && (!keep.message || saved.message === keep.message);
+    const key = currentKeys('sound').find((k) => typeof k === 'number' && same(homeItem('sound', k)));
     if (key !== undefined) {   // saved already
       if (!homeList().sound.includes(key)) addHome('sound', key);
       say(`Saved: ${homeItem('sound', key).name}`);
       return;
     }
     const name = newName();
-    setNow(name, saveHome(fragmentNow(), 'sound', name));
+    setNow(name, saveHome(fragmentNow(), 'sound', name, { image: coverNow(), ...keep }));
   }
   // The Picture's name: the saved one's (a change renames it), else what is typed for the next Save.
   let pictureDraft = '';
@@ -5900,7 +5957,7 @@
       specChanged(keys);
       recordStep('Reset');
     });
-    $('adjust-save').addEventListener('click', saveNow);
+    $('adjust-save').addEventListener('click', () => saveNow(keptNow()));
   }
   // The allowed values of the Library item that plays (null: none).
   function fromSpec() {
@@ -5934,7 +5991,7 @@
   function matchingPresetSound() {
     return PRESET_SOUNDS.find(({ spec }) => Object.keys(spec).every((key) => JSON.stringify(canon(spec[key])) === JSON.stringify(canon(state.spec[key])))) || null;
   }
-  const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
+  const PLAY_ICON = '<svg class="state" viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
   function pictureTile(label, shape, theme, lines, background, gradient) {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tile', innerHTML: SHAPE_ART[shape] });
     const svg = b.querySelector('svg'), rainbow = lines === 'rainbow', dark = theme === 0;
@@ -5946,8 +6003,32 @@
     b.append(Object.assign(document.createElement('span'), { textContent: label }));
     return b;
   }
-  function soundRow(name, blurb, load) {
-    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { type: 'button', className: 'play', innerHTML: PLAY_ICON });
+  // The tile of a Picture preset, or of the Picture in a link.
+  const word = (v) => (v === 'rainbow' || v === 'sound' ? v : `#${v}`);
+  const presetTile = (name, { viz, display: d }) => pictureTile(name, viz, d.theme, d.theme === 3 ? word(String(d.themeLines).replace('#', '')) : d.fromSound ? 'sound' : d.rainbow ? 'rainbow' : d.color, d.themeBackground, d.themeGradient);
+  function linkTile(name, link) {
+    const q = new URLSearchParams(link), theme = Number(q.get('theme'));
+    return pictureTile(name, Number(q.get('shape')), theme, theme === 3 ? word(q.get('themeLines')) : q.get('fromSound') === '1' ? 'sound' : q.get('rainbow') === '1' ? 'rainbow' : word(q.get('color')), `#${q.get('themeBackground')}`, q.get('themeGradient') === '1');
+  }
+  // The picture of a sound, as a small cover: the kept image, else the drawing of its Picture.
+  function coverOf(preset, saved) {
+    const cover = Object.assign(document.createElement('span'), { className: 'cover' });
+    if (saved && saved.image) cover.append(Object.assign(new Image(), { src: saved.image, alt: '' }));
+    else {
+      const look = preset ? PRESETS.picture.find((x) => x.id === preset.picture) : null;
+      const tile = look ? presetTile('', look) : saved && partOf(saved.link, 'picture') ? linkTile('', saved.link) : null;
+      if (tile) {
+        const art = Object.assign(document.createElement('span'), { className: tile.className.replace('tile', 'art') });
+        art.append(tile.querySelector('svg'));
+        cover.append(art);
+      }
+    }
+    return cover;
+  }
+  function soundRow(name, blurb, cover, load) {
+    const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { type: 'button', className: 'play' });
+    cover.insertAdjacentHTML('beforeend', PLAY_ICON);
+    b.append(cover);
     b.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('span'), { textContent: blurb }));
     // The current one: play or pause (Regen gives a new result). Another one: load it and play.
     b.addEventListener('click', () => {
@@ -5981,21 +6062,24 @@
     renderHome();
   }
   const addHome = (part, key) => setHome(part, [...homeList()[part], key]);
-  const saveHome = (fragment, part, name) => { const at = savePart(fragment, part, name); addHome(part, at); return at; };   // your own: saved, and on Home
+  const saveHome = (fragment, part, name, keep) => { const at = savePart(fragment, part, name, '', keep); if (homeItem(part, at)) addHome(part, at); return at; };   // your own: saved, and on Home
 
+  const savedDay = (item) => new Date(item.at).toLocaleDateString([], { month: 'short', day: 'numeric' });
   // One row or tile, without its buttons.
   function libraryRow(part, key) {
     const { name, preset, saved } = homeItem(part, key);
     let el;
     if (part === 'sound') {
-      el = soundRow(name, preset ? preset.blurb : `Saved ${new Date(saved.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}`, () => (preset ? applyPresetSound(preset) : loadSaved(saved)));
-    } else {
-      let b;
-      if (preset) b = pictureTile(name, preset.viz, preset.display.theme, preset.display.fromSound ? 'sound' : preset.display.rainbow ? 'rainbow' : preset.display.color);
-      else {
-        const p = new URLSearchParams(saved.link), theme = Number(p.get('theme')), word = (v) => (v === 'rainbow' || v === 'sound' ? v : `#${v}`);
-        b = pictureTile(name, Number(p.get('shape')), theme, theme === 3 ? word(p.get('themeLines')) : p.get('fromSound') === '1' ? 'sound' : p.get('rainbow') === '1' ? 'rainbow' : word(p.get('color')), `#${p.get('themeBackground')}`, p.get('themeGradient') === '1');
+      const words = saved && saved.message;
+      el = soundRow(name, preset ? preset.blurb : words ? words.slice(0, 120) : `Saved ${savedDay(saved)}`, coverOf(preset, saved), () => (preset ? applyPresetSound(preset) : loadSaved(saved)));
+      if (words) {
+        el.firstElementChild.lastElementChild.className = 'words';
+        const open = rowButton('', `Read the message with ${name}`, () => openKeepsake(saved));
+        open.innerHTML = icon('message');
+        el.append(open);
       }
+    } else {
+      const b = preset ? presetTile(name, preset) : linkTile(name, saved.link);
       b.addEventListener('click', () => (preset ? applyPreset('picture', key) : loadSaved(saved)));
       el = document.createElement('div');
       el.append(b);
@@ -6029,7 +6113,7 @@
     // Edit: on Home, the order and what is there; in Presets, your own sounds and pictures.
     const inHome = !$('library-home').hidden, none = inHome ? !home.sound.length && !home.picture.length : !savedList().length;
     if (none && libraryEditing) { libraryEditing = false; renderHome(); return; }
-    $('library-edit').hidden = !$('library-adjust').hidden || !$('library-history').hidden || (!inHome && none);
+    $('library-edit').hidden = panelView !== 'library' || !$('library-adjust').hidden || !$('library-history').hidden || (!inHome && none);
     $('library-edit').textContent = libraryEditing ? 'Done' : 'Edit';
     $('library-edit').setAttribute('aria-pressed', String(libraryEditing));
     $('library-edit').disabled = none;
@@ -6054,12 +6138,13 @@
     $('make-name').addEventListener('input', (e) => { now.name = cleanName(e.target.value); store.set(NOW_STORE, JSON.stringify(now)); syncNow(); });
     $('make-name').addEventListener('change', (e) => { e.target.value = now.name; });
     $('make-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
-    $('make-save').addEventListener('click', saveNow);
+    $('make-save').addEventListener('click', () => saveNow(keptNow()));
     buildImage();
+    $('shared').addEventListener('close', () => { $('shared-image').removeAttribute('src'); });
     $('shared-close').addEventListener('click', () => $('shared').close());
-    $('shared-play').addEventListener('click', () => { $('shared').close(); if (!state.playing) play(); });
+    $('shared-play').addEventListener('click', () => { const load = playShared; $('shared').close(); if (load) load(); if (!state.playing) play(); });
     $('shared-save').addEventListener('click', () => {
-      saveNow();
+      saveNow(keepsake || {});
       $('shared-save').disabled = true;
       $('shared-save').lastElementChild.textContent = 'Saved';
     });
@@ -6067,7 +6152,7 @@
     // What plays now: a preset goes on Home as it is; anything else is saved first.
     for (const part of PARTS) $(`home-add-${part}`).addEventListener('click', () => {
       const key = currentKeys(part)[0];
-      if (key !== undefined) addHome(part, key); else if (part === 'sound') saveNow(); else savePicture();
+      if (key !== undefined) addHome(part, key); else if (part === 'sound') saveNow(keptNow()); else savePicture();
     });
     renderLibrary();
   }
@@ -6106,7 +6191,7 @@
         if (el.firstElementChild.matches('input')) return;   // Edit: its name
         const on = playing.includes(el.dataset.key), b = el.firstElementChild, add = el.querySelector('[data-add]');
         b.setAttribute(part === 'sound' ? 'aria-current' : 'aria-pressed', String(on));
-        if (part === 'sound') b.querySelector('path').setAttribute('d', on && state.playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l11-6.5z');
+        if (part === 'sound') b.querySelector('.state path').setAttribute('d', on && state.playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l11-6.5z');
         if (!add) return;
         const kept = here.includes(el.dataset.key);
         add.textContent = kept ? '✓' : '+';
