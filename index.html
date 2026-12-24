@@ -510,6 +510,24 @@
             backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); text-align: center; }
   #shared[open] { display: grid; justify-items: center; gap: 14px; }
   #shared::backdrop { background: rgb(0 0 0 / 0.35); }
+  /* Save as image: the live picture, its name, Save. */
+  #image { width: min(380px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); color: var(--ink);
+           backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%); }
+  #image[open] { display: grid; gap: 12px; }
+  #image::backdrop { background: rgb(0 0 0 / 0.35); }
+  .image-frame { display: grid; place-items: center; }
+  .image-frame > * { grid-area: 1 / 1; }
+  #image canvas { display: block; max-width: 100%; max-height: min(42vh, 460px); border-radius: 14px; }
+  #image .note { margin: 0; }
+  .image-style { display: grid; grid-template-columns: 1fr 44px; gap: 8px; align-items: center; }
+  .image-style .seg button { font-size: 13px; min-width: 0; }
+  .image-style #image-pattern svg { fill: currentColor; stroke: none; width: 22px; height: 22px; }
+  .image-style #image-size, .image-style #image-reflection { grid-column: 1 / -1; }
+  #image-shuffle { width: 44px; height: 38px; color: var(--accent); }
+  #image textarea { height: 62px; padding: 10px 14px; resize: none; font-weight: 400; }
+  #shared-message { margin: 0; max-width: 100%; max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #shared-message:empty { display: none; }
+  #image-close { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; border-radius: 50%; background: var(--panel); z-index: 1; }
   #shared h2 { margin: 0; font: 600 24px/1.2 var(--body); overflow-wrap: anywhere; }
   #shared .note:empty { display: none; }
   #shared-kind { margin: 0; color: var(--dim); font-size: 14px; }
@@ -572,6 +590,7 @@
   <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4.5v15M9 4.5v15M13.5 8v11.5M16.5 5.5l4 14"/></symbol>
   <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 4.5V9h4.5"/><path d="M4.6 9A8 8 0 1 1 4 12.5"/><path d="M12 8v4.5l3 2"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.4"/><path d="M4.5 17l4.6-4.3 3.2 2.8 3.4-3.5 4 4"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6.500v11L9.500 12zM6 6v12" stroke-width="2.2"/></symbol>
@@ -623,10 +642,29 @@
   <button type="button" class="icon-btn" id="shared-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   <p id="shared-kind"></p>
   <h2 id="shared-name"></h2>
+  <p id="shared-message"></p>
   <button type="button" class="play-btn" id="shared-play" aria-label="Play" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
   <button type="button" class="soft-btn" id="shared-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
   <p class="note" id="shared-note"></p>
 </dialog>
+<dialog id="image" aria-label="Save as image">
+  <button type="button" class="icon-btn" id="image-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  <div class="image-frame">
+    <canvas id="image-view" aria-hidden="true"></canvas>
+    <button type="button" class="play-btn" id="image-play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+  </div>
+  <div class="image-style">
+    <div class="seg icons" id="image-pattern" role="radiogroup" aria-label="Pattern"></div>
+    <button type="button" class="icon-btn" id="image-shuffle" aria-label="Shuffle the pattern" title="Shuffle"><svg aria-hidden="true"><use href="#i-vary"/></svg></button>
+    <div class="seg" id="image-size" role="radiogroup" aria-label="Size"></div>
+    <div class="seg" id="image-reflection" role="radiogroup" aria-label="Reflection"></div>
+  </div>
+  <input type="text" class="name-field" id="image-name" maxlength="40" autocomplete="off" aria-label="Name" enterkeyhint="done">
+  <textarea class="name-field" id="image-message" maxlength="500" placeholder="Message" aria-label="Message"></textarea>
+  <button type="button" class="soft-btn" id="image-save"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Save image</span></button>
+  <p class="note">The sound, the picture and the message are hidden in the image. Send it as a file: a screenshot or a smaller copy loses them.</p>
+</dialog>
+<input type="file" id="image-file" accept="image/png" hidden>
 
 <div class="notes chrome">
   <p class="status" id="status" role="status"></p>
@@ -849,6 +887,8 @@
             <div class="row wide" id="glow-row"></div>
             <div class="row wide" id="burn-row"></div>
             <div class="row wide" id="prism-row"></div>
+            <label class="switch" id="tilt-row"><span data-info="Turn the phone, and the shape floats over the noise and the background.">Tilt depth</span>
+              <input type="checkbox" role="switch" id="tilt-on"></label>
           </div>
         </details>
       </div>
@@ -879,6 +919,7 @@
           <button type="button" class="add-btn" id="home-add-sound">+ Add this sound</button>
           <div class="pictures" id="home-picture" role="group" aria-label="Pictures"></div>
           <button type="button" class="add-btn" id="home-add-picture">+ Add this picture</button>
+          <button type="button" class="soft-btn" id="image-open"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Open an image</span></button>
         </div>
         <div class="group" id="library-presets" role="tabpanel" aria-labelledby="library-tab-presets" hidden>
           <div class="group" id="library-list">
@@ -3417,6 +3458,7 @@
     buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
     $('gradient-on').addEventListener('change', (e) => setDisplay({ themeGradient: e.target.checked }));
+    buildTilt();
     $('gradient-row').hidden = !phosphor;   // it needs WebGL2
     $('theme-lines').querySelector('input').addEventListener('input', (e) => setDisplay({ themeLines: e.target.value }));
     $('theme-lines-rainbow').addEventListener('click', () => setDisplay({ themeLines: 'rainbow' }));
@@ -3778,6 +3820,7 @@
         uniform float sheenOffset;    // one CSS pixel, in uv
         uniform vec3 bg, lines, glowColor, dark, light; uniform float gradient, time; uniform vec2 shapeOf;   // shapeOf: width and height, the shorter one 1
         uniform float linesRainbow, glowRainbow, plain, inverted, prism;
+        uniform vec2 tilt;            // tilt depth: how far the shape moves, in uv (the noise and the background go the other way)
         float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
         // A small glow copy made large with a cubic curve: with straight steps, the glow had beads along a line.
         vec4 soft(sampler2D tex, vec2 uv) {
@@ -3789,6 +3832,7 @@
         }
         // The background: one color, or a mesh of darker and lighter places of it that move slowly.
         vec3 ground() {
+          vec2 from = uv + tilt * 1.4;   // the farthest layer
           if (gradient < 0.5) return bg;
           // Each place moves around its own part of the screen, so dark and light never come together.
           vec2 home[6] = vec2[6](vec2(0.1, 0.2), vec2(0.88, 0.12), vec2(0.5, 0.5), vec2(0.9, 0.72), vec2(0.15, 0.85), vec2(0.55, 0.98));
@@ -3796,16 +3840,17 @@
           for (int i = 0; i < 6; i++) {
             float k = float(i), t = time * (0.16 + 0.02 * k) + k * 2.4;
             vec2 at = home[i] + 0.24 * vec2(sin(t + k * 1.7), cos(t * 0.83 + k * 2.9));
-            vec2 far = (uv - at) * mix(vec2(1.0), shapeOf, 0.5);
+            vec2 far = (from - at) * mix(vec2(1.0), shapeOf, 0.5);
             float w = 1.0 / pow(dot(far, far) + 0.05, 1.7);
             sum += w * (i % 3 == 0 ? dark : i % 3 == 1 ? light : bg); all += w;
           }
           float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;   // no bands
           return sum / all + grain / 255.0;
         }
-        vec3 picture(vec2 at) {
+        vec3 picture(vec2 place) {
+          vec2 at = place - tilt, back = place + tilt * 0.7;
           vec3 b = texture(base, at).rgb;
-          vec4 mist = noiseOn > 0.5 ? min(texture(noise, at) + soft(noiseA, at) * noiseGlow.x + soft(noiseB, at) * noiseGlow.y, 1.0) : vec4(0.0);
+          vec4 mist = noiseOn > 0.5 ? min(texture(noise, back) + soft(noiseA, back) * noiseGlow.x + soft(noiseB, back) * noiseGlow.y, 1.0) : vec4(0.0);
           vec3 g = soft(glowA, at).rgb * strength.x + soft(glowB, at).rgb * strength.y
                  + texture(base, at - vec2(0.0, sheenOffset)).rgb * strength.z;
           if (plain > 0.5) {
@@ -3849,6 +3894,7 @@
       let current = 0;
       const target = (w, h, linear, clear = 1) => {
         const tex = texture();
+        for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);   // past the edge (Tilt depth), no streaks
         if (linear) {
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -3979,6 +4025,7 @@
           gl.uniform3fv(u('strength'), theme.strength);
           gl.uniform1f(u('sheenOffset'), theme.dpr / h);
           gl.uniform1f(u('prism'), theme.prism);
+          gl.uniform2f(u('tilt'), Math.round(tiltAt.x * Math.min(w, h)) / w, Math.round(tiltAt.y * Math.min(w, h)) / h);   // whole pixels keep the lines sharp
           gl.uniform1f(u('plain'), theme.plain ? 1 : 0);
           gl.uniform1f(u('inverted'), theme.theme ? 1 : 0);
           gl.uniform1f(u('gradient'), theme.gradient ? 1 : 0);
@@ -4673,7 +4720,64 @@
     lg.globalAlpha = fade;
   }
 
+  // Tilt depth: the shape floats over the noise and the background when the phone turns. A setting of this device.
+  // Each reading gives the direction that the screen faces. Its change, seen from the last reading, moves `turn`,
+  // and `turn` goes back to 0 slowly (τ 5 s), so any way to hold the phone becomes the rest position.
+  const TILT_STORE = 'in-halation.tilt', TILT = { gain: 0.3, most: 0.07, rest: 5, ease: 0.07 };
+  const tiltAt = { x: 0, y: 0 }, turn = { x: 0, y: 0, last: null };
+  let tiltOn = false;
+  const canTilt = 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
+  function turned(e) {
+    if (e.beta === null || e.gamma === null) return;
+    const rad = Math.PI / 180, a = (e.alpha || 0) * rad, b = e.beta * rad, c = e.gamma * rad;
+    const [sa, ca, sb, cb, sc, cc] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b), Math.sin(c), Math.cos(c)];
+    // The phone's right, up and front, in the room (Z-X-Y angles, as the event gives them).
+    const now = { right: [ca * cc - sa * sb * sc, sa * cc + ca * sb * sc, -cb * sc], up: [-sa * cb, ca * cb, sb],
+                  front: [ca * sc + sa * sb * cc, sa * sc - ca * sb * cc, cb * cc] };
+    const was = turn.last, dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    turn.last = now;
+    if (!was) return;
+    const dx = dot(was.right, now.front), dy = dot(was.up, now.front), s = (((screen.orientation && screen.orientation.angle) || 0)) * rad;
+    if (Math.hypot(dx, dy) > 0.5) return;   // a jump, not a movement
+    turn.x += dx * Math.cos(s) - dy * Math.sin(s);
+    turn.y += dx * Math.sin(s) + dy * Math.cos(s);
+  }
+  function stepTilt(dt) {
+    const rest = Math.exp(-dt / TILT.rest), k = 1 - Math.exp(-dt / TILT.ease);
+    for (const axis of ['x', 'y']) {
+      turn[axis] *= rest;
+      tiltAt[axis] += ((tiltOn ? TILT.most * Math.tanh(turn[axis] * TILT.gain / TILT.most) : 0) - tiltAt[axis]) * k;
+    }
+  }
+  function listenTilt(on) {
+    tiltOn = on;
+    Object.assign(turn, { x: 0, y: 0, last: null });
+    if (on) addEventListener('deviceorientation', turned); else removeEventListener('deviceorientation', turned);
+    $('tilt-on').checked = on;
+  }
+  // iPhone Safari asks the person, and only after a tap.
+  async function setTilt(on) {
+    store.set(TILT_STORE, on ? '1' : '0');
+    listenTilt(on);
+    const ask = DeviceOrientationEvent.requestPermission;
+    if (!on || !ask) return;
+    let answer = 'denied';
+    try { answer = await ask.call(DeviceOrientationEvent); } catch (e) { /* no answer */ }
+    if (answer === 'granted') return;
+    store.set(TILT_STORE, '0');
+    listenTilt(false);
+    say('This browser does not give the movement of the phone.', 4000);
+  }
+  function buildTilt() {
+    $('tilt-row').hidden = !canTilt || !phosphor;
+    $('tilt-on').addEventListener('change', (e) => setTilt(e.target.checked));
+    if ($('tilt-row').hidden || store.get(TILT_STORE) !== '1') return;
+    listenTilt(true);
+    if (DeviceOrientationEvent.requestPermission) addEventListener('click', () => { if (tiltOn) setTilt(true); }, { once: true });   // a new visit
+  }
+
   function composite(dt, noise) {
+    stepTilt(dt);
     const glow = state.display.glow;
     if (phosphor) {   // the GPU paints the finished picture
       phosphor.step(layer, persist.decay, dt, { ...(state.display.theme === 3 ? themeParams()
@@ -5308,7 +5412,7 @@
   // Opens a shared link: what it replaces goes to the Library first ("Before shared link"), then the link
   // applies. A Sound shows a card with its name and a Play button (a browser starts sound only
   // on a tap); a Picture shows at once.
-  function openShared(fragment) {
+  function openShared(fragment, kind = 'Shared with you', message = '') {
     if (!PARTS.some((part) => partOf(fragment, part))) { openInstrument(fragment); return; }
     const version = Number(new URLSearchParams(fragment).get('v')) || SHARE_VERSION, sound = !!partOf(fragment, 'sound');
     const kept = !currentKeys(sound ? 'sound' : 'picture').length;   // a preset or a saved one is not lost
@@ -5317,17 +5421,265 @@
     applyFragment(ownRename(fragment));
     window.history.replaceState(null, '', location.pathname + location.search);   // a reload keeps your later changes
     recordStep('Shared link');
-    const newer = version > SHARE_VERSION ? 'This link is from a newer version. Some settings may not apply.' : '';
+    const newer = version > SHARE_VERSION ? 'This is from a newer version. Some settings may not apply.' : '';
     if (!sound) { say(newer || (pictureDraft ? `Opened the picture ${pictureDraft}.` : 'Opened a shared picture.'), 5000); return; }
     status('');
     setPanel(false);
-    $('shared-kind').textContent = state.together ? 'Listen together' : 'Shared with you';
+    $('shared-kind').textContent = state.together ? 'Listen together' : kind;
     $('shared-name').textContent = nowName() || sceneName();
+    $('shared-message').textContent = message;
     $('shared-note').textContent = newer || (state.together ? 'Everyone with this link hears the same sound.' : kept ? 'Your last sound is in the Library.' : '');
     $('shared-save').hidden = !!state.together;
     $('shared-save').disabled = false;
     $('shared-save').lastElementChild.textContent = 'Save';
     if (!$('shared').open) $('shared').showModal();
+  }
+
+  // ---- the settings in an image ----------------------------------------------------------
+  // Save as image writes the picture as a PNG with its data hidden in a block of pixels in the center. The format
+  // is Stegassette's (STGC, @amplib/steganography) with a wide border: inside it, half of the pixels, as on a chess
+  // board, hold the bytes, each XORed with a pixel of the other half, in the chosen color channels. The
+  // alpha of the bottom row holds the header. The one entry is text: a line of JSON {app, name, message, link},
+  // again and again. Any change to the pixels (JPEG, another size) destroys it.
+  const STGC = 'STGC', IMAGE_W = 720, IMAGE_H = 720;   // (even sizes, so each data pixel has a neighbor in its row)
+  // Patterns: the order of the pixels (the library's `traversal`), and how much of the block is filled.
+  const PATTERNS = {
+    block: { name: 'Block', traversal: 'raster', fill: () => 1 },
+    oval: { name: 'Oval', traversal: 'radial', fill: () => Math.PI / 4 },
+    frame: { name: 'Frame', traversal: 'spiral', fill: (r) => 0.2 + 0.35 * r },
+    slant: { name: 'Slant', traversal: 'angle', fill: (r) => 0.35 + 0.3 * r },
+    fan: { name: 'Fan', traversal: 'polar', fill: (r) => 0.3 + 0.5 * r },
+    dust: { name: 'Dust', traversal: 'fisher-yates', fill: (r) => 0.12 + 0.4 * r },
+  };
+  const BLOCK_SIZES = { S: 180, M: 300, L: 440, Full: 718 };
+  // Which pixel the bytes mix with (`keymap`): the neighbor, or the pixel on the other side, so a reflection of the picture shows.
+  const REFLECTIONS = { adjacent: 'Plain', 'mirror-x': 'Mirror', poles: 'Turn' };
+  const SLANTS = [[1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [-1, 2], [1, -3], [-3, -1]];
+  // The data pixels of a w × h block, in the order of the options (each is the library's own order, pixel for pixel).
+  let lastOrder = null;
+  function pixelOrder(w, h, o) {
+    const key = [w, h, o.traversal, o.seed, o.a, o.b, o.rotation].join();
+    if (lastOrder && lastOrder.key === key) return lastOrder.at;
+    let at = new Uint32Array(w * h / 2), n = 0;
+    const isData = (x, y) => (x + y) % 2 === 1;
+    if (o.traversal === 'spiral') {
+      const seen = new Uint8Array(w * h), sx = o.rotation === 'ccw' ? [0, 1, 0, -1] : [1, 0, -1, 0], sy = o.rotation === 'ccw' ? [1, 0, -1, 0] : [0, 1, 0, -1];
+      for (let i = 0, x = 0, y = 0, d = 0; i < w * h; i++) {
+        if (isData(x, y)) at[n++] = y * w + x;
+        seen[y * w + x] = 1;
+        const nx = x + sx[d], ny = y + sy[d];
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h || seen[ny * w + nx]) d = (d + 1) % 4;
+        x += sx[d]; y += sy[d];
+      }
+    } else for (let y = 0; y < h; y++) for (let x = y % 2 ? 0 : 1; x < w; x += 2) at[n++] = y * w + x;
+    if (o.traversal === 'fisher-yates') {
+      for (let i = at.length - 1, r = o.seed >>> 0; i > 0; i--) {
+        r = (r * 1664525 + 1013904223) >>> 0;
+        const j = r % (i + 1), t = at[i];
+        at[i] = at[j]; at[j] = t;
+      }
+    } else if (o.traversal === 'angle' || o.traversal === 'radial') {
+      const far = new Float64Array(w * h);
+      for (const v of at) {
+        const x = v % w, y = (v / w) | 0, nx = (x - (w - 1) / 2) / (w / 2), ny = (y - (h - 1) / 2) / (h / 2);
+        far[v] = o.traversal === 'angle' ? o.a * x + o.b * y : nx * nx + ny * ny;
+      }
+      at = at.sort((p, q) => far[p] - far[q] || p - q);
+    } else if (o.traversal === 'polar') {   // clockwise from the top
+      const X = (v) => 2 * (v % w) - (w - 1), Y = (v) => 2 * ((v / w) | 0) - (h - 1), left = (x, y) => (x > 0 || (x === 0 && y <= 0) ? 0 : 1);
+      at = at.sort((p, q) => {
+        const ax = X(p), ay = Y(p), bx = X(q), by = Y(q);
+        return left(ax, ay) - left(bx, by) || ay * bx - ax * by || ax * ax + ay * ay - bx * bx - by * by || p - q;
+      });
+    }
+    lastOrder = { key, at };
+    return at;
+  }
+  // Calls each(byte index, data offset, key offset) for `count` bytes inside the border; false: no room.
+  function hiddenBytes(w, h, border, channels, o, count, each) {
+    const bw = w - 2 * border, bh = h - 2 * border, order = pixelOrder(bw, bh, o), many = channels.length;
+    if (order.length * many < count) return false;
+    for (let i = 0, p = 0; i < count; p++) {
+      const v = order[p], x = v % bw, y = (v / bw) | 0;
+      let kx = o.keymap === 'adjacent' ? x : bw - 1 - x, ky = o.keymap === 'poles' ? bh - 1 - y : y;
+      if ((kx + ky) % 2) kx += ky % 2 ? 1 : -1;   // the other half's pixel next to it
+      const data = ((y + border) * w + x + border) * 4, from = ((ky + border) * w + kx + border) * 4;
+      for (let c = 0; c < many && i < count; c++) each(i++, data + channels[c], from + channels[c]);
+    }
+    return true;
+  }
+  const nibbles = (data, at) => (((255 - data[at + 3]) & 15) << 4) | ((255 - data[at + 7]) & 15);
+  function hideText(image, text, channels, style) {
+    const { width: w, height: h, data } = image, enc = new TextEncoder(), pattern = PATTERNS[style.pattern];
+    const type = enc.encode('text/plain'), name = enc.encode('in-halation.jsonl'), line = enc.encode(`${text}\n`);
+    const [a, b] = SLANTS[style.seed % SLANTS.length], o = { keymap: style.reflection, traversal: pattern.traversal };
+    if (o.traversal === 'fisher-yates') o.seed = style.seed;
+    if (o.traversal === 'angle') Object.assign(o, { a, b });
+    if (o.traversal === 'radial') o.direction = 'out';
+    if (o.traversal === 'spiral' && style.seed % 2) o.rotation = 'ccw';
+    const table = 8 + type.length + name.length, least = table + line.length, part = pattern.fill((style.seed % 97) / 96);
+    const room = (edge, share) => Math.floor((w - 2 * edge) * (h - 2 * edge) / 2 * share) * channels.length;
+    let border = (w - BLOCK_SIZES[style.size]) >> 1;
+    while (border > 1 && room(border, part) < least) border -= 1;   // long data: a larger block
+    const u16 = (n) => [n & 255, n >> 8], u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24];
+    const count = Math.max(least, room(border, part)), size = count - table, bytes = new Uint8Array(count);
+    bytes.set([...u16(type.length), ...type, ...u16(name.length), ...name, ...u32(size)]);
+    for (let i = 0; i < size; i++) bytes[table + i] = line[i % line.length];
+    if (!hiddenBytes(w, h, border, channels, o, count, (i, at, key) => { data[at] = bytes[i] ^ data[key]; })) throw new Error('The image is too small.');
+    if (channels.length < 3) o.ch = channels.map((c) => `${'rgb'[c]}.xor`).join('+');
+    const options = Object.entries({ combine: 'xor', ...o }).map(([k, v]) => `${k}=${v}\x01`).join('');
+    const head = [...enc.encode(STGC), 1, ...u32(count), 1, options.length, 0, ...enc.encode(options)];
+    head.push(head.reduce((p, q) => p ^ q, 0));
+    const put = (x, y, byte) => { const at = (y * w + x) * 4; data[at + 3] = 255 - (byte >> 4); data[at + 7] = 255 - (byte & 15); };
+    if (border > 255) [0, border & 255, border >> 8].forEach((byte, i) => put(i * 2, 0, byte)); else put(0, 0, border);
+    head.forEach((byte, i) => put((((w >> 1) - head.length) & ~1) + i * 2, h - 1, byte));
+  }
+  function hiddenText(image) {   // null: none
+    const { width: w, height: h, data } = image, row = [];
+    if (w < 8 || h < 8 || w % 2 || h % 2) return null;
+    const border = nibbles(data, 0) || (nibbles(data, 8) | (nibbles(data, 16) << 8));
+    if (!border || 2 * border >= Math.min(w, h)) return null;
+    for (let x = 0; x + 1 < w; x += 2) row.push(nibbles(data, ((h - 1) * w + x) * 4));
+    const from = row.findIndex((_, i) => [...STGC].every((c, k) => row[i + k] === c.charCodeAt(0)));
+    if (from < 0) return null;
+    const head = row.slice(from, from + 13 + row[from + 10]), u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+    if (head.reduce((a, b) => a ^ b, 0) || head[4] !== 1) return null;
+    const o = Object.fromEntries(String.fromCharCode(...head.slice(12, -1)).split('\x01').filter(Boolean).map((pair) => pair.split('=')));
+    for (const key of ['a', 'b', 'seed']) if (key in o) o[key] = Number(o[key]);
+    const ch = o.ch || 'r.xor+g.xor+b.xor';
+    if (o.combine !== 'xor' || !(o.keymap in REFLECTIONS) || !Object.values(PATTERNS).some((p) => p.traversal === o.traversal) || !/^[rgb]\.xor(\+[rgb]\.xor)*$/.test(ch)) return null;
+    const channels = ch.match(/[rgb](?=\.)/g).map((c) => 'rgb'.indexOf(c)), count = u32(head, 5);
+    if (count < 8 || count > w * h * 2) return null;
+    const bytes = new Uint8Array(count);
+    if (!hiddenBytes(w, h, border, channels, o, count, (i, at, key) => { bytes[i] = data[at] ^ data[key]; })) return null;
+    const name = 2 + bytes[0] + (bytes[1] << 8), size = name + 2 + bytes[name] + (bytes[name + 1] << 8);
+    return size + 4 > count ? null : new TextDecoder().decode(bytes.subarray(size + 4, size + 4 + u32(bytes, size))).split('\n')[0];
+  }
+  async function readImage(blob) {   // its exact pixels
+    const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
+    const el = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height }), c = el.getContext('2d', { willReadFrequently: true });
+    c.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return c.getImageData(0, 0, el.width, el.height);
+  }
+
+  // The middle of the picture, as the screen shows it (with the effects that CSS adds), and
+  // the hidden data in the center, in the color of the light. No visible text (the owner).
+  function drawImageOf(el) {
+    const w = IMAGE_W, h = IMAGE_H, theme = document.body.classList;
+    if (el.width !== w || el.height !== h) Object.assign(el, { width: w, height: h });
+    const c = el.getContext('2d', { willReadFrequently: true });
+    const over = (mode, color) => { c.globalCompositeOperation = mode; c.fillStyle = color; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; };
+    const k = Math.max(w / canvas.width, h / canvas.height), cw = canvas.width * k, ch = canvas.height * k;
+    over('source-over', '#000');
+    c.imageSmoothingQuality = 'high';
+    if (canvas.width && canvas.height) c.drawImage(canvas, (w - cw) / 2, (h - ch) / 2, cw, ch);
+    if (theme.contains('bg-light') || theme.contains('bg-color')) over('difference', '#fff');
+    if (theme.contains('bg-color')) over('multiply', tint.style.backgroundColor);
+    const pale = ['bg-light', 'bg-color', 'theme-pale'].some((x) => theme.contains(x));
+    // On black the bytes add light in the strong channels of the light color; on a pale color they take the
+    // other channels away. Near white: all three.
+    const light = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--light').trim() || '#ffffff');
+    const most = Math.max(...light), top = light.indexOf(most), grey = most - Math.min(...light) < 24;
+    const name = imageName(), link = withName(state.together ? togetherLink() : shareLink(), name), image = c.getImageData(0, 0, w, h);
+    const text = JSON.stringify({ app: 'in halation', name, message: cleanMessage($('image-message').value), link });
+    hideText(image, text, [0, 1, 2].filter((i) => grey || (pale ? i !== top : light[i] > 0.7 * most)), imageStyle);
+    c.putImageData(image, 0, 0);
+    return text;
+  }
+  // How the hidden data looks: the pattern, its size, a reflection, and a number that varies the pattern.
+  const IMAGE_STORE = 'in-halation.image', imageStyle = { pattern: 'block', size: 'S', reflection: 'adjacent', seed: 0 };
+  const IMAGE_PICKS = { pattern: Object.entries(PATTERNS).map(([id, p]) => [id, p.name]), size: Object.keys(BLOCK_SIZES).map((id) => [id, id]), reflection: Object.entries(REFLECTIONS) };
+  const PATTERN_ART = { block: '<path d="M7 5h10v14H7z"/>', oval: '<ellipse cx="12" cy="12" rx="5.5" ry="7.5"/>', frame: '<path fill-rule="evenodd" d="M6 4h12v16H6zM9 7v10h6V7z"/>',
+                        slant: '<path d="M6 4h12L6 20z"/>', fan: '<path d="M12 12V4.5a7.5 7.5 0 1 1-7 10.2z"/>',
+                        dust: '<path d="M6 5h2v2H6zM12 4h2v2h-2zM16 8h2v2h-2zM9 9h2v2H9zM5 13h2v2H5zM13 13h2v2h-2zM9 17h2v2H9zM16 17h2v2h-2z"/>' };
+  function setImageStyle(change) {
+    Object.assign(imageStyle, change);
+    store.set(IMAGE_STORE, JSON.stringify(imageStyle));
+    for (const key in IMAGE_PICKS) for (const b of $(`image-${key}`).children) b.setAttribute('aria-checked', String(b.dataset.id === imageStyle[key]));
+  }
+  function buildImageStyle() {
+    let saved = null;
+    try { saved = JSON.parse(store.get(IMAGE_STORE) || 'null'); } catch (e) { /* unreadable: the default */ }
+    for (const [key, list] of Object.entries(IMAGE_PICKS)) {
+      $(`image-${key}`).replaceChildren(...list.map(([id, name]) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button' });
+        b.setAttribute('role', 'radio');
+        b.dataset.id = id;
+        if (key === 'pattern') { b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${PATTERN_ART[id]}</svg>`; b.title = name; b.setAttribute('aria-label', name); } else b.textContent = name;
+        b.addEventListener('click', () => setImageStyle({ [key]: id }));
+        return b;
+      }));
+      if (saved && !list.some(([id]) => id === saved[key])) saved = null;
+    }
+    setImageStyle(saved && Number.isInteger(saved.seed) && saved.seed >= 0 ? saved : {});
+    const any = (list) => list[Math.floor(Math.random() * list.length)][0];
+    $('image-shuffle').addEventListener('click', () => {
+      const was = imageStyle.pattern, others = IMAGE_PICKS.pattern.filter(([id]) => id !== was);
+      setImageStyle({ pattern: any(others), size: any(IMAGE_PICKS.size), reflection: any(IMAGE_PICKS.reflection), seed: Math.floor(Math.random() * 2 ** 32) });
+    });
+  }
+  const cleanMessage = (text) => (typeof text === 'string' ? text : '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\ufffd]/g, ' ').trim().slice(0, 500);
+  const imageName = () => cleanName($('image-name').value) || $('image-name').placeholder;
+  function showImage() {
+    $('image-name').value = nowName();
+    $('image-name').placeholder = newName() || sceneName();
+    $('image').showModal();
+    // Paused, there is no light on the screen, so a Play button lies over the picture.
+    const live = () => {
+      if (!$('image').open) return;
+      $('image-play').hidden = state.playing;
+      drawImageOf($('image-view'));
+      setTimeout(live, 60);
+    };
+    live();
+  }
+  async function saveImage() {
+    const name = imageName(), button = $('image-save');
+    button.disabled = true;
+    try {
+      const el = document.createElement('canvas'), text = drawImageOf(el);
+      const blob = await new Promise((done) => el.toBlob(done, 'image/png'));
+      if (hiddenText(await readImage(blob)) !== text) throw new Error('This browser changes the pixels of an image.');   // some privacy settings do
+      const file = new File([blob], `${name.replace(/[\\/:*?"<>|.\s]+/g, ' ').trim() || 'in halation'}.png`, { type: 'image/png' });
+      $('image').close();
+      await giveFile(file);
+    } catch (e) {
+      $('image').close();
+      say(`Could not save the image. ${e.message}`, 5000);
+    } finally { button.disabled = false; }
+  }
+  // On a touch screen the share sheet (it can save to Photos or Files), else a download.
+  async function giveFile(file) {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(file);
+    Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say('Image saved.');
+  }
+  async function openImage(file) {
+    let data = null;
+    try { data = JSON.parse(hiddenText(await readImage(file))); } catch (e) { /* not one of our images */ }
+    const fragment = data && String(data.link).split('#')[1];
+    if (!fragment || !/^v=\d/.test(fragment)) { say('This image has no sound in it. A screenshot or a smaller copy loses it.', 5000); return; }
+    openShared(fragment, 'From an image', cleanMessage(data.message));
+  }
+  function buildImage() {
+    buildImageStyle();
+    $('image-close').addEventListener('click', () => $('image').close());
+    $('image-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+    $('image-save').addEventListener('click', saveImage);
+    $('image-play').addEventListener('click', play);
+    $('image-open').addEventListener('click', () => $('image-file').click());
+    $('image-file').addEventListener('change', (e) => { const [file] = e.target.files; e.target.value = ''; if (file) openImage(file); });
+    // An image can also be dropped on the page or pasted.
+    const files = (data) => [...(data ? data.files : [])].filter((file) => file.type.startsWith('image/'));
+    addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+    addEventListener('drop', (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); if (files(e.dataTransfer)[0]) openImage(files(e.dataTransfer)[0]); });
+    addEventListener('paste', (e) => { if (files(e.clipboardData)[0]) openImage(files(e.clipboardData)[0]); });
   }
 
   // A link with only an instrument adds it to your own and opens it. The Sound and the Picture stay.
@@ -5690,6 +6042,7 @@
     $('make-name').addEventListener('change', (e) => { e.target.value = now.name; });
     $('make-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
     $('make-save').addEventListener('click', saveNow);
+    buildImage();
     $('shared-close').addEventListener('click', () => $('shared').close());
     $('shared-play').addEventListener('click', () => { $('shared').close(); if (!state.playing) play(); });
     $('shared-save').addEventListener('click', () => {
@@ -5819,6 +6172,7 @@
       ['Library', () => { showView('library'); setPanel(true); }, 'library'],
       ['Customize', () => { showView('index'); setPanel(true); }, 'tune'],
       ['Share', shareNow, 'share'],
+      ['Save as image', showImage, 'image'],
       [sleepLeft() ? `Sleep in ${Math.ceil(sleepLeft() / 60)} min` : 'Sleep timer', () => popMenu($('bar-more'), [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hr']]
         .map(([min, label]) => [label, () => setSleep(min), '', false, min === state.sleepMinutes])), 'moon'],
       ['Settings', () => { showView('settings'); setPanel(true); }, 'settings'],
