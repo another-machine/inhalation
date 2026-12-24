@@ -201,7 +201,6 @@
 
   /* The Customize list: groups of rows (icon, name, a check at the open section, a chevron). */
   .index { display: grid; gap: 18px; }
-  .index h3 { margin: 0 0 6px 4px; font: 600 12px var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
   .index ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; border-radius: 14px; overflow: hidden; background: var(--line); }
   .index nav button { width: 100%; display: grid; grid-template-columns: 24px 1fr auto 18px; align-items: center; gap: 12px; padding: 13px 14px;
                   border: 0; background: var(--surface); background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--ink);
@@ -317,7 +316,7 @@
   .hear-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
   .hear-row[aria-pressed="true"] { background: var(--fill); }
 
-  @media (pointer: coarse) { .pick, .range-btn { height: 40px; } .seg button { height: 38px; } }
+  @media (pointer: coarse) { .pick { height: 40px; } .seg button { height: 38px; } }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     :root { --panel-on-dark: var(--surface) !important; --panel-on-pale: var(--surface) !important; --bar-on-dark: var(--surface) !important; --bar-on-pale: var(--surface) !important; }
   }
@@ -335,10 +334,9 @@
   .row-more svg { width: 16px; height: 16px; transition: transform 160ms ease; }
   .row-more[aria-expanded="true"] svg { transform: rotate(180deg); }
   .picks { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pick, .range-btn { border: 1px solid var(--line); background: var(--card); color: var(--dim); border-radius: 9px;
+  .pick { border: 1px solid var(--line); background: var(--card); color: var(--dim); border-radius: 9px;
                       height: 32px; padding: 0 11px; font: 500 12.5px var(--body); cursor: pointer; white-space: nowrap; }
-  .pick[aria-pressed="true"], .pick[aria-checked="true"], .range-btn[aria-pressed="true"] { background: var(--sel-bg); color: var(--accent); border-color: var(--sel-line); }
-  .range-btn:disabled { opacity: 0.4; cursor: default; }
+  .pick[aria-pressed="true"], .pick[aria-checked="true"] { background: var(--sel-bg); color: var(--accent); border-color: var(--sel-line); }
   /* The sounds of a layer: a check row and a play button for each (the chord sounds in groups, by range). */
   .picks.checks { display: grid; gap: 2px; }
   .sound-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; }
@@ -673,7 +671,7 @@
   <input type="text" class="name-field" id="image-name" maxlength="40" autocomplete="off" aria-label="Name" enterkeyhint="done">
   <textarea class="name-field" id="image-message" maxlength="20000" placeholder="Message" aria-label="Message"></textarea>
   <button type="button" class="soft-btn" id="image-save"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Save image</span></button>
-  <p class="note">The sound, the picture and the message are hidden in the image. Send it as a file: a screenshot or a smaller copy loses them.</p>
+  <p class="note">The sound, the visual and the message are hidden in the image. Send it as a file: a screenshot or a smaller copy loses them.</p>
 </dialog>
 <input type="file" id="image-file" accept="image/png" hidden>
 
@@ -842,10 +840,10 @@
       </div>
       <div class="pane-foot"></div>
     </section>
-    <section class="pane" id="pane-view" data-tab="view" data-name="Picture" hidden>
+    <section class="pane" id="pane-view" data-tab="view" data-name="Visual" hidden>
       <div class="group" id="view-group">
         <div class="make">
-          <input type="text" id="picture-name" maxlength="40" autocomplete="off" aria-label="Picture name" enterkeyhint="done">
+          <input type="text" id="picture-name" maxlength="40" autocomplete="off" aria-label="Visual name" enterkeyhint="done">
           <button type="button" class="soft-btn" id="picture-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
           <button type="button" class="soft-btn" id="picture-share"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
         </div>
@@ -856,9 +854,9 @@
         <label class="switch subhead"><span data-info="How the noise bed shows behind the shape. Louder noise shows more; brighter noise (Tone) makes it finer and faster. It fills the part of the screen that the noise fills in stereo.">Noise</span>
           <input type="checkbox" role="switch" id="noise-on"></label>
         <div class="picks tiles five" id="noise-tiles" role="group" aria-label="Noise"></div>
-        <p class="subhead"><span data-info="The colors of the picture: the background, the lines, their glow and the noise. Custom opens each color.">Palette</span></p>
+        <p class="subhead"><span data-info="The colors of the visual: the background, the lines, their glow and the noise. Custom opens each color.">Palette</span></p>
         <div class="picks tiles four" id="palettes" role="group" aria-label="Palette"></div>
-        <label class="switch" id="gradient-row"><span data-info="Darker and lighter places move slowly behind the picture. They have the color of the light, or in Custom the background color.">Gradient background</span>
+        <label class="switch" id="gradient-row"><span data-info="Darker and lighter places move slowly behind the visual. They have the color of the light, or in Custom the background color.">Gradient background</span>
           <input type="checkbox" role="switch" id="gradient-on"></label>
         <div id="own-colors" class="group" hidden>
         <div class="choice-name"><span data-info="Dark: the light on black. Light: the light drawn dark on white, in its color (white shows black). Color: the light color fills the screen and the lines are black. Custom: choose the background, line, glow and noise colors.">Style</span></div>
@@ -890,7 +888,7 @@
         <details class="grp" data-fold="view-texture"><summary><svg aria-hidden="true"><use href="#i-texture"/></svg><span>Texture &amp; timeline</span></summary>
           <div class="grp-body">
             <div class="auto">
-              <span data-info="A band at the bottom of the picture with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It sits on a see-through band, so it shows on any picture.">Timeline</span>
+              <span data-info="A band at the bottom of the visual with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It sits on a see-through band, so it shows on any visual.">Timeline</span>
               <div class="seg two" role="radiogroup" aria-label="Timeline">
                 <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
                 <button type="button" role="radio" data-strip="bottom" aria-checked="true">Bottom</button>
@@ -899,7 +897,7 @@
             <div class="row wide" id="glow-row"></div>
             <div class="row wide" id="burn-row"></div>
             <div class="row wide" id="prism-row"></div>
-            <label class="switch" id="tilt-row"><span data-info="Turn the phone, and the shape floats over the noise and the background.">Tilt depth</span>
+            <label class="switch" id="tilt-row"><span data-info="Turn the phone, and the shape floats over the noise and the background.">Tilt</span>
               <input type="checkbox" role="switch" id="tilt-on"></label>
           </div>
         </details>
@@ -927,9 +925,7 @@
         <div class="group" id="library-home" role="tabpanel" aria-labelledby="library-tab-home">
           <p class="home-empty" id="home-empty" hidden>Nothing here yet. Add a sound from Presets.</p>
           <ul class="sounds" id="home-sound" aria-label="Sounds"></ul>
-          <button type="button" class="add-btn" id="home-add-sound">+ Add this sound</button>
-          <div class="pictures" id="home-picture" role="group" aria-label="Pictures"></div>
-          <button type="button" class="add-btn" id="home-add-picture">+ Add this picture</button>
+          <div class="pictures" id="home-picture" role="group" aria-label="Visuals"></div>
           <button type="button" class="soft-btn" id="image-open"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Open an image</span></button>
         </div>
         <div class="group" id="library-presets" role="tabpanel" aria-labelledby="library-tab-presets" hidden>
@@ -939,14 +935,14 @@
             <p class="subhead"><span>Your sounds</span></p>
             <ul class="sounds" id="library-saved" aria-label="Your sounds"></ul>
           </div>
-          <p class="subhead"><span data-info="Changes only the picture. The sound continues.">Pictures</span></p>
-          <div class="pictures" id="library-pictures" role="group" aria-label="Pictures"></div>
+          <p class="subhead"><span data-info="Changes only the visual. The sound continues.">Visuals</span></p>
+          <div class="pictures" id="library-pictures" role="group" aria-label="Visuals"></div>
           </div>
           <div class="group" id="library-yours" hidden>
             <p class="subhead" id="saved-sound-head">Your sounds</p>
             <ul class="saved" id="saved-sound" aria-label="Your sounds"></ul>
-            <p class="subhead" id="saved-picture-head">Your pictures</p>
-            <ul class="saved" id="saved-picture" aria-label="Your pictures"></ul>
+            <p class="subhead" id="saved-picture-head">Your visuals</p>
+            <ul class="saved" id="saved-picture" aria-label="Your visuals"></ul>
           </div>
         </div>
         <div class="group" id="library-adjust" role="tabpanel" aria-labelledby="library-tab-adjust" hidden>
@@ -958,7 +954,6 @@
           </div>
         </div>
         <div class="group" id="library-history" role="tabpanel" aria-labelledby="library-tab-history" hidden>
-          <p class="note">Every change, newest first. The bookmark keeps its sound or its picture.</p>
           <ul class="saved" id="history-list"></ul>
           <button type="button" class="text-btn" id="history-more" hidden></button>
         </div>
@@ -977,7 +972,7 @@
             <input type="checkbox" id="touch-play" role="switch"></label>
         </div>
         <div class="card">
-          <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the time of the scene timer (at most 15 min), so Previous and Next rest. A change to the sound stops Together on this device. Volume and the Picture stay your own.">Listen together</span>
+          <label class="switch" for="together"><span data-info="Every device with a Together link plays the same sound at the same time, on the web and in the app. The scene changes on the clock, at the time of the scene timer (at most 15 min), so Previous and Next rest. A change to the sound stops Together on this device. Volume and the visual stay your own.">Listen together</span>
             <input type="checkbox" id="together" role="switch"></label>
           <div class="line"><span class="fine" id="together-out"></span>
             <button type="button" class="text-btn" id="together-share">Share link</button></div>
@@ -1154,7 +1149,6 @@
     'motifDensity', 'motifNoteLength', 'motifArticulation', 'motifReverb', 'chordLength', 'padDrift', 'padWidth', 'padOverlap',
     'noiseTone', 'noisePan', 'noiseWidth', 'bellRate'];
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
-  const PRESETS_STORE = 'in-halation.presets';  // the preset picked in each library: { tuning, instruments, movement, space, picture } (ids)
   const FOLDS_STORE = 'in-halation.folds';      // the groups that are closed: [data-fold ids]
   const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
   const TOGETHER_MAX = 900;
@@ -1650,7 +1644,7 @@
     store.set(SPEC_STORE, JSON.stringify(state.spec));
     sendAllowed();
     noteChange();
-    syncPresets();   // a preset row shows "Edited" when its keys no longer match
+    syncPresets();   // a preset row shows "Custom" when its keys no longer match
   }
   // The worklet's auto regen samples the same spec (Volume is never random: it is added).
   function sendAllowed() {
@@ -2141,7 +2135,7 @@
       keep.setAttribute('aria-label', `Save ${step.label} to the Library`);
       keep.setAttribute('aria-haspopup', 'menu');
       keep.addEventListener('click', () => popMenu(keep, PARTS.map((part) =>
-        [`Save ${part}`, () => saveHome(step.link, part)])));
+        [`Save ${part === 'picture' ? 'visual' : part}`, () => saveHome(step.link, part)])));
       li.append(swatchFor(step.link), what, restore, keep);
       return li;
     }));
@@ -2950,7 +2944,7 @@
   // the allowed values (fixed values, ranges and pick lists for its library's keys); the four
   // parts never share a key. Picking one replaces those keys and plays a pick inside them.
   // Regen never changes the presets. The advanced tabs show (and change) what a preset set;
-  // a library whose keys no longer match its preset shows "Edited".
+  // a library whose keys match no preset shows "Custom".
   // @presets begin (written by tools/presets.py from core/data/presets.json; don't edit here)
   const PRESETS = {
     tuning: [
@@ -3063,8 +3057,7 @@
     {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "sound-ring", "spec": {"home": 639, "scale": {"pick": ["one-note"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0]}, "light": 0.3, "chordLength": 14, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padWidth": 0.6, "padOverlap": 0.9, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "bellRate": {"range": [0.4, 0.6]}, "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
   ];
   // @presets end
-  const LIBRARIES = [['tuning', 'Tuning'], ['instruments', 'Instruments'], ['movement', 'Movement'], ['space', 'Space'], ['picture', 'Picture']];
-  const chosen = (() => { try { return JSON.parse(store.get(PRESETS_STORE) || '{}') || {}; } catch (e) { return {}; } })();
+  const LIBRARIES = [['tuning', 'Tuning'], ['instruments', 'Instruments'], ['movement', 'Movement'], ['space', 'Space'], ['picture', 'Visual']];
   const presetOf = (lib, id) => PRESETS[lib].find((p) => p.id === id);
 
   // A sound preset's whole part of the spec: its values over the defaults.
@@ -3102,8 +3095,6 @@
   function applyPreset(lib, id) {
     const preset = presetOf(lib, id);
     if (!preset) return;
-    chosen[lib] = id;
-    store.set(PRESETS_STORE, JSON.stringify(chosen));
     if (lib === 'picture') {
       showPicture(preset);
     } else {
@@ -3183,7 +3174,6 @@
         <div class="preset-top">
           <button type="button" class="preset-head" aria-expanded="false" aria-controls="preset-list-${lib}">
             <span>Preset</span><span class="preset-name"></span>${chevron}</button>
-          <button type="button" class="range-btn" data-revert hidden>Revert</button>
         </div>
         <ul class="preset-list" id="preset-list-${lib}" role="listbox" aria-label="${title} presets" hidden>` +
         presetGroups(lib).map(([group, list], i) => `<li role="group" aria-labelledby="preset-group-${lib}-${i}"><div class="preset-group" id="preset-group-${lib}-${i}">${group}</div><ul role="none">` +
@@ -3202,7 +3192,6 @@
       const lib = box.dataset.lib, head = box.querySelector('.preset-head');
       head.addEventListener('click', () => open(head.getAttribute('aria-expanded') === 'true' ? null : lib));
       box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { open(null); applyPreset(lib, b.dataset.id); head.focus(); }));
-      box.querySelector('[data-revert]').addEventListener('click', () => applyPreset(lib, chosen[lib]));
     });
     document.querySelectorAll('details.grp').forEach((f) => f.addEventListener('toggle', () => {
       const list = folds().filter((id) => id !== f.dataset.fold);
@@ -3215,11 +3204,10 @@
     syncLibrary();
     if (!document.querySelector('.presets .preset') || !state.spec) return;
     document.querySelectorAll('.presets .preset').forEach((box) => {
-      const lib = box.dataset.lib, match = matchingPreset(lib), was = presetOf(lib, chosen[lib]);
-      box.querySelector('.preset-name').textContent = match ? match.name : was ? `Edited from ${was.name}` : 'Custom';
+      const lib = box.dataset.lib, match = matchingPreset(lib);
+      box.querySelector('.preset-name').textContent = match ? match.name : 'Custom';
       const sub = $(`sub-${lib === 'picture' ? 'view' : lib}`);
-      if (sub) sub.textContent = lib === 'tuning' && !match ? sceneName() : match ? match.name : was ? 'Edited' : '';
-      box.querySelector('[data-revert]').hidden = !!match || !was;
+      if (sub) sub.textContent = lib === 'tuning' && !match ? sceneName() : match ? match.name : '';
       box.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-selected', String(!!match && b.dataset.id === match.id)));
     });
   }
@@ -3239,7 +3227,7 @@
     const MENUS = {};
     for (const [id, name] of Object.entries(SECTION_NAMES))
       MENUS[name] = [['Allow all', () => allowSection(id, true)], ['Fix all at current', () => allowSection(id, false)], ['Reset', () => resetSection(id)]];
-    MENUS.Picture = [['Reset', () => { resetLook(); recordStep('Reset Picture'); }]];
+    MENUS.Visual = [['Reset', () => { resetLook(); recordStep('Reset Visual'); }]];
     document.querySelectorAll('.pane').forEach((pane) => {
       const foot = pane.querySelector('.pane-foot'), title = pane.dataset.name, items = MENUS[title];
       if (!foot || !items) return;
@@ -3252,18 +3240,16 @@
     });
     $('panel').addEventListener('scroll', closeMenu, { passive: true });
     $('history-more').addEventListener('click', () => { historyAll = !historyAll; renderHistory(); });
-    // The panel's views: the Customize list (groups of sections), a section, the Library or the
+    // The panel's views: the Customize list (the sections), a section, the Library or the
     // Settings. In a sound section or Picture the panel's title is a menu of the others.
-    const VIEW_GROUPS = [['Sound', ['tuning', 'instruments', 'movement', 'space', 'mix']], ['Visual', ['view']]];
-    const VIEW_IDS = ['library', 'instrument', 'settings', ...VIEW_GROUPS.flatMap(([, ids]) => ids)];
+    const SECTION_VIEWS = ['view', 'tuning', 'instruments', 'movement', 'space', 'mix'];
+    const VIEW_IDS = ['library', 'instrument', 'settings', ...SECTION_VIEWS];
     const nameOf = (id) => $(`pane-${id}`).dataset.name;
-    $('create-list').innerHTML = VIEW_GROUPS.map(([group, ids]) => `<section><h3>${group}</h3><ul>` +
-      ids.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
-      '</ul></section>').join('');
+    $('create-list').innerHTML = '<ul>' + SECTION_VIEWS.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
+      '</ul>';
     $('create-index').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, true)));
-    const SOUND_VIEWS = ['tuning', 'instruments', 'movement', 'space', 'mix', 'view'];
     $('section-pick').addEventListener('click', () => popMenu($('section-pick'),
-      SOUND_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === panelView]), true));
+      SECTION_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === panelView]), true));
     showView = (id, focus) => {
       if (id !== 'index' && !VIEW_IDS.includes(id)) id = 'index';
       if (id === 'instrument' && !editing) id = 'instruments';
@@ -3272,7 +3258,7 @@
       panelView = id;
       $('create-index').hidden = id !== 'index';
       document.querySelectorAll('.pane').forEach((pane) => { pane.hidden = pane.dataset.tab !== id; });
-      const name = id === 'index' ? 'Customize' : nameOf(id), pick = $('section-pick'), picks = SOUND_VIEWS.includes(id);
+      const name = id === 'index' ? 'Customize' : nameOf(id), pick = $('section-pick'), picks = SECTION_VIEWS.includes(id);
       $('panel-title').textContent = name;
       $('panel-title').hidden = picks;
       pick.hidden = !picks;
@@ -3832,7 +3818,7 @@
         uniform float sheenOffset;    // one CSS pixel, in uv
         uniform vec3 bg, lines, glowColor, dark, light; uniform float gradient, time; uniform vec2 shapeOf;   // shapeOf: width and height, the shorter one 1
         uniform float linesRainbow, glowRainbow, plain, inverted, prism;
-        uniform vec2 tilt;            // tilt depth: how far the shape moves, in uv (the noise and the background go the other way)
+        uniform vec2 tilt;            // how far the phone turned, in uv: every layer goes against it, a far one more
         uniform float goesOn;         // Lat, Lon and Mesh go on past the edge of the picture (mirrored); another shape ends there
         uniform vec2 turn;            // and how much its plane turns around the center: the near side is larger
         float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
@@ -3846,7 +3832,7 @@
         }
         // The background: one color, or a mesh of darker and lighter places of it that move slowly.
         vec3 ground() {
-          vec2 from = uv + tilt * 1.4;   // the farthest layer
+          vec2 from = uv + tilt * 2.4;   // the farthest layer
           if (gradient < 0.5) return bg;
           // Each place moves around its own part of the screen, so dark and light never come together.
           vec2 home[6] = vec2[6](vec2(0.1, 0.2), vec2(0.88, 0.12), vec2(0.5, 0.5), vec2(0.9, 0.72), vec2(0.15, 0.85), vec2(0.55, 0.98));
@@ -3862,7 +3848,7 @@
           return sum / all + grain / 255.0;
         }
         vec3 picture(vec2 place) {
-          vec2 at = 0.5 + (place - 0.5 - tilt) / (1.0 + dot(place - 0.5, turn)), back = place + tilt * 0.7;
+          vec2 at = 0.5 + (place - 0.5 + tilt * 0.3) / (1.0 + dot(place - 0.5, turn)), back = place + tilt * 1.5;
           vec3 b = texture(base, at).rgb;
           vec2 past = max(-at, at - 1.0);   // past the edge the lines end and the glow fades, or a ring there shows twice
           float here = goesOn > 0.5 ? 1.0 : 1.0 - smoothstep(0.0, 0.02, max(past.x, past.y));
@@ -3912,7 +3898,7 @@
       let current = 0;
       const target = (w, h, linear, clear = 1) => {
         const tex = texture();
-        for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);   // past the edge (Tilt depth), no streaks
+        for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);   // past the edge (Tilt), no streaks
         if (linear) {
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -4117,7 +4103,7 @@
       }
     }
     if (speed.level !== before) resize();
-    $('picture-label').textContent = `Picture ${Math.round(SPEED.parts[speed.level] * 100)}% · ${Math.round(fps)} fps`;
+    $('picture-label').textContent = `Visual ${Math.round(SPEED.parts[speed.level] * 100)}% · ${Math.round(fps)} fps`;
   }
 
   function resize() {
@@ -4745,7 +4731,7 @@
     lg.globalAlpha = fade;
   }
 
-  // Tilt depth: the shape floats over the noise and the background when the phone turns. A setting of this device.
+  // Tilt: the shape floats over the noise and the background when the phone turns. A setting of this device.
   // Each reading gives the direction that the screen faces. Its change, seen from the last reading, moves `turn`,
   // and `turn` goes back to 0 slowly (τ 5 s), so any way to hold the phone becomes the rest position.
   const TILT_STORE = 'in-halation.tilt', TILT = { gain: 0.12, most: 0.028, rest: 5, ease: 0.12, turn: 5 };
@@ -5472,7 +5458,7 @@
     window.history.replaceState(null, '', location.pathname + location.search);   // a reload keeps your later changes
     recordStep('Shared link');
     const newer = version > SHARE_VERSION ? 'This is from a newer version. Some settings may not apply.' : '';
-    if (!sound) { say(newer || (pictureDraft ? `Opened the picture ${pictureDraft}.` : 'Opened a shared picture.'), 5000); return; }
+    if (!sound) { say(newer || (pictureDraft ? `Opened the visual ${pictureDraft}.` : 'Opened a shared visual.'), 5000); return; }
     status('');
     setPanel(false);
     $('shared-save').hidden = !!state.together;
@@ -5891,7 +5877,7 @@
   const savedPicture = () => savedList().find((item) => item.named && currentKeys('picture').includes(item.at));
   function newPictureName() {
     if (pictureDraft) return pictureDraft;
-    const preset = matchingPreset('picture'), base = preset ? `My ${preset.name}` : 'My picture';
+    const preset = matchingPreset('picture'), base = preset ? `My ${preset.name}` : 'My visual';
     const names = new Set(savedList().map((item) => item.label));
     let name = cleanName(base);
     for (let n = 2; names.has(name); n++) name = cleanName(`${base} ${n}`);
@@ -5926,7 +5912,7 @@
   const shareNow = () => shareUrl(withName(state.together ? togetherLink() : shareLink(), nowName()), nowName());
   function syncNow() {
     if (!state.scene || !state.spec) return;
-    const title = nowName() || (fromName() ? `${fromName()} (edited)` : '');
+    const title = nowName();
     $('scene-meta').textContent = title || sceneName();
     $('scene-key').hidden = !title;
     const field = $('make-name');
@@ -5992,9 +5978,6 @@
     const picture = presetOf('picture', sound.picture);
     restoring = true;   // one history step for the sound and the picture
     applyFragment(`${sampled}&volume=${Number(state.settings.volume.toFixed(3))}&allowed=${encodeURIComponent(JSON.stringify(sound.spec))}`);
-    for (const lib in chosen) delete chosen[lib];   // the section presets were not picked
-    chosen.picture = picture.id;
-    store.set(PRESETS_STORE, JSON.stringify(chosen));
     showPicture(picture);
     restoring = false;
     syncPresets();
@@ -6162,11 +6145,6 @@
       $('shared-save').lastElementChild.textContent = 'Saved';
     });
     $('library-edit').addEventListener('click', () => { libraryEditing = !libraryEditing; renderHome(); });
-    // What plays now: a preset goes on Home as it is; anything else is saved first.
-    for (const part of PARTS) $(`home-add-${part}`).addEventListener('click', () => {
-      const key = currentKeys(part)[0];
-      if (key !== undefined) addHome(part, key); else if (part === 'sound') saveNow(keptNow()); else savePicture();
-    });
     renderLibrary();
   }
   // Presets, with a + (or a check) for Home, and Home.
@@ -6212,7 +6190,6 @@
         add.title = kept ? 'Remove from Home' : 'Add to Home';
         add.setAttribute('aria-label', kept ? `Remove ${add.dataset.add} from Home` : `Add ${add.dataset.add} to Home`);
       });
-      $(`home-add-${part}`).hidden = playing.some((key) => here.includes(key));
     }
     syncNow();
     syncPictureName();
@@ -6242,7 +6219,7 @@
     state.settings = parsed.traits;
     state.seed = parsed.seed;
     // The allowed values; without stored ones, every setting is fixed at its value.
-    const fresh = !store.get(SPEC_STORE) && !store.get(PRESETS_STORE);
+    const fresh = !store.get(SPEC_STORE);
     try { state.spec = specClean(JSON.parse(store.get(SPEC_STORE) || 'null'), state.settings); }
     catch (e) { state.spec = specFrom(state.settings); }
     fitSettings(Object.keys(state.spec));
