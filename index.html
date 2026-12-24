@@ -217,11 +217,6 @@
   .section-pick[hidden] { display: none; }
   @media (hover: hover) { .section-pick:hover { background: var(--surface); } }
   .section-pick svg { width: 16px; height: 16px; color: var(--dim); }
-  .pane-foot { display: flex; justify-content: center; padding-top: 4px; }
-  .pane-foot:empty { display: none; }
-  .more { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line);
-          background: none; color: var(--dim); font: 500 13.5px var(--body); cursor: pointer; }
-  .more:hover, .more[aria-expanded="true"] { background: var(--card-hover); color: var(--ink); }
   .menu { position: fixed; z-index: 20; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: 14px;
           background: var(--tooltip); box-shadow: 0 10px 30px var(--shadow); display: grid; }
   .menu { max-height: calc(100dvh - 16px); overflow-y: auto; }
@@ -747,7 +742,6 @@
           </div>
         </details>
       </div>
-      <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-instruments" data-tab="instruments" data-name="Instruments" hidden>
       <div class="group">
@@ -769,7 +763,6 @@
           </div>
         </details>
       </div>
-      <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-instrument" data-tab="instrument" data-name="Your instrument" hidden>
       <div class="group">
@@ -812,7 +805,6 @@
           </div>
         </details>
       </div>
-      <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-space" data-tab="space" data-name="Space" hidden>
       <div class="group">
@@ -838,7 +830,6 @@
           </div>
         </details>
       </div>
-      <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-view" data-tab="view" data-name="Visual" hidden>
       <div class="group" id="view-group">
@@ -890,8 +881,8 @@
             <div class="auto">
               <span data-info="A band at the bottom of the visual with what plays and what comes: the chord notes as soft bands, the motif notes as thin marks, a line at now, and the next scene before it plays. It sits on a see-through band, so it shows on any visual.">Timeline</span>
               <div class="seg two" role="radiogroup" aria-label="Timeline">
-                <button type="button" role="radio" data-strip="off" aria-checked="false">Hide</button>
-                <button type="button" role="radio" data-strip="bottom" aria-checked="true">Bottom</button>
+                <button type="button" role="radio" data-strip="off" aria-checked="true">Hide</button>
+                <button type="button" role="radio" data-strip="bottom" aria-checked="false">Bottom</button>
               </div>
             </div>
             <div class="row wide" id="glow-row"></div>
@@ -902,7 +893,6 @@
           </div>
         </details>
       </div>
-      <div class="pane-foot"></div>
     </section>
     <section class="pane" id="pane-mix" data-tab="mix" data-name="Mix" hidden>
       <div class="group stack">
@@ -1153,7 +1143,7 @@
   const FOLDS_STORE = 'in-halation.folds';      // the groups that are closed: [data-fold ids]
   const TOGETHER_STORE = 'in-halation.together'; // Listen together: { period (s), seed, spec } or nothing
   const TOGETHER_MAX = 900;
-  const STRIP_STORE = 'in-halation.strip';       // the timeline: 'bottom' (default) or 'off'                       // s: the longest scene (a join seeks through at most this)
+  const STRIP_STORE = 'in-halation.strip';       // the timeline: 'off' (default) or 'bottom'                       // s: the longest scene (a join seeks through at most this)
   // The tabs (and their preset libraries): Tuning (what decides the pitches), Instruments
   // (which sounds play), Movement (how the layers move), Space (reverb, effects, the noise
   // bed), then Picture and Mix. Each key is in one tab.
@@ -1164,9 +1154,6 @@
     space: ['motifReverb', 'motifFx', 'motifFxAmount', 'padFx', 'padFxAmount', 'noiseFx', 'noiseFxAmount',
             'noiseSweep', 'noiseTone', 'noisePan', 'noiseWidth'],
   };
-  // The keys of each section's actions. No preset changes the home pitch.
-  const SECTION_KEYS = { ...LIBRARY_KEYS, tuning: ['home', ...LIBRARY_KEYS.tuning], mix: ['motifLevel', 'padLevel', 'noiseLevel'] };
-  const SECTION_NAMES = { tuning: 'Tuning', instruments: 'Instruments', movement: 'Movement', space: 'Space', mix: 'Mix' };
   const AUTO_STORE = 'in-halation.autoRegen';   // minutes; 0 = off
   const AUTO_CHOICES = [0, 0.5, 1, 3, 15, 60];   // minutes
   const autoFrom = (v) => (AUTO_CHOICES.includes(v) ? v : 3);
@@ -1584,7 +1571,6 @@
     if (el.textContent !== text) el.textContent = text;
   }
 
-  let resetSection = () => {};   // set in buildControls
   let showView = () => {};       // set in buildControls
   const LAST_VIEW_STORE = 'in-halation.lastView';   // the last section opened (marked in the Customize list)
 
@@ -1669,10 +1655,9 @@
   // its notes show before they play; with Auto regen only the time of the change is known.
   const STRIP = { back: 12, ahead: 96, h: 96, top: 18, rate: 12000, step: 20 };
   const stripCanvas = $('strip'), sg = stripCanvas.getContext('2d');
-  let stripAt = store.get(STRIP_STORE) === 'off' ? 'off' : 'bottom', nextScene = null;
+  let stripAt = store.get(STRIP_STORE) === 'bottom' ? 'bottom' : 'off', nextScene = null;
   function setStrip(at) {
     stripAt = at;
-    store.set(STRIP_STORE, at);
     for (const b of document.querySelectorAll('[data-strip]')) b.setAttribute('aria-checked', String(b.dataset.strip === at));
   }
   const plans = [];   // {id, start, query, seed, chords, chord, engine, upto, notes}
@@ -1937,11 +1922,6 @@
   const NO_SHAPE = 5;   // the Shape switch is off
   let lastShape = 0;   // for the switch, when it goes on again
   const shapeNow = () => VIEWS.indexOf(state.viz);
-
-  function resetLook() {
-    setViz(VIEWS[0]);
-    setPalette(PALETTES[0]);
-  }
 
   // The colors: a palette is one choice (PALETTES). "Custom" opens the single settings.
   const setPalette = (p) => { colorsOpen = false; setDisplay({ rainbow: false, fromSound: false, themeGradient: false, ...p.display }); };
@@ -2610,10 +2590,6 @@
   // ---- the instrument editor --------------------------------------------------------------
   // Own sounds in Instruments (tick, edit, make one), their list in the Library, and the editor's
   // view: a name, a color, eight keys, the sliders. Every change is kept at once.
-  const everySound = (key) => {   // Allow all: the built-in sounds, and the own ones if there are any
-    const kind = OWN_KINDS.find((k) => OWN_KEY[k] === key);
-    return own[kind].length ? [...SOUNDS[kind].map(([id]) => id), ...own[kind].map((x) => x.id)] : [];
-  };
   function ownTick(kind, id, on) {
     const key = OWN_KEY[kind], now = state.spec[key].length ? state.spec[key] : SOUNDS[kind].map(([x]) => x);
     const next = on ? [...now, id] : now.filter((x) => x !== id);
@@ -3237,21 +3213,6 @@
     buildOwn();
     document.querySelectorAll('[data-weights]').forEach(buildWeights);
     buildPresets();
-    // Section actions (at the foot of a section): Allow all, Fix all (at the current values) and Reset.
-    const MENUS = {};
-    for (const [id, name] of Object.entries(SECTION_NAMES))
-      MENUS[name] = [['Allow all', () => allowSection(id, true)], ['Fix all at current', () => allowSection(id, false)], ['Reset', () => resetSection(id)]];
-    MENUS.Visual = [['Reset', () => { resetLook(); recordStep('Reset Visual'); }]];
-    document.querySelectorAll('.pane').forEach((pane) => {
-      const foot = pane.querySelector('.pane-foot'), title = pane.dataset.name, items = MENUS[title];
-      if (!foot || !items) return;
-      const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'more', innerHTML: `${icon('more')}<span>Section actions</span>` });
-      btn.setAttribute('aria-label', `${title} actions`);
-      btn.setAttribute('aria-haspopup', 'menu');
-      btn.setAttribute('aria-expanded', 'false');
-      btn.addEventListener('click', (e) => { e.preventDefault(); popMenu(btn, items); });
-      foot.append(btn);
-    });
     $('panel').addEventListener('scroll', closeMenu, { passive: true });
     $('history-more').addEventListener('click', () => { historyAll = !historyAll; renderHistory(); });
     // The panel's views: the Customize list (the sections), a section, the Library or the
@@ -3293,44 +3254,6 @@
     buildLibrary();
     showView(store.get(TAB_STORE) || 'library');
     $('panel-back').addEventListener('click', () => showView(panelView === 'instrument' ? 'instruments' : 'index', true));
-    // Allow all: every range open fully, every pick list ticked, every sound allowed, all 12
-    // home notes. Fix all: every key at its current value.
-    // The octave weights stay.
-    const allowSection = (id, all) => {
-      const s = state.settings, keys = SECTION_KEYS[id];
-      for (const key of keys) {
-        if (key.endsWith('OctaveWeights')) continue;
-        if (key === 'home') {
-          const now = noteOf(s.home), base = now.n - now.note;
-          state.spec.home = all ? { pick: NOTES.map((_, i) => hzOf(base + i, now.cents)) } : s.home;
-        } else if (SLIDER_KEYS.includes(key)) {
-          const [min, max] = limitsOf(key);
-          state.spec[key] = all ? { range: [min, max] } : s[key];
-        } else if (PICKS[key]) {
-          state.spec[key] = { pick: all ? PICKS[key].items.map(([v]) => v) : [s[key]] };
-        } else if (all) state.spec[key] = key in SOUND_LISTS ? everySound(key) : 0;
-      }
-      storeSpec();
-      specChanged(keys);
-      recordStep(`${all ? 'Allow all' : 'Fix all'}: ${SECTION_NAMES[id]}`);
-    };
-    // Reset one section to its defaults, as fixed values (the seed and the other sections stay).
-    resetSection = (id) => {
-      const defaults = parse('').traits, fresh = specFrom(defaults);
-      for (const key of SECTION_KEYS[id]) {
-        state.spec[key] = fresh[key];
-        state.settings[key] = defaults[key];
-      }
-      if (id === 'instruments') for (const p of ['pad', 'motif']) {
-        state.settings[`${p}OctaveLow`] = defaults[`${p}OctaveLow`];
-        state.settings[`${p}OctaveHigh`] = defaults[`${p}OctaveHigh`];
-      }
-      storeSpec();
-      specChanged(SECTION_KEYS[id]);
-      setVolume(state.settings.volume);
-      soundChanged();
-      recordStep(`Reset ${SECTION_NAMES[id]}`);
-    };
     // Touch screens have no hover: a tap on a label shows what the setting does (a tap
     // anywhere else hides it).
     const tip = $('tip');
@@ -3466,7 +3389,7 @@
     $('noise-on').addEventListener('change', (e) => setDisplay({ noisePicture: e.target.checked ? lastNoise : 0 }));
     for (const b of $('noise-tiles').children) b.addEventListener('click', () => setDisplay({ noisePicture: Number(b.dataset.v) }));
     setStrip(stripAt);
-    for (const b of document.querySelectorAll('[data-strip]')) b.addEventListener('click', () => setStrip(b.dataset.strip));
+    for (const b of document.querySelectorAll('[data-strip]')) b.addEventListener('click', () => { setStrip(b.dataset.strip); store.set(STRIP_STORE, stripAt); });
     buildLook();
     $('theme-bg').querySelector('input').addEventListener('input', (e) => setDisplay({ themeBackground: e.target.value }));
     $('gradient-on').addEventListener('change', (e) => setDisplay({ themeGradient: e.target.checked }));
