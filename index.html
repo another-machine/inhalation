@@ -848,7 +848,7 @@
             </div>
             <div class="row wide" id="glow-row"></div>
             <div class="row wide" id="burn-row"></div>
-            <div class="row wide" id="fringe-row"></div>
+            <div class="row wide" id="prism-row"></div>
           </div>
         </details>
       </div>
@@ -1074,7 +1074,7 @@
     ["harmonic-series", "Harmonic series", "Tunings", [0, 204, 386, 551, 702, 841, 969], "pairs", [[0, 4], [2, 4]], [0, 2, 4], [1, 1, 3]],
     ["one-note", "One note", "Drone", [0], "drone", [[-1, 0]], [0, 1, 0], [2, 2, 3]],
   ];
-  const SCALE_NOTES = {"Japan": "The In melodies come from the song Sakura. The others are ours.", "Okinawa": "The melodies are ours, not traditional.", "North Indian ragas": "Only the notes and a few phrases. A raga is much more than this.", "Arabic maqam": "The melodies are ours. Players tune these notes by ear and by region.", "Javanese gamelan": "Average tunings: each gamelan has its own. The Pelog melodies are ours.", "Ethiopia": "One common form. The melodies are ours, not traditional."};
+  const SCALE_NOTES = {"Japan": "The In melodies come from the song Sakura. Other melodies are non-traditional.", "Okinawa": "Non-traditional melodies.", "North Indian ragas": "Only the notes and a few phrases. A raga is much more than this.", "Arabic maqam": "Non-traditional melodies. Players tune these notes by ear and by region.", "Javanese gamelan": "Average tunings: each gamelan has its own. Non-traditional melodies in Pelog.", "Ethiopia": "One common form. Non-traditional melodies."};
   // @scales end
   const SCALE_OF = Object.fromEntries(SCALES.map((x) => [x[0], x]));
   // Known home pitches in Hz (the chakras, the core's kChakraHz) and the color that each one has as a drone of one note.
@@ -1137,7 +1137,7 @@
   // noise colors: a hex, or 'rainbow', or 'lines' for the line color). themeGradient: the background of any theme
   // has darker and lighter places that move slowly (groundOf).
   const DISPLAY_DEFAULTS = { color: '#ffffff', glow: 0.55, burnIn: 0.55, noisePicture: 1, rainbow: false, fromSound: false, theme: 0,
-                             themeBackground: null, themeGradient: false, fringe: 0, themeLines: '#ffffff', themeGlow: 'lines', themeNoise: 'lines' };
+                             themeBackground: null, themeGradient: false, prism: 0, themeLines: '#ffffff', themeGlow: 'lines', themeNoise: 'lines' };
   const displayFrom = (saved) => {
     const d = { ...DISPLAY_DEFAULTS };
     for (const k in DISPLAY_DEFAULTS) if (saved && k in saved) d[k] = saved[k];
@@ -1992,7 +1992,7 @@
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
     shape: 'Shape', noisePicture: 'Noise', theme: 'Theme', color: 'Color', rainbow: 'Color', fromSound: 'Color',
-    glow: 'Glow', burnIn: 'Burn-in', fringe: 'Color fringe', themeBackground: 'Theme colors', themeGradient: 'Gradient', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
+    glow: 'Glow', burnIn: 'Burn-in', prism: 'Prism', themeBackground: 'Theme colors', themeGradient: 'Gradient', themeLines: 'Theme colors', themeGlow: 'Theme colors', themeNoise: 'Theme colors',
     scale: 'Scale', harmony: 'Harmony', padSounds: 'Sound bed sounds', motifSounds: 'Motif sounds', instruments: 'Your instrument',
     padOctaveWeights: 'Sound bed octaves', motifOctaveWeights: 'Motif octaves',
   });
@@ -3034,7 +3034,7 @@
     if (lib === 'picture') {
       const d = state.display;
       return PRESETS.picture.find((p) => VIEWS[p.viz] === state.viz && Object.entries(p.display).every(([k, v]) =>
-        (k === 'color' ? d.rainbow || d.fromSound || String(d.color).toLowerCase() === v : d[k] === v)) && !!p.display.fromSound === !!d.fromSound && !!p.display.themeGradient === d.themeGradient && !d.fringe) || null;
+        (k === 'color' ? d.rainbow || d.fromSound || String(d.color).toLowerCase() === v : d[k] === v)) && !!p.display.fromSound === !!d.fromSound && !!p.display.themeGradient === d.themeGradient && !d.prism) || null;
     }
     return PRESETS[lib].find((p) => {
       const f = presetSpec(lib, p);
@@ -3045,7 +3045,7 @@
   // Picks a preset: its keys get the preset's values, and the settings a pick inside them.
   function showPicture(preset) {
     setViz(VIEWS[preset.viz]);
-    setDisplay({ fromSound: false, themeGradient: false, fringe: 0, ...preset.display });
+    setDisplay({ fromSound: false, themeGradient: false, prism: 0, ...preset.display });
   }
   function applyPreset(lib, id) {
     const preset = presetOf(lib, id);
@@ -3428,7 +3428,7 @@
     $('theme-noise-same').addEventListener('click', () => setDisplay({ themeNoise: 'lines' }));
     $('theme-noise-rainbow').addEventListener('click', () => setDisplay({ themeNoise: 'rainbow' }));
     for (const [id, key, name, info] of [['glow', 'glow', 'Glow', 'How much the light blooms around each line.'], ['burn', 'burnIn', 'Burn-in', 'How long the light stays before it fades.'],
-                                         ['fringe', 'fringe', 'Color fringe', 'Splits the light into its colors near the edges of the screen, as an old lens does.']])
+                                         ['prism', 'prism', 'Prism', 'Splits the light into its colors near the edges of the screen, as a prism does.']])
       sliderRow($(`${id}-row`), { name, info, get: () => state.display[key] / 1.25, set: (x) => setDisplay({ [key]: Number((x * 1.25).toFixed(3)) }),
         text: (x) => String(Math.round(x * 125)), reset: () => DISPLAY_DEFAULTS[key] / 1.25 });
     syncDisplay();
@@ -3481,7 +3481,7 @@
     syncShape();
     $('glow-row').draw?.();
     $('burn-row').draw?.();
-    $('fringe-row').draw?.();
+    $('prism-row').draw?.();
     if (d.noisePicture) lastNoise = d.noisePicture;
     $('noise-on').checked = d.noisePicture > 0;
     for (const b of $('noise-tiles').children) b.setAttribute('aria-pressed', String(Number(b.dataset.v) === d.noisePicture));
@@ -3777,7 +3777,7 @@
         uniform vec3 strength;        // close glow, wide halo, sheen
         uniform float sheenOffset;    // one CSS pixel, in uv
         uniform vec3 bg, lines, glowColor, dark, light; uniform float gradient, time; uniform vec2 shapeOf;   // shapeOf: width and height, the shorter one 1
-        uniform float linesRainbow, glowRainbow, plain, inverted, fringe;
+        uniform float linesRainbow, glowRainbow, plain, inverted, prism;
         float peak(vec3 c) { return max(c.r, max(c.g, c.b)); }
         // A small glow copy made large with a cubic curve: with straight steps, the glow had beads along a line.
         vec4 soft(sampler2D tex, vec2 uv) {
@@ -3823,10 +3823,10 @@
           // The noise lies between the background and the shape.
           return mix(mix(ground() * (1.0 - mist.a) + mist.rgb, glowC, glowAmount), lineColor, lineAmount);
         }
-        // Color fringe: red is a little larger than green, and blue a little smaller, more so near the edges.
+        // Prism: red is a little larger than green, and blue a little smaller, more so near the edges.
         void main() {
           vec3 c = picture(uv);
-          if (fringe > 0.0) { vec2 off = (uv - 0.5) * fringe * 0.022; c = vec3(picture(uv - off).r, c.g, picture(uv + off).b); }
+          if (prism > 0.0) { vec2 off = (uv - 0.5) * prism * 0.022; c = vec3(picture(uv - off).r, c.g, picture(uv + off).b); }
           o = vec4(c, 1.0);
         }`);
       const quad = gl.createBuffer();
@@ -3978,7 +3978,7 @@
           gl.uniform2fv(u('noiseGlow'), theme.noiseGlow);
           gl.uniform3fv(u('strength'), theme.strength);
           gl.uniform1f(u('sheenOffset'), theme.dpr / h);
-          gl.uniform1f(u('fringe'), theme.fringe);
+          gl.uniform1f(u('prism'), theme.prism);
           gl.uniform1f(u('plain'), theme.plain ? 1 : 0);
           gl.uniform1f(u('inverted'), theme.theme ? 1 : 0);
           gl.uniform1f(u('gradient'), theme.gradient ? 1 : 0);
@@ -4134,7 +4134,9 @@
   }
 
   // Each view draws only this frame's light; persistence happens in the phosphor buffer.
-  let persist = { decay: 0 };
+  // A late frame (a new scene makes one) adds only one frame of new light, so it must not take much more than one frame of the
+  // old light, or the picture goes dark for a moment: `usual` is the normal time of a frame here.
+  let persist = { decay: 0 }, usual = 1 / 60;
   function begin(decayPerSecond, dt) {
     lg.setTransform(1, 0, 0, 1, 0, 0);
     lg.globalCompositeOperation = 'source-over';
@@ -4142,7 +4144,8 @@
     lg.globalCompositeOperation = 'lighter';
     lg.lineCap = 'round';
     lg.lineJoin = 'round';
-    persist = { decay: Math.max(0, 1 - decayPerSecond * dt) };
+    persist = { decay: Math.max(0, 1 - decayPerSecond * Math.min(dt, usual * 1.05)) };
+    usual += (Math.min(dt, 0.05) - usual) * 0.05;
   }
 
   // A note's waveform as a smooth curve: a cubic B-spline through its 64 points, WAVE_FINE places for each. Past its
@@ -4674,7 +4677,7 @@
     const glow = state.display.glow;
     if (phosphor) {   // the GPU paints the finished picture
       phosphor.step(layer, persist.decay, dt, { ...(state.display.theme === 3 ? themeParams()
-        : { plain: true, theme: pic().theme, gradient: state.display.themeGradient ? groundOf(pic().theme, ink.shown || ink.base, pic().rainbow) : null, strength: [0.2 + 0.75 * glow, 0.15 + 0.8 * glow, 0.1 + 0.25 * glow], dpr }), noiseGlow: [0.55 * glow, 0.5 * glow], fringe: state.display.fringe }, noise);
+        : { plain: true, theme: pic().theme, gradient: state.display.themeGradient ? groundOf(pic().theme, ink.shown || ink.base, pic().rainbow) : null, strength: [0.2 + 0.75 * glow, 0.15 + 0.8 * glow, 0.1 + 0.25 * glow], dpr }), noiseGlow: [0.55 * glow, 0.5 * glow], prism: state.display.prism }, noise);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'copy';
@@ -5259,7 +5262,7 @@
     const n = (v) => Number(Number(v).toFixed(3));
     let look = `&shape=${shape}&noisePicture=${d.noisePicture}&theme=${d.theme}&color=${hex6(d.color)}` +
       `&rainbow=${d.rainbow ? 1 : 0}&fromSound=${d.fromSound ? 1 : 0}` +
-      `&glow=${n(d.glow)}&burnIn=${n(d.burnIn)}&fringe=${n(d.fringe)}&themeGradient=${d.themeGradient ? 1 : 0}`;
+      `&glow=${n(d.glow)}&burnIn=${n(d.burnIn)}&prism=${n(d.prism)}&themeGradient=${d.themeGradient ? 1 : 0}`;
     if (d.theme === 3) {
       const keep = (v, words) => (words.includes(v) ? v : hex6(v));
       look += `&themeBackground=${hex6(d.themeBackground || '#000000')}&themeLines=${keep(d.themeLines, ['rainbow', 'sound'])}` +
@@ -5274,7 +5277,7 @@
   const instrumentLink = (it) => `${SHARE_BASE}#v=${SHARE_VERSION}&instruments=${encodeURIComponent(JSON.stringify(ownNamed(it.id)))}`;
   // One part of a link's fragment ('sound' or 'picture'), as a fragment; '' if it has none.
   // Neither part has the link's name (linkName reads it).
-  const PICTURE_KEYS = ['shape', 'noisePicture', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'fringe', 'themeBackground', 'themeGradient', 'themeLines',
+  const PICTURE_KEYS = ['shape', 'noisePicture', 'theme', 'color', 'rainbow', 'fromSound', 'glow', 'burnIn', 'prism', 'themeBackground', 'themeGradient', 'themeLines',
                         'themeGlow', 'themeNoise'];
   function partOf(fragment, part) {
     const pairs = fragment.split('&').filter((pair) => {
@@ -5393,7 +5396,7 @@
       fromSound: p.get('fromSound') === '1',
       glow: num('glow', 0, 1.25, D.glow),
       burnIn: num('burnIn', 0, 1.25, D.burnIn),
-      fringe: num('fringe', 0, 1.25, D.fringe),
+      prism: num('prism', 0, 1.25, D.prism),
       themeGradient: p.get('themeGradient') === '1',
     };
     if (change.theme === 3) {
