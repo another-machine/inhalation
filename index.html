@@ -522,11 +522,12 @@
   .image-style { display: grid; grid-template-columns: 1fr 44px; gap: 8px; align-items: center; }
   .image-style .seg button { font-size: 13px; min-width: 0; }
   .image-style #image-pattern svg { fill: currentColor; stroke: none; width: 22px; height: 22px; }
-  .image-style #image-size, .image-style #image-reflection { grid-column: 1 / -1; }
+  .image-style #image-size { grid-column: 1 / -1; }
   #image-shuffle { width: 44px; height: 38px; color: var(--accent); }
-  #image textarea { height: 62px; padding: 10px 14px; resize: none; font-weight: 400; }
-  #shared-message { margin: 0; max-width: 100%; max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #image textarea { height: 62px; field-sizing: content; min-height: 62px; max-height: 132px; padding: 10px 14px; resize: none; font-weight: 400; }
+  #shared-message { margin: 0; max-width: 100%; max-height: 45vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   #shared-message:empty { display: none; }
+  #shared-message.long { text-align: left; }
   #image-close { position: absolute; top: 22px; right: 22px; width: 44px; height: 44px; border-radius: 50%; background: var(--panel); z-index: 1; }
   #shared h2 { margin: 0; font: 600 24px/1.2 var(--body); overflow-wrap: anywhere; }
   #shared .note:empty { display: none; }
@@ -655,12 +656,11 @@
   </div>
   <div class="image-style">
     <div class="seg icons" id="image-pattern" role="radiogroup" aria-label="Pattern"></div>
-    <button type="button" class="icon-btn" id="image-shuffle" aria-label="Shuffle the pattern" title="Shuffle"><svg aria-hidden="true"><use href="#i-vary"/></svg></button>
+    <button type="button" class="icon-btn" id="image-shuffle" aria-label="Shuffle the colors" title="Shuffle the colors"><svg aria-hidden="true"><use href="#i-vary"/></svg></button>
     <div class="seg" id="image-size" role="radiogroup" aria-label="Size"></div>
-    <div class="seg" id="image-reflection" role="radiogroup" aria-label="Reflection"></div>
   </div>
   <input type="text" class="name-field" id="image-name" maxlength="40" autocomplete="off" aria-label="Name" enterkeyhint="done">
-  <textarea class="name-field" id="image-message" maxlength="500" placeholder="Message" aria-label="Message"></textarea>
+  <textarea class="name-field" id="image-message" maxlength="20000" placeholder="Message" aria-label="Message"></textarea>
   <button type="button" class="soft-btn" id="image-save"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Save image</span></button>
   <p class="note">The sound, the picture and the message are hidden in the image. Send it as a file: a screenshot or a smaller copy loses them.</p>
 </dialog>
@@ -5428,6 +5428,7 @@
     $('shared-kind').textContent = state.together ? 'Listen together' : kind;
     $('shared-name').textContent = nowName() || sceneName();
     $('shared-message').textContent = message;
+    $('shared-message').classList.toggle('long', message.length > 160);
     $('shared-note').textContent = newer || (state.together ? 'Everyone with this link hears the same sound.' : kept ? 'Your last sound is in the Library.' : '');
     $('shared-save').hidden = !!state.together;
     $('shared-save').disabled = false;
@@ -5438,7 +5439,7 @@
   // ---- the settings in an image ----------------------------------------------------------
   // Save as image writes the picture as a PNG with its data hidden in a block of pixels in the center. The format
   // is Stegassette's (STGC, @amplib/steganography) with a wide border: inside it, half of the pixels, as on a chess
-  // board, hold the bytes, each XORed with a pixel of the other half, in the chosen color channels. The
+  // board, hold the bytes, each mixed with a pixel of the other half, in the chosen color channels. The
   // alpha of the bottom row holds the header. The one entry is text: a line of JSON {app, name, message, link},
   // again and again. Any change to the pixels (JPEG, another size) destroys it.
   const STGC = 'STGC', IMAGE_W = 720, IMAGE_H = 720;   // (even sizes, so each data pixel has a neighbor in its row)
@@ -5447,18 +5448,27 @@
     block: { name: 'Block', traversal: 'raster', fill: () => 1 },
     oval: { name: 'Oval', traversal: 'radial', fill: () => Math.PI / 4 },
     frame: { name: 'Frame', traversal: 'spiral', fill: (r) => 0.2 + 0.35 * r },
-    slant: { name: 'Slant', traversal: 'angle', fill: (r) => 0.35 + 0.3 * r },
-    fan: { name: 'Fan', traversal: 'polar', fill: (r) => 0.3 + 0.5 * r },
     dust: { name: 'Dust', traversal: 'fisher-yates', fill: (r) => 0.12 + 0.4 * r },
   };
   const BLOCK_SIZES = { S: 180, M: 300, L: 440, Full: 718 };
-  // Which pixel the bytes mix with (`keymap`): the neighbor, or the pixel on the other side, so a reflection of the picture shows.
-  const REFLECTIONS = { adjacent: 'Plain', 'mirror-x': 'Mirror', poles: 'Turn' };
-  const SLANTS = [[1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [-1, 2], [1, -3], [-3, -1]];
+  // Which pixel a byte mixes with (`keymap`): the neighbor, or the pixel on the other side, so a reflection of the picture shows.
+  const KEYMAPS = ['adjacent', 'mirror-x', 'mirror-y', 'poles'];
+  // How a byte a and the other pixel k make the new pixel e (`combine`, one for each color channel; it makes the color).
+  // `key` first keeps the low bits of a in k.
+  const COMBINES = {
+    xor: { put: (a, k) => a ^ k, get: (e, k) => e ^ k },
+    additive: { put: (a, k) => a + k, get: (e, k) => e - k },
+    subtractive: { put: (a, k) => k - a, get: (e, k) => k - e },
+    signed: { put: (a, k) => a + k + 128, get: (e, k) => e - k + 128 },
+    midpoint: { key: (a, k) => (k & 254) | (a & 1), put: (a, k) => (a + k) >> 1, get: (e, k) => e * 2 - k },
+    veil: { key: (a, k) => (k & 252) | (a & 3), put: (a, k) => (a + 3 * k) >> 2, get: (e, k) => 4 * e - 3 * k },
+  };
+  const MIX = new RegExp(`^[rgb]\\.(${Object.keys(COMBINES).join('|')})(\\+[rgb]\\.(${Object.keys(COMBINES).join('|')})){0,2}$`);
+  const mixOf = (text) => text.split('+').map((slot) => ({ channel: 'rgb'.indexOf(slot[0]), ...COMBINES[slot.slice(2)] }));
   // The data pixels of a w × h block, in the order of the options (each is the library's own order, pixel for pixel).
   let lastOrder = null;
   function pixelOrder(w, h, o) {
-    const key = [w, h, o.traversal, o.seed, o.a, o.b, o.rotation].join();
+    const key = [w, h, o.traversal, o.seed, o.rotation].join();
     if (lastOrder && lastOrder.key === key) return lastOrder.at;
     let at = new Uint32Array(w * h / 2), n = 0;
     const isData = (x, y) => (x + y) % 2 === 1;
@@ -5478,55 +5488,52 @@
         const j = r % (i + 1), t = at[i];
         at[i] = at[j]; at[j] = t;
       }
-    } else if (o.traversal === 'angle' || o.traversal === 'radial') {
+    } else if (o.traversal === 'radial') {
       const far = new Float64Array(w * h);
       for (const v of at) {
         const x = v % w, y = (v / w) | 0, nx = (x - (w - 1) / 2) / (w / 2), ny = (y - (h - 1) / 2) / (h / 2);
-        far[v] = o.traversal === 'angle' ? o.a * x + o.b * y : nx * nx + ny * ny;
+        far[v] = nx * nx + ny * ny;
       }
       at = at.sort((p, q) => far[p] - far[q] || p - q);
-    } else if (o.traversal === 'polar') {   // clockwise from the top
-      const X = (v) => 2 * (v % w) - (w - 1), Y = (v) => 2 * ((v / w) | 0) - (h - 1), left = (x, y) => (x > 0 || (x === 0 && y <= 0) ? 0 : 1);
-      at = at.sort((p, q) => {
-        const ax = X(p), ay = Y(p), bx = X(q), by = Y(q);
-        return left(ax, ay) - left(bx, by) || ay * bx - ax * by || ax * ax + ay * ay - bx * bx - by * by || p - q;
-      });
     }
     lastOrder = { key, at };
     return at;
   }
-  // Calls each(byte index, data offset, key offset) for `count` bytes inside the border; false: no room.
-  function hiddenBytes(w, h, border, channels, o, count, each) {
-    const bw = w - 2 * border, bh = h - 2 * border, order = pixelOrder(bw, bh, o), many = channels.length;
+  // Calls each(byte index, data offset, key offset, slot of the mix) for `count` bytes inside the border; false: no room.
+  function hiddenBytes(w, h, border, mix, o, count, each) {
+    const bw = w - 2 * border, bh = h - 2 * border, order = pixelOrder(bw, bh, o), many = mix.length;
     if (order.length * many < count) return false;
     for (let i = 0, p = 0; i < count; p++) {
       const v = order[p], x = v % bw, y = (v / bw) | 0;
-      let kx = o.keymap === 'adjacent' ? x : bw - 1 - x, ky = o.keymap === 'poles' ? bh - 1 - y : y;
+      let kx = o.keymap === 'mirror-x' || o.keymap === 'poles' ? bw - 1 - x : x, ky = o.keymap === 'mirror-y' || o.keymap === 'poles' ? bh - 1 - y : y;
       if ((kx + ky) % 2) kx += ky % 2 ? 1 : -1;   // the other half's pixel next to it
       const data = ((y + border) * w + x + border) * 4, from = ((ky + border) * w + kx + border) * 4;
-      for (let c = 0; c < many && i < count; c++) each(i++, data + channels[c], from + channels[c]);
+      for (let c = 0; c < many && i < count; c++) each(i++, data + mix[c].channel, from + mix[c].channel, mix[c]);
     }
     return true;
   }
   const nibbles = (data, at) => (((255 - data[at + 3]) & 15) << 4) | ((255 - data[at + 7]) & 15);
-  function hideText(image, text, channels, style) {
-    const { width: w, height: h, data } = image, enc = new TextEncoder(), pattern = PATTERNS[style.pattern];
+  function hideText(image, text, plan, style) {
+    const mix = mixOf(plan), { width: w, height: h, data } = image, enc = new TextEncoder(), pattern = PATTERNS[style.pattern];
     const type = enc.encode('text/plain'), name = enc.encode('in-halation.jsonl'), line = enc.encode(`${text}\n`);
-    const [a, b] = SLANTS[style.seed % SLANTS.length], o = { keymap: style.reflection, traversal: pattern.traversal };
+    const o = { keymap: style.keymap, traversal: pattern.traversal };
     if (o.traversal === 'fisher-yates') o.seed = style.seed;
-    if (o.traversal === 'angle') Object.assign(o, { a, b });
     if (o.traversal === 'radial') o.direction = 'out';
     if (o.traversal === 'spiral' && style.seed % 2) o.rotation = 'ccw';
     const table = 8 + type.length + name.length, least = table + line.length, part = pattern.fill((style.seed % 97) / 96);
-    const room = (edge, share) => Math.floor((w - 2 * edge) * (h - 2 * edge) / 2 * share) * channels.length;
+    const room = (edge, share) => Math.floor((w - 2 * edge) * (h - 2 * edge) / 2 * share) * mix.length;
     let border = (w - BLOCK_SIZES[style.size]) >> 1;
     while (border > 1 && room(border, part) < least) border -= 1;   // long data: a larger block
     const u16 = (n) => [n & 255, n >> 8], u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24];
     const count = Math.max(least, room(border, part)), size = count - table, bytes = new Uint8Array(count);
     bytes.set([...u16(type.length), ...type, ...u16(name.length), ...name, ...u32(size)]);
     for (let i = 0; i < size; i++) bytes[table + i] = line[i % line.length];
-    if (!hiddenBytes(w, h, border, channels, o, count, (i, at, key) => { data[at] = bytes[i] ^ data[key]; })) throw new Error('The image is too small.');
-    if (channels.length < 3) o.ch = channels.map((c) => `${'rgb'[c]}.xor`).join('+');
+    const fits = hiddenBytes(w, h, border, mix, o, count, (i, at, key, way) => {
+      if (way.key) data[key] = way.key(bytes[i], data[key]);
+      data[at] = way.put(bytes[i], data[key]) & 255;
+    });
+    if (!fits) throw new Error('The message is too long.');
+    o.ch = plan;
     const options = Object.entries({ combine: 'xor', ...o }).map(([k, v]) => `${k}=${v}\x01`).join('');
     const head = [...enc.encode(STGC), 1, ...u32(count), 1, options.length, 0, ...enc.encode(options)];
     head.push(head.reduce((p, q) => p ^ q, 0));
@@ -5545,13 +5552,13 @@
     const head = row.slice(from, from + 13 + row[from + 10]), u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
     if (head.reduce((a, b) => a ^ b, 0) || head[4] !== 1) return null;
     const o = Object.fromEntries(String.fromCharCode(...head.slice(12, -1)).split('\x01').filter(Boolean).map((pair) => pair.split('=')));
-    for (const key of ['a', 'b', 'seed']) if (key in o) o[key] = Number(o[key]);
+    if ('seed' in o) o.seed = Number(o.seed);
     const ch = o.ch || 'r.xor+g.xor+b.xor';
-    if (o.combine !== 'xor' || !(o.keymap in REFLECTIONS) || !Object.values(PATTERNS).some((p) => p.traversal === o.traversal) || !/^[rgb]\.xor(\+[rgb]\.xor)*$/.test(ch)) return null;
-    const channels = ch.match(/[rgb](?=\.)/g).map((c) => 'rgb'.indexOf(c)), count = u32(head, 5);
+    if (o.combine !== 'xor' || !KEYMAPS.includes(o.keymap) || !Object.values(PATTERNS).some((p) => p.traversal === o.traversal) || !MIX.test(ch)) return null;
+    const count = u32(head, 5);
     if (count < 8 || count > w * h * 2) return null;
     const bytes = new Uint8Array(count);
-    if (!hiddenBytes(w, h, border, channels, o, count, (i, at, key) => { bytes[i] = data[at] ^ data[key]; })) return null;
+    if (!hiddenBytes(w, h, border, mixOf(ch), o, count, (i, at, key, way) => { bytes[i] = way.get(data[at], data[key]) & 255; })) return null;
     const name = 2 + bytes[0] + (bytes[1] << 8), size = name + 2 + bytes[name] + (bytes[name + 1] << 8);
     return size + 4 > count ? null : new TextDecoder().decode(bytes.subarray(size + 4, size + 4 + u32(bytes, size))).split('\n')[0];
   }
@@ -5583,15 +5590,16 @@
     const most = Math.max(...light), top = light.indexOf(most), grey = most - Math.min(...light) < 24;
     const name = imageName(), link = withName(state.together ? togetherLink() : shareLink(), name), image = c.getImageData(0, 0, w, h);
     const text = JSON.stringify({ app: 'in halation', name, message: cleanMessage($('image-message').value), link });
-    hideText(image, text, [0, 1, 2].filter((i) => grey || (pale ? i !== top : light[i] > 0.7 * most)), imageStyle);
+    const plain = [0, 1, 2].filter((i) => grey || (pale ? i !== top : light[i] > 0.7 * most)).map((i) => `${'rgb'[i]}.xor`).join('+');
+    hideText(image, text, imageStyle.mix || plain, imageStyle);
     c.putImageData(image, 0, 0);
     return text;
   }
-  // How the hidden data looks: the pattern, its size, a reflection, and a number that varies the pattern.
-  const IMAGE_STORE = 'in-halation.image', imageStyle = { pattern: 'block', size: 'S', reflection: 'adjacent', seed: 0 };
-  const IMAGE_PICKS = { pattern: Object.entries(PATTERNS).map(([id, p]) => [id, p.name]), size: Object.keys(BLOCK_SIZES).map((id) => [id, id]), reflection: Object.entries(REFLECTIONS) };
+  // How the hidden data looks: the pattern and its size; from the shuffle button the mix ('': the color of the light),
+  // the keymap, and a number that varies the pattern.
+  const IMAGE_STORE = 'in-halation.image', imageStyle = { pattern: 'block', size: 'S', mix: '', keymap: 'adjacent', seed: 0 };
+  const IMAGE_PICKS = { pattern: Object.entries(PATTERNS).map(([id, p]) => [id, p.name]), size: Object.keys(BLOCK_SIZES).map((id) => [id, id]) };
   const PATTERN_ART = { block: '<path d="M7 5h10v14H7z"/>', oval: '<ellipse cx="12" cy="12" rx="5.5" ry="7.5"/>', frame: '<path fill-rule="evenodd" d="M6 4h12v16H6zM9 7v10h6V7z"/>',
-                        slant: '<path d="M6 4h12L6 20z"/>', fan: '<path d="M12 12V4.5a7.5 7.5 0 1 1-7 10.2z"/>',
                         dust: '<path d="M6 5h2v2H6zM12 4h2v2h-2zM16 8h2v2h-2zM9 9h2v2H9zM5 13h2v2H5zM13 13h2v2h-2zM9 17h2v2H9zM16 17h2v2h-2z"/>' };
   function setImageStyle(change) {
     Object.assign(imageStyle, change);
@@ -5612,14 +5620,19 @@
       }));
       if (saved && !list.some(([id]) => id === saved[key])) saved = null;
     }
-    setImageStyle(saved && Number.isInteger(saved.seed) && saved.seed >= 0 ? saved : {});
-    const any = (list) => list[Math.floor(Math.random() * list.length)][0];
-    $('image-shuffle').addEventListener('click', () => {
-      const was = imageStyle.pattern, others = IMAGE_PICKS.pattern.filter(([id]) => id !== was);
-      setImageStyle({ pattern: any(others), size: any(IMAGE_PICKS.size), reflection: any(IMAGE_PICKS.reflection), seed: Math.floor(Math.random() * 2 ** 32) });
-    });
+    setImageStyle(saved && Number.isInteger(saved.seed) && KEYMAPS.includes(saved.keymap) && (saved.mix === '' || MIX.test(saved.mix)) ? saved : {});
+    $('image-shuffle').addEventListener('click', () => setImageStyle(shuffled(imageStyle)));
   }
-  const cleanMessage = (text) => (typeof text === 'string' ? text : '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\ufffd]/g, ' ').trim().slice(0, 500);
+  // Another way to mix: one to three color channels, each with its own `combine`. At least one is strong.
+  function shuffled(was) {
+    const any = (list) => list[Math.floor(Math.random() * list.length)], ways = Object.keys(COMBINES);
+    for (;;) {
+      const slots = [...'rgb'].filter(() => Math.random() < 0.7).map((c) => `${c}.${any(ways)}`);
+      const mix = slots.join('+'), keymap = any(KEYMAPS);
+      if (mix !== was.mix && slots.some((x) => !/midpoint|veil/.test(x))) return { mix, keymap, seed: Math.floor(Math.random() * 2 ** 32) };
+    }
+  }
+  const cleanMessage = (text) => (typeof text === 'string' ? text : '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\ufffd]/g, ' ').trim().slice(0, 20000);
   const imageName = () => cleanName($('image-name').value) || $('image-name').placeholder;
   function showImage() {
     $('image-name').value = nowName();
