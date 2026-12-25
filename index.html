@@ -587,6 +587,12 @@
   .saved .text-btn svg { width: 15px; height: 15px; }
   .saved .icon-btn { width: 40px; height: 40px; border-radius: 9px; font-size: 18px; }
   .saved .icon-btn svg { width: 18px; height: 18px; }
+  .saved .drag { width: 32px; margin-left: -8px; color: var(--dim); cursor: grab; touch-action: none; }
+  .saved li:has(.drag) { grid-template-columns: auto auto 1fr; }
+  .saved li:only-child .drag { display: none; }
+  .saved li:only-child:has(.drag) { grid-template-columns: auto 1fr; }
+  .saved li.dragged { position: relative; z-index: 1; background: var(--surface); box-shadow: 0 6px 20px var(--shadow); }
+  .saved li.dragged .drag { cursor: grabbing; color: var(--accent); }
   .saved .history-now { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 13px; padding: 0 8px; }
   .saved .history-now svg { width: 15px; height: 15px; }
   .saved:empty::before { content: "Nothing here yet."; color: var(--dim); font-size: 13px; }
@@ -631,6 +637,7 @@
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l.8-3.8L16 5l3 3L8.8 18.2z"/></symbol>
+  <symbol id="i-drag" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
@@ -5735,7 +5742,7 @@
   const PARTS = ['sound', 'picture'];
   const savedPart = (item) => (partOf(item.link, 'sound') ? 'sound' : 'picture');
   const renderSaved = () => { PARTS.forEach(renderSavedPart); renderLibrary(); };
-  // Your sounds and pictures while Edit is on (Library): the name, Share and Delete.
+  // Your sounds and pictures while Edit is on (Library): the order, the name, Share and Delete.
   function renderSavedPart(part) {
     const list = savedList().filter((item) => savedPart(item) === part);
     $(`saved-${part}`).replaceChildren(...list.map((item) => {
@@ -5743,7 +5750,8 @@
       const share = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('share'), title: 'Share' });
       share.setAttribute('aria-label', `Share ${item.label}`);
       share.addEventListener('click', () => shareUrl(savedLink(item), item.named ? item.label : ''));
-      li.append(swatchFor(item.link), nameField(item), share, rowButton('×', `Delete ${item.label}`, () => {
+      li.dataset.at = item.at;
+      li.append(dragHandle(li, item, part), swatchFor(item.link), nameField(item), share, rowButton('×', `Delete ${item.label}`, () => {
         store.set(SAVED_STORE, JSON.stringify(savedList().filter((x) => x.at !== item.at)));
         renderSaved();
       }));
@@ -5751,7 +5759,59 @@
     }));
   }
 
-  // Keeps a Sound (with its Picture) or a Picture in the Library, the newest 30 of each. Without a name,
+  // The order of your own sounds or visuals is their order in the stored list. A handle moves a row: a drag, or the arrow keys.
+  function dragHandle(li, item, part) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn drag', innerHTML: icon('drag') });
+    b.setAttribute('aria-label', `Move ${item.label}: drag, or use the up and down arrow keys`);
+    const keep = () => {
+      const order = [...li.parentElement.children].map((el) => Number(el.dataset.at)), list = savedList();
+      const mine = order.map((at) => list.find((x) => x.at === at));
+      store.set(SAVED_STORE, JSON.stringify(list.map((x) => (savedPart(x) === part ? mine.shift() : x))));
+      renderLibrary();
+    };
+    // The other rows move around this one: a row that moves in the page would lose the finger.
+    const pass = (d) => {
+      const other = d < 0 ? li.previousElementSibling : li.nextElementSibling;
+      if (other) { if (d < 0) li.after(other); else li.before(other); Haptic.tick(); }
+      return !!other;
+    };
+    let grab = null, shift = 0;
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      grab = e.clientY - li.getBoundingClientRect().top;
+      shift = 0;
+      b.setPointerCapture(e.pointerId);
+      li.classList.add('dragged');
+    });
+    b.addEventListener('pointermove', (e) => {
+      if (grab === null) return;
+      const panel = $('panel').getBoundingClientRect();
+      if (e.clientY > panel.bottom - 40) $('panel').scrollTop += 10; else if (e.clientY < panel.top + 110) $('panel').scrollTop -= 10;
+      const top = e.clientY - grab, mid = top + li.offsetHeight / 2, at = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+      while (li.previousElementSibling && mid < at(li.previousElementSibling)) pass(-1);
+      while (li.nextElementSibling && mid > at(li.nextElementSibling)) pass(1);
+      shift = top - (li.getBoundingClientRect().top - shift);
+      li.style.transform = `translateY(${shift}px)`;
+    });
+    const drop = () => {
+      if (grab === null) return;
+      grab = null;
+      li.classList.remove('dragged');
+      li.style.transform = '';
+      keep();
+    };
+    b.addEventListener('pointerup', drop);
+    b.addEventListener('pointercancel', drop);
+    b.addEventListener('keydown', (e) => {
+      const d = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      if (pass(d)) keep();
+    });
+    return b;
+  }
+
+  // Keeps a Sound (with its Picture) or a Picture in the Library, the first 30 of each (a new one is the first). Without a name,
   // a Sound is named by its scene (its home and scale), a Picture by its shape, theme and color.
   // `keep`: a message and a small image that stay with it. An item with a message is a keepsake: it does not count, and stays.
   function savePart(fragment, part, name = '', note = '', keep = {}) {
@@ -6579,7 +6639,7 @@
     b.addEventListener('click', act);
     return b;
   }
-  // Edit: the names of your own sounds and visuals, with Share and Delete.
+  // Edit: the order and the names of your own sounds and visuals, with Share and Delete.
   function renderEdit() {
     const none = !savedList().length;
     if (none) libraryEditing = false;
