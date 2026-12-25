@@ -291,15 +291,17 @@
   .choice-name { font-size: 13px; color: var(--dim); padding: 4px 2px 0; }
   .choice-row { display: grid; gap: 6px; }
 
-  /* The home pitch in Hz: type it, or take a known one from the list. */
-  .hz .text { pointer-events: auto; right: 40px; }
-  .hz .text > :last-child { display: flex; align-items: center; gap: 6px; }
-  .hz input { width: 76px; height: 36px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
-  .hz input::-webkit-inner-spin-button { appearance: none; margin: 0; }
-  .hz .open { position: absolute; inset: 0 0 0 auto; width: 44px; display: grid; place-items: center; color: var(--dim); }
-  .hz .open svg { width: 16px; height: 16px; }
-  .hz .open:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .hz select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+  /* The home pitches: the notes in two columns, the frequency at the right. Round marks: one is chosen; square: some are. */
+  .homes.picks.checks { grid-template-columns: 1fr 1fr; }
+  .homes .pick { width: 100%; }
+  .homes .pick.wide, .homes .own-pitch { grid-column: 1 / -1; }
+  .homes .pick span:last-child:not(:first-child) { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .homes .pick i { width: 8px; height: 8px; border-radius: 50%; margin-left: -4px; flex: none; }
+  .homes.checks.one .pick::before { border-radius: 50%; }
+  .homes .own-pitch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .homes .own-pitch label { display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; background: var(--block); font-size: 14px; }
+  .homes input { width: 76px; height: 44px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+  .homes input::-webkit-inner-spin-button { appearance: none; margin: 0; }
   /* The notes of a scale over one octave: thin lines at the 12 usual notes, a bar for each note of the scale. */
   .scale-notes { height: 88px; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .scale-notes .line { position: absolute; top: 34px; bottom: 0; width: 1px; padding: 0; background: var(--fill); }
@@ -720,11 +722,10 @@
     <section class="pane" id="pane-tuning" data-tab="tuning" data-name="Tuning" hidden>
       <div class="group">
         <div class="presets" data-lib="tuning"></div>
-        <details class="grp" data-fold="tuning-home"><summary><span>Home</span></summary>
+        <details class="grp" data-fold="tuning-home"><summary><span>Base</span></summary>
           <div class="grp-body">
-            <div class="row" data-key="home"></div>
-            <div class="row wide" id="fine-row"></div>
-            <div id="frequency-row"></div>
+            <div class="picks-row" data-pick="home"></div>
+            <div class="row wide" data-key="homeFine"></div>
           </div>
         </details>
         <details class="grp" data-fold="tuning-scale"><summary><span>Scale</span></summary>
@@ -981,14 +982,14 @@
 <script>
 (() => {
   const LABELS = {
-    home: 'Note', progression: 'Chord movement', light: 'Brightness', chordLength: 'Chord length',
+    home: 'Base pitch', homeFine: 'Fine', progression: 'Chord movement', light: 'Brightness', chordLength: 'Chord length',
     padDrift: 'Drift', padWidth: 'Width', padOverlap: 'Blend', noiseLevel: 'Noise bed', noiseTone: 'Tone', noisePan: 'Pan', noiseWidth: 'Width',
     motifDensity: 'Density', motifNoteLength: 'Note length', motifArticulation: 'Smoothness', motifReverb: 'Reverb', motifLevel: 'Motifs',
     padLevel: 'Sound bed', volume: 'Volume', motifFxAmount: 'Amount', padFxAmount: 'Amount', noiseFxAmount: 'Amount', bellRate: 'Bells',
   };
   // Slider limits [min, max]; every other slider is 0 … 1. Each one has STOPS stops, or its own number of them.
-  const STOPS = 20, SLIDER_STOPS = { home: 11, progression: 7, chordLength: 13 };
-  const LIMITS = { volume: [0, 1.5], chordLength: [7, 20] };
+  const STOPS = 20, SLIDER_STOPS = { progression: 7, chordLength: 13 };
+  const LIMITS = { homeFine: [-50, 50], volume: [0, 1.5], chordLength: [7, 20] };
   const limitsOf = (key) => LIMITS[key] || [0, 1];
   // These show a word at each end, not a name and a value.
   const ENDS = { progression: ['Still chords', 'Moving chords'], light: ['Dark', 'Bright'] };
@@ -997,8 +998,9 @@
   const INVERTED = new Set(['motifArticulation']);
   // What each slider does (a tooltip on its name).
   const INFO = {
-    home: 'The home note: where melodies rest and chords start. Fine and Frequency can put it between two notes.',
-    progression: 'How much the chords move: from chords that stay near home to chords that move a lot.',
+    home: 'The pitch that the scale starts on: melodies rest on it. With the square on, tick more than one: each new scene picks one.',
+    homeFine: 'Moves the base pitch a little lower or higher, in cents. 100 cents is the step from one note to the next.',
+    progression: 'How much the chords move: from chords that stay near the base to chords that move a lot.',
     light: 'How dark and soft, or how clear and bright, the sounds are.',
     chordLength: 'How long each chord lasts, in seconds. The melodies follow it.',
     padDrift: 'How much the sound bed moves: how fast and how deep its notes waver, and how far a note may leap to the next chord.',
@@ -1125,7 +1127,7 @@
   const PICKS = {
     scale: { label: 'Scale', items: SCALES.map(([id, name]) => [id, name]) },
     harmony: { label: 'Harmony', items: [['own', 'Defer'], ['chords', 'Chords'], ['pairs', 'Pairs'], ['drone', 'Drone']],
-               info: 'What sounds under the melody. Defer: the scale decides. Chords: three notes. Pairs: two notes. Drone: the home note, held.' },
+               info: 'What sounds under the melody. Defer: the scale decides. Chords: three notes. Pairs: two notes. Drone: the base note, held.' },
     progression: { label: 'Chord movement', items: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i, String(i + 1)]) },
     padTransition: { label: 'Transition', items: [[0, 'Glide'], [1, 'Steps']],
                      info: 'How each sound bed note moves to the next chord\'s note. Glide: one smooth slide. Steps: it jumps through a few notes of the scale in between.' },
@@ -1136,7 +1138,7 @@
     noiseFx: { label: 'Effect', items: FX_ITEMS, info: 'The noise bed\'s effect. ' + FX_INFO },
   };
   // Settings that are a slider (one value or a range) in the allowed values.
-  const SLIDER_KEYS = ['light', 'motifLevel', 'padLevel', 'noiseLevel', 'motifFxAmount', 'padFxAmount', 'noiseFxAmount',
+  const SLIDER_KEYS = ['homeFine', 'light', 'motifLevel', 'padLevel', 'noiseLevel', 'motifFxAmount', 'padFxAmount', 'noiseFxAmount',
     'motifDensity', 'motifNoteLength', 'motifArticulation', 'motifReverb', 'chordLength', 'padDrift', 'padWidth', 'padOverlap',
     'noiseTone', 'noisePan', 'noiseWidth', 'bellRate'];
   const SPEC_STORE = 'in-halation.allowed';     // the allowed values: { key: value | {range} | {pick} } (see docs/config-design.md)
@@ -1220,7 +1222,7 @@
   function query() {
     const s = state.settings;
     const n = (v) => Number(v.toFixed(3));
-    return `seed=${state.seed.toFixed(6)}&home=${s.home}&scale=${s.scale}&harmony=${s.harmony}&progression=${s.progression}&light=${n(s.light)}&volume=${n(s.volume)}` +
+    return `seed=${state.seed.toFixed(6)}&home=${s.home}&homeFine=${s.homeFine}&scale=${s.scale}&harmony=${s.harmony}&progression=${s.progression}&light=${n(s.light)}&volume=${n(s.volume)}` +
       `&motifLevel=${n(s.motifLevel)}&padLevel=${n(s.padLevel)}&noiseLevel=${n(s.noiseLevel)}` +
       `&motifDensity=${n(s.motifDensity)}&motifNoteLength=${n(s.motifNoteLength)}&motifArticulation=${n(s.motifArticulation)}` +
       `&motifOctaveLow=${s.motifOctaveLow}&motifOctaveHigh=${s.motifOctaveHigh}&motifReverb=${n(s.motifReverb)}` +
@@ -1388,7 +1390,14 @@
   // The home pitch is in Hz. A note as a number: 60 = middle C, 100 cents to a step.
   const HOME_HZ = [60, 1000];
   const noteOf = (hz) => { const m = 69 + 12 * Math.log2(hz / 440), n = Math.round(m); return { n, note: n % 12, cents: Math.round((m - n) * 100) }; };
-  const hzOf = (n, cents = 0) => { const hz = 440 * 2 ** ((n - 69) / 12 + cents / 1200); return Number((hz > HOME_HZ[1] ? hz / 2 : hz < HOME_HZ[0] ? hz * 2 : hz).toFixed(2)); };
+  const hzText = (hz) => `${Number(hz.toFixed(1))} Hz`;
+  const homeHz = (cents = state.settings.homeFine) => state.settings.home * 2 ** (cents / 1200);   // the home pitch as it sounds
+  // The home pitches to choose from: [name, Hz, color]. Any other one is Custom.
+  const HOME_NOTES = NOTES.map((name, i) => [name, Number((440 * 2 ** ((i - 9) / 12)).toFixed(2))]);
+  const HOME_GROUPS = [['Notes', '', HOME_NOTES], ['Other tunings', 'A little lower than the usual notes.', [['C', 256], ['A', 432]]],
+                       ['Chakra', 'A modern pairing, not a traditional one.', CHAKRAS]];
+  const homeKnown = (hz) => HOME_GROUPS.flatMap((g) => g[2]).find((x) => x[1] === hz);
+  let customHome = 200;   // the last custom pitch
   // The keys that the core's settings struct doesn't have, read from a query (it parses them too).
   function explicitFrom(q) {
     const p = new URLSearchParams(q);
@@ -1405,7 +1414,7 @@
     };
     const num = (k, f, lo, hi) => (p.get(k) && Number.isFinite(Number(p.get(k))) ? Math.min(hi, Math.max(lo, Number(p.get(k)))) : f);
     const id = (k, f) => (PICKS[k].items.some(([v]) => v === p.get(k)) ? p.get(k) : f);
-    return { home: Number(num('home', 261.63, ...HOME_HZ).toFixed(2)), scale: id('scale', 'mixolydian'), harmony: id('harmony', 'own'),
+    return { home: Number(num('home', 261.63, ...HOME_HZ).toFixed(2)), homeFine: num('homeFine', 0, ...LIMITS.homeFine), scale: id('scale', 'mixolydian'), harmony: id('harmony', 'own'),
              progression: int('progression', 2, 0, 7), chordLength: num('chordLength', 12, ...LIMITS.chordLength), bellRate: num('bellRate', 0.5, 0, 1),
              padSounds: soundIds('padSounds', (p.get('padSounds') || '').split(',')),
              motifSounds: soundIds('motifSounds', (p.get('motifSounds') || '').split(',')),
@@ -2018,7 +2027,7 @@
   const fragmentNow = () => shareLink().split('#')[1];
   // Names for "what changed" (the diff of two steps).
   const KEY_NAMES = () => ({
-    ...LABELS, light: 'Brightness', home: 'Home', seed: 'Scene', motifOctaveLow: 'Motif octaves', motifOctaveHigh: 'Motif octaves',
+    ...LABELS, light: 'Brightness', home: 'Base', homeFine: 'Fine', seed: 'Scene', motifOctaveLow: 'Motif octaves', motifOctaveHigh: 'Motif octaves',
     padOctaveLow: 'Sound bed octaves', padOctaveHigh: 'Sound bed octaves', padTransition: 'Transition', noiseSweep: 'Sweep',
     motifFx: 'Motifs FX', motifFxAmount: 'Motifs FX', padFx: 'Sound bed FX', padFxAmount: 'Sound bed FX', noiseFx: 'Noise bed FX',
     noiseFxAmount: 'Noise bed FX', motifLevel: 'Motifs level', padLevel: 'Sound bed level', noiseLevel: 'Noise bed level',
@@ -2352,18 +2361,16 @@
     row.draw();
   }
 
-  // The slider of a setting. The home note and the chord movement are lists: a range is a run of them.
+  // The slider of a setting. The chord movement is a list: a range is a run of it.
   const RUNS = {
     progression: { at: (v) => v / 7, of: (i) => i },
-    home: { at: (hz) => noteOf(hz).note / 11, of: (i) => { const now = noteOf(state.settings.home); return hzOf(now.n - now.note + i, now.cents); } },
   };
   function keySlider(key) {
     const [min, max] = limitsOf(key), inv = INVERTED.has(key), run = RUNS[key], stops = SLIDER_STOPS[key];
     const at = run ? run.at : (v) => { const x = clamp01((v - min) / (max - min)); return inv ? 1 - x : x; };
     const of = (x) => Number((min + (max - min) * (inv ? 1 - x : x)).toFixed(3));
-    const one = (i) => (key === 'home' ? run.of(i) : { pick: [i] });
     const d = {
-      name: LABELS[key], info: INFO[key], stops, ends: ENDS[key], center: key === 'noisePan' ? 0.5 : 0, unit: key === 'chordLength' ? ' s' : '',
+      name: LABELS[key], info: INFO[key], stops, ends: ENDS[key], center: key === 'noisePan' || key === 'homeFine' ? 0.5 : 0, unit: key === 'chordLength' ? ' s' : '',
       now: () => at(state.settings[key]),
       get() {
         const swept = sweptNow(key);
@@ -2374,14 +2381,14 @@
         return isRange(key) ? e.range.map(at).sort((a, b) => a - b) : at(e);
       },
       set(x) {
-        if (key !== 'volume') { setSpec(key, run ? one(Math.round(x * stops)) : of(x)); return; }
+        if (key !== 'volume') { setSpec(key, run ? { pick: [Math.round(x * stops)] } : of(x)); return; }
         state.settings.volume = of(x);
         setVolume(state.settings.volume);
         save();
         sendAllowed();
       },
       text(x) {
-        if (key === 'home') return NOTES[Math.round(x * 11)];
+        if (key === 'homeFine') { const c = Math.round(of(x)); return c ? `${c > 0 ? '+' : '−'}${Math.abs(c)} cents · ${hzText(homeHz(c))}` : '0 cents'; }
         if (key === 'chordLength') return String(Math.round(of(x)));
         if (key !== 'noisePan') return String(Math.round(x * 100));
         const p = Math.round((x - 0.5) * 200);
@@ -2389,7 +2396,7 @@
       },
       reset: () => at(parse('').traits[key]),
     };
-    if (key === 'volume') return d;   // never random
+    if (key === 'volume' || key === 'homeFine') return d;   // never random
     if (key in SWEPT) d.locked = () => !!state.settings.noiseSweep;
     d.setRange = ([a, b]) => {
       if (run) state.spec[key] = { pick: Array.from({ length: Math.round((b - a) * stops) + 1 }, (_, i) => run.of(Math.round(a * stops) + i)) };
@@ -2435,20 +2442,45 @@
   const homes = () => picksOf('home');
   const setHomes = (list) => setSpec('home', list.length > 1 ? { pick: list } : list[0]);
   function buildTuning() {
-    // Fine: 5 cents a stop, from −50 to +45 (50 more is the next note).
-    sliderRow($('fine-row'), { name: 'Fine', info: 'Moves the home note between two notes, in cents. 100 cents is the step to the next note.', stops: 19, center: 10 / 19, unit: ' cents',
-      get: () => clamp01((noteOf(state.settings.home).cents + 50) / 95), reset: () => 10 / 19,
-      set: (x) => setHomes(homes().map((hz) => hzOf(noteOf(hz).n, Math.round(x * 19) * 5 - 50))),
-      text: (x) => { const c = Math.round(x * 95 - 50); return `${c > 0 ? '+' : ''}${c}`; } });
-    const hz = $('frequency-row');
-    hz.innerHTML = `<div class="block hz"><label class="text"><span data-info="The home pitch in Hz. Type any pitch from ${HOME_HZ[0]} to ${HOME_HZ[1]}, or take one from the list. The chakra frequencies are a modern pairing, not a traditional one.">Frequency</span>` +
-      `<span><input type="number" min="${HOME_HZ[0]}" max="${HOME_HZ[1]}" step="any" inputmode="decimal"> Hz</span></label>` +
-      `<span class="open">${icon('down')}<select aria-label="Known frequencies"><option value="" disabled>Chakra frequencies (a modern pairing)</option>` +
-      CHAKRAS.map(([name, v]) => `<option value="${v}">${name} · ${v} Hz</option>`).join('') + '</select></span></div>';
-    const input = hz.querySelector('input'), known = hz.querySelector('select');
-    const use = (v) => { if (v >= HOME_HZ[0] && v <= HOME_HZ[1]) { Haptic.tick(); setHomes([Number(v.toFixed(2))]); } syncTuning(); };
-    input.addEventListener('change', () => { const v = Number(input.value); input.blur(); use(v); });
-    known.addEventListener('change', () => use(Number(known.value)));
+    // The home pitch: a closed row that names it, and opens to all of them by group. The square: new scenes pick one of the ticked.
+    const home = document.querySelector('.picks-row[data-pick="home"]');
+    const pick = ([name, hz, color], wide) => `<button type="button" class="pick${wide ? ' wide' : ''}" data-hz="${hz}">${color ? `<i style="background:${color}"></i>` : ''}<span>${name}</span><span>${hzText(hz)}</span></button>`;
+    home.innerHTML = `<div class="row"><div class="row-top"><span data-info="${INFO.home}">Base pitch</span><output id="home-out"></output></div>` +
+      `<button type="button" class="vary" title="A new base pitch in each new scene" aria-label="Base pitch: a new one in each new scene">${icon('vary')}</button></div>` +
+      '<div class="picks checks homes" role="group" aria-label="Base pitches">' +
+      `<div class="own-pitch"><button type="button" class="pick" id="home-custom">Custom</button><label><input type="number" min="${HOME_HZ[0]}" max="${HOME_HZ[1]}" step="any" inputmode="decimal" aria-label="Custom base pitch, ${HOME_HZ[0]} to ${HOME_HZ[1]} Hz"> Hz</label></div>` +
+      HOME_GROUPS.map(([g, note, list], k) => `<span class="range">${g}${note ? `<small>${note}</small>` : ''}</span>` + list.map((x) => pick(x, k === 2)).join('')).join('') + '</div>';
+    foldRow(home, 'Base pitches');
+    const toggle = (hz) => {
+      const list = homes(), next = list.length === 1 ? [hz] : list.includes(hz) ? list.filter((x) => x !== hz) : [...list, hz];
+      Haptic.tick();
+      if (next.join() !== list.join()) setHomes(next);
+    };
+    home.querySelectorAll('[data-hz]').forEach((b) => b.addEventListener('click', () => toggle(Number(b.dataset.hz))));
+    const custom = $('home-custom'), input = home.querySelector('input');
+    custom.addEventListener('click', () => {
+      const had = homes().filter((x) => !homeKnown(x));
+      if (homes().length > 1 && had.length) setHomes(homes().filter(homeKnown).length ? homes().filter(homeKnown) : [had[0]]);
+      else if (!had.length) toggle(customHome);
+      syncTuning();
+    });
+    input.addEventListener('focus', () => input.select());   // so that typing replaces it
+    input.addEventListener('change', () => {
+      const v = Number(Number(input.value).toFixed(2));
+      if (v >= HOME_HZ[0] && v <= HOME_HZ[1]) {
+        Haptic.tick();
+        const rest = homes().length > 1 ? homes().filter(homeKnown) : [];
+        setHomes([...new Set([...rest, v])]);
+      }
+      input.blur();
+      syncTuning();
+    });
+    home.querySelector('.vary').addEventListener('click', () => {
+      Haptic.click();
+      const now = state.settings.home, { note } = noteOf(now), known = homeKnown(now);
+      // On: with a chakra, all of them; else also the notes a fourth and a fifth up, which suit the home note.
+      setHomes(homes().length > 1 ? [now] : known && known[2] ? CHAKRAS.map((x) => x[1]) : [now, HOME_NOTES[(note + 5) % 12][1], HOME_NOTES[(note + 7) % 12][1]]);
+    });
     // The scales: a closed row that names the ticked ones, and opens to all of them by group.
     const row = document.querySelector('.picks-row[data-pick="scale"]');
     const groups = [...new Set(SCALES.map((x) => x[2]))];
@@ -2469,7 +2501,7 @@
     $('scale-notes').addEventListener('click', async (e) => {   // the nearest note of the scale
       const box = $('scale-notes'), r = box.getBoundingClientRect(), c = (e.clientX - r.left - 16) / (r.width - 32) * 1200;
       const all = [...SCALE_OF[state.settings.scale][3], 1200], i = all.reduce((a, x, k) => (Math.abs(x - c) < Math.abs(all[a] - c) ? k : a), 0);
-      const pitch = state.settings.home * 2 ** (all[i] / 1200), n = noteOf(pitch);
+      const pitch = homeHz() * 2 ** (all[i] / 1200), n = noteOf(pitch);
       showNotes([i]);
       box.querySelector('.out').textContent = `${pitch.toFixed(1)} Hz · ${NOTES[n.note]}${n.cents ? ` ${n.cents > 0 ? '+' : ''}${n.cents}` : ''}`;
       Haptic.tick();
@@ -2482,9 +2514,16 @@
   const melodyIndex = () => soundIndex('melody', soundsOn('motifSounds')[0]);
   const showNotes = (list) => $('scale-notes').querySelectorAll('.bar').forEach((b, k) => b.classList.toggle('play', list.includes(k)));
   function syncTuning() {
-    const { home } = state.settings, hz = $('frequency-row'), input = hz.querySelector('input');
-    if (document.activeElement !== input) input.value = String(Number(home.toFixed(1)));
-    hz.querySelector('select').value = String((CHAKRAS.find(([, v]) => Math.abs(v - home) < 0.05) || [, ''])[1]);
+    const list = homes(), now = state.settings.home, box = document.querySelector('.homes'), input = box.querySelector('input');
+    const own = homeKnown(now) ? list.find((x) => !homeKnown(x)) : now;
+    if (own) customHome = own;
+    if (document.activeElement !== input) input.value = String(customHome);
+    box.classList.toggle('one', list.length === 1);
+    box.querySelectorAll('[data-hz]').forEach((b) => b.setAttribute('aria-pressed', String(list.includes(Number(b.dataset.hz)))));
+    $('home-custom').setAttribute('aria-pressed', String(!!own));
+    document.querySelector('.picks-row[data-pick="home"] .vary').setAttribute('aria-pressed', String(list.length > 1));
+    const nameOf = (hz) => (homeKnown(hz) || ['Custom'])[0];
+    $('home-out').textContent = list.length > 1 ? `${nameOf(list[0])} and ${list.length - 1} more` : `${nameOf(now)} · ${hzText(now)}`;
     const on = picksOf('scale'), row = document.querySelector('.picks-row[data-pick="scale"]');
     row.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-pressed', String(on.includes(b.dataset.id))));
     const names = on.map((id) => SCALE_OF[id][1]);
@@ -2493,7 +2532,7 @@
   }
   // The notes of this scene's scale over one octave, against the 12 usual notes (thin lines).
   function syncScaleNotes() {
-    const { home, scale } = state.settings, [, name, , cents] = SCALE_OF[scale], off = noteOf(home).cents, at = (c) => `calc(16px + (100% - 32px) * ${c / 1200})`;
+    const { scale } = state.settings, home = homeHz(), [, name, , cents] = SCALE_OF[scale], off = noteOf(home).cents, at = (c) => `calc(16px + (100% - 32px) * ${c / 1200})`;
     $('scale-notes').innerHTML = Array.from({ length: 13 }, (_, i) => i * 100 - off).filter((c) => c >= 0 && c <= 1200).map((c) => `<span class="line" style="left:${at(c)}"></span>`).join('') +
       [...cents, 1200].map((c) => `<span class="bar${c % 1200 ? '' : ' home'}" style="left:${at(c)}"></span>`).join('') +
       `<span class="text"><span>${name}</span><span class="out">${cents.length} ${cents.length === 1 ? 'note' : 'notes'} from ${home.toFixed(1)} Hz</span></span>`;
@@ -2509,7 +2548,7 @@
     if (!await quietBegin(true)) { hearing = null; button.setAttribute('aria-pressed', 'false'); return; }
     if (hearing !== h) return;
     const [, , , cents, , under, steps, beats] = SCALE_OF[id], n = cents.length, shown = id === state.settings.scale;
-    let base = midiOf(state.settings.home);
+    let base = midiOf(homeHz());
     while (base > 67) base -= 12;
     while (base < 55) base += 12;
     const note = (k) => base + 12 * Math.floor(k / n) + cents[((k % n) + n) % n] / 100;
@@ -3037,14 +3076,14 @@
   ];
   // The Preset Sounds, from core/data/sounds.json.
   const PRESET_SOUNDS = [
-    {"id": "slow-tide", "name": "Slow tide", "blurb": "Low waves and long, warm chords", "picture": "amber-ring", "spec": {"home": 293.66, "scale": {"pick": ["dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0, 1]}, "light": {"range": [0.2, 0.32]}, "chordLength": {"range": [13, 16]}, "padSounds": ["round-sine", "wide-choir", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.85, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "singing-bowl"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.7, 0.85]}, "motifArticulation": 0.2, "bellRate": 0.5, "motifReverb": 0.6, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.18, 0.3]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.4, "padLevel": 0.42, "noiseLevel": 0.42}},
-    {"id": "first-light", "name": "First light", "blurb": "Glass, small bells and open air", "picture": "cyan-mesh", "spec": {"home": 349.23, "scale": {"pick": ["ionian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 3]}, "light": {"range": [0.68, 0.82]}, "chordLength": {"range": [10, 14]}, "padSounds": ["round-sine", "glass-ensemble", "drifting-triangle", "clear-sine"], "padOctaveWeights": [0, 0, 2, 2, 0.5, 0], "padWidth": {"range": [0.55, 0.75]}, "padOverlap": 0.8, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["glass-bell", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.36, 0.48]}, "motifNoteLength": {"range": [0.6, 0.8]}, "motifArticulation": 0.3, "bellRate": 0.5, "motifReverb": {"range": [0.6, 0.75]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.4, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.56, "noiseLevel": 0.2}},
-    {"id": "handpan-garden", "name": "Handpan garden", "blurb": "A handpan over soft, round tones", "picture": "white-ring", "spec": {"home": 293.66, "scale": {"pick": ["dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 3, 4]}, "light": {"range": [0.3, 0.48]}, "chordLength": {"range": [9, 12]}, "padSounds": ["round-sine", "drifting-triangle", "wide-choir"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.45, 0.65]}, "padOverlap": 0.8, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["handpan"], "motifOctaveWeights": [0, 0, 1, 2, 0, 0, 0], "motifDensity": {"range": [0.45, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.3, "bellRate": 0.5, "motifReverb": {"range": [0.4, 0.55]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.5, "padLevel": 0.46, "noiseLevel": 0.15}},
-    {"id": "warm-choir", "name": "Warm choir", "blurb": "Wide voices that breathe slowly", "picture": "violet-rows", "spec": {"home": 392.0, "scale": {"pick": ["mixolydian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 2, 3]}, "light": {"range": [0.5, 0.66]}, "chordLength": {"range": [11, 15]}, "padSounds": ["wide-choir", "high-strings", "high-choir"], "padOctaveWeights": [0, 0, 2, 2, 0, 0], "padWidth": {"range": [0.6, 0.85]}, "padOverlap": 0.9, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.65, 0.85]}, "motifArticulation": 0.2, "bellRate": 0.5, "motifReverb": {"range": [0.55, 0.7]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.36, "padLevel": 0.5, "noiseLevel": 0.15}},
-    {"id": "temple-bells", "name": "Deep bells", "blurb": "Bowls and low bells in a large hall", "picture": "noise-field", "spec": {"home": 329.63, "scale": {"pick": ["dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0, 3]}, "light": {"range": [0.2, 0.45]}, "chordLength": {"range": [13, 16]}, "padSounds": ["round-sine", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.6, 0.8]}, "padOverlap": 0.9, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "bellRate": 0.5, "motifReverb": {"range": [0.75, 0.9]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.4, "noiseLevel": 0.18}},
-    {"id": "rain-window", "name": "Rain on the window", "blurb": "Soft rain, short light notes", "picture": "ink-paper", "spec": {"home": 440.0, "scale": {"pick": ["aeolian", "dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 2, 3]}, "light": {"range": [0.2, 0.45]}, "chordLength": {"range": [9, 12]}, "padSounds": ["round-sine", "drifting-triangle", "warm-horn", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.8, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.5, 0.65]}, "motifNoteLength": {"range": [0.35, 0.5]}, "motifArticulation": 0.5, "bellRate": 0.5, "motifReverb": {"range": [0.35, 0.5]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.5, 0.6]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.42, "padLevel": 0.46, "noiseLevel": 0.4}},
-    {"id": "evening-walk", "name": "Evening walk", "blurb": "Vibraphone and marimba, moving along", "picture": "green-columns", "spec": {"home": 293.66, "scale": {"pick": ["dorian", "mixolydian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [3, 4, 5]}, "light": {"range": [0.36, 0.62]}, "chordLength": {"range": [7, 8]}, "padSounds": ["round-sine", "drifting-triangle", "wide-choir", "warm-horn"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.72, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifSounds": ["vibraphone", "marimba", "handpan"], "motifOctaveWeights": [0, 0, 1, 2, 1, 0, 0], "motifDensity": {"range": [0.6, 0.75]}, "motifNoteLength": {"range": [0.4, 0.55]}, "motifArticulation": 0.4, "bellRate": 0.5, "motifReverb": {"range": [0.3, 0.45]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.46, "padLevel": 0.5, "noiseLevel": 0.12}},
-    {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "sound-ring", "spec": {"home": 639, "scale": {"pick": ["one-note"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0]}, "light": 0.3, "chordLength": 14, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padWidth": 0.6, "padOverlap": 0.9, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "bellRate": {"range": [0.4, 0.6]}, "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
+    {"id": "slow-tide", "name": "Slow tide", "blurb": "Low waves and long, warm chords", "picture": "amber-ring", "spec": {"home": 293.66, "homeFine": 0, "scale": {"pick": ["dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0, 1]}, "light": {"range": [0.2, 0.32]}, "chordLength": {"range": [13, 16]}, "padSounds": ["round-sine", "wide-choir", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.5, 0.7]}, "padOverlap": 0.85, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "singing-bowl"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.7, 0.85]}, "motifArticulation": 0.2, "bellRate": 0.5, "motifReverb": 0.6, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.18, 0.3]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.4, "padLevel": 0.42, "noiseLevel": 0.42}},
+    {"id": "first-light", "name": "First light", "blurb": "Glass, small bells and open air", "picture": "cyan-mesh", "spec": {"home": 349.23, "homeFine": 0, "scale": {"pick": ["ionian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 3]}, "light": {"range": [0.68, 0.82]}, "chordLength": {"range": [10, 14]}, "padSounds": ["round-sine", "glass-ensemble", "drifting-triangle", "clear-sine"], "padOctaveWeights": [0, 0, 2, 2, 0.5, 0], "padWidth": {"range": [0.55, 0.75]}, "padOverlap": 0.8, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["glass-bell", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.36, 0.48]}, "motifNoteLength": {"range": [0.6, 0.8]}, "motifArticulation": 0.3, "bellRate": 0.5, "motifReverb": {"range": [0.6, 0.75]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.4, 0.5]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.56, "noiseLevel": 0.2}},
+    {"id": "handpan-garden", "name": "Handpan garden", "blurb": "A handpan over soft, round tones", "picture": "white-ring", "spec": {"home": 293.66, "homeFine": 0, "scale": {"pick": ["dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 3, 4]}, "light": {"range": [0.3, 0.48]}, "chordLength": {"range": [9, 12]}, "padSounds": ["round-sine", "drifting-triangle", "wide-choir"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.45, 0.65]}, "padOverlap": 0.8, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["handpan"], "motifOctaveWeights": [0, 0, 1, 2, 0, 0, 0], "motifDensity": {"range": [0.45, 0.6]}, "motifNoteLength": {"range": [0.5, 0.7]}, "motifArticulation": 0.3, "bellRate": 0.5, "motifReverb": {"range": [0.4, 0.55]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.3, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.5, "padLevel": 0.46, "noiseLevel": 0.15}},
+    {"id": "warm-choir", "name": "Warm choir", "blurb": "Wide voices that breathe slowly", "picture": "violet-rows", "spec": {"home": 392.0, "homeFine": 0, "scale": {"pick": ["mixolydian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 2, 3]}, "light": {"range": [0.5, 0.66]}, "chordLength": {"range": [11, 15]}, "padSounds": ["wide-choir", "high-strings", "high-choir"], "padOctaveWeights": [0, 0, 2, 2, 0, 0], "padWidth": {"range": [0.6, 0.85]}, "padOverlap": 0.9, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["soft-vibraphone", "vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.36, 0.46]}, "motifNoteLength": {"range": [0.65, 0.85]}, "motifArticulation": 0.2, "bellRate": 0.5, "motifReverb": {"range": [0.55, 0.7]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.36, "padLevel": 0.5, "noiseLevel": 0.15}},
+    {"id": "temple-bells", "name": "Deep bells", "blurb": "Bowls and low bells in a large hall", "picture": "noise-field", "spec": {"home": 329.63, "homeFine": 0, "scale": {"pick": ["dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0, 3]}, "light": {"range": [0.2, 0.45]}, "chordLength": {"range": [13, 16]}, "padSounds": ["round-sine", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.6, 0.8]}, "padOverlap": 0.9, "padDrift": {"range": [0.05, 0.15]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "bellRate": 0.5, "motifReverb": {"range": [0.75, 0.9]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.42, "padLevel": 0.4, "noiseLevel": 0.18}},
+    {"id": "rain-window", "name": "Rain on the window", "blurb": "Soft rain, short light notes", "picture": "ink-paper", "spec": {"home": 440.0, "homeFine": 0, "scale": {"pick": ["aeolian", "dorian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [1, 2, 3]}, "light": {"range": [0.2, 0.45]}, "chordLength": {"range": [9, 12]}, "padSounds": ["round-sine", "drifting-triangle", "warm-horn", "dark-chorus"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.8, "padDrift": {"range": [0.15, 0.3]}, "padTransition": {"pick": [0]}, "motifSounds": ["marimba", "soft-vibraphone"], "motifOctaveWeights": [0, 0, 0, 2, 2, 0, 0], "motifDensity": {"range": [0.5, 0.65]}, "motifNoteLength": {"range": [0.35, 0.5]}, "motifArticulation": 0.5, "bellRate": 0.5, "motifReverb": {"range": [0.35, 0.5]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.5, 0.6]}, "noisePan": 0.5, "noiseWidth": 1, "motifLevel": 0.42, "padLevel": 0.46, "noiseLevel": 0.4}},
+    {"id": "evening-walk", "name": "Evening walk", "blurb": "Vibraphone and marimba, moving along", "picture": "green-columns", "spec": {"home": 293.66, "homeFine": 0, "scale": {"pick": ["dorian", "mixolydian"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [3, 4, 5]}, "light": {"range": [0.36, 0.62]}, "chordLength": {"range": [7, 8]}, "padSounds": ["round-sine", "drifting-triangle", "wide-choir", "warm-horn"], "padOctaveWeights": [0, 0, 2, 1, 0, 0], "padWidth": {"range": [0.4, 0.6]}, "padOverlap": 0.72, "padDrift": {"range": [0.2, 0.35]}, "padTransition": {"pick": [0]}, "motifSounds": ["vibraphone", "marimba", "handpan"], "motifOctaveWeights": [0, 0, 1, 2, 1, 0, 0], "motifDensity": {"range": [0.6, 0.75]}, "motifNoteLength": {"range": [0.4, 0.55]}, "motifArticulation": 0.4, "bellRate": 0.5, "motifReverb": {"range": [0.3, 0.45]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [0]}, "noiseTone": 0.35, "noisePan": 0.5, "noiseWidth": 0.8, "motifLevel": 0.46, "padLevel": 0.5, "noiseLevel": 0.12}},
+    {"id": "heart-drone", "name": "Heart drone", "blurb": "One held tone at 639 Hz, and bowls", "picture": "sound-ring", "spec": {"home": 639, "homeFine": 0, "scale": {"pick": ["one-note"]}, "harmony": {"pick": ["own"]}, "progression": {"pick": [0]}, "light": 0.3, "chordLength": 14, "padSounds": ["round-sine", "wide-choir"], "padOctaveWeights": [0, 1, 1, 0, 0, 0], "padWidth": 0.6, "padOverlap": 0.9, "padDrift": {"range": [0.1, 0.25]}, "padTransition": {"pick": [0]}, "motifSounds": ["singing-bowl", "deep-bell"], "motifOctaveWeights": [0, 0, 0, 2, 1, 0, 0], "motifDensity": {"range": [0.4, 0.5]}, "motifNoteLength": {"range": [0.75, 0.95]}, "motifArticulation": 0.15, "bellRate": {"range": [0.4, 0.6]}, "motifReverb": {"range": [0.65, 0.8]}, "motifFx": {"pick": [0]}, "motifFxAmount": 0.5, "padFx": {"pick": [0]}, "padFxAmount": 0.5, "noiseFx": {"pick": [0]}, "noiseFxAmount": 0.5, "noiseSweep": {"pick": [1]}, "noiseTone": {"range": [0.25, 0.35]}, "noisePan": 0.5, "noiseWidth": 0.9, "motifLevel": 0.4, "padLevel": 0.44, "noiseLevel": 0.2}},
   ];
   // @presets end
   const LIBRARIES = [['tuning', 'Tuning'], ['instruments', 'Instruments'], ['movement', 'Movement'], ['space', 'Space'], ['picture', 'Visual']];
@@ -4074,7 +4113,7 @@
     const s = state.settings;
     if (state.scene?.harmony === 'drone' && (!touch || s.scale === 'one-note')) {   // bells: C3 … B6; the drone: its octaves of home (as the core's setupDrone), 3 semitones of room
       const w = s.padOctaveWeights, low = Math.min(4, w && w.some((x) => x > 0) ? w.findIndex((x) => x > 0) + 1 : s.padOctaveLow);
-      let home = s.home;
+      let home = homeHz();
       while (home < 350) home *= 2;
       const pitch = 69 + 12 * Math.log2(home / 440);
       const shifts = [-3, -2, -1, 1, 2].filter((e) => e >= low - 4).slice(0, 2);
@@ -4328,7 +4367,7 @@
     stepPlucks(alone ? [] : list, lead, dt);
     for (const [id, c] of chords) for (const n of c.notes) {
       const k = n.track.knot ||= { now: null, old: null, mix: 1, wait: 0, phase: 0.6 + Math.random() * 0.8, sway: knots.made++ * 2.1, size: 0, on: 0 };
-      const at = lead.indexOf(n), low = alone ? state.settings.home : Math.min(...c.notes.map((x) => x.frequency));
+      const at = lead.indexOf(n), low = alone ? homeHz() : Math.min(...c.notes.map((x) => x.frequency));
       k.on += ((id === groups.lead ? 1 : 0) - k.on) * ease(0.5);
       k.level = n.amplitude / Math.max(c.loud, 0.02);   // against the loudest note of its chord
       calmEdge(k, n, dt);
@@ -4486,7 +4525,7 @@
       lights: [], glass: new Map(), shown: 0, turn: 0.6 };
   })();
   function stepSolid(list, dt) {
-    const home = 69 + 12 * Math.log2(state.settings.home / 440), place = (n) => (((n.track.m - home) % 12) + 12) % 12;
+    const home = midiOf(homeHz()), place = (n) => (((n.track.m - home) % 12) + 12) % 12;
     const loud = Math.max(0.02, ...list.map((n) => (n.touch ? 0 : n.amplitude))), want = solid.corners.map(() => 0), low = want.map(() => 0), chord = new Set();
     for (const p of solid.lights) p.age += dt;
     solid.lights = solid.lights.filter((p) => p.age < SOLID.life);
@@ -4693,7 +4732,7 @@
     plate.slide += PLATE.slide * dt * slow;
     plate.turn += PLATE.turn * dt * slow;
     if (lead.length) {
-      const home = 69 + 12 * Math.log2(state.settings.home / 440), sides = alone ? 6 : PLATE.sides[((Math.round(lead[0].track.m - home) % 12) + 12) % 12];
+      const home = midiOf(homeHz()), sides = alone ? 6 : PLATE.sides[((Math.round(lead[0].track.m - home) % 12) + 12) % 12];
       // Another number of sides must hold for a moment (a glide passes many); then the old figure goes out and the new one comes in.
       plate.wait = sides === plate.want ? plate.wait + dt : 0;
       plate.want = sides;
@@ -4886,7 +4925,7 @@
     tunnel.slide += TUNNEL.slide * dt * slow;
     tunnel.front -= (TUNNEL.speed + TUNNEL.come) * dt * slow;
     if (lead.length) {
-      const m = [lead[0], lead[lead.length >> 1], lead.at(-1)].map((n) => n.track.m), home = 69 + 12 * Math.log2(state.settings.home / 440);
+      const m = [lead[0], lead[lead.length >> 1], lead.at(-1)].map((n) => n.track.m), home = midiOf(homeHz());
       // The notes must hold for a moment (a glide passes many), and the last wall must have come all the way to us.
       const same = (a) => a && a.every((x, i) => Math.abs(x - m[i]) < 0.6);
       tunnel.wait = same(tunnel.want) ? tunnel.wait + dt : 0;
