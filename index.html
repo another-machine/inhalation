@@ -120,21 +120,24 @@
   #next-btn { grid-column: 4; position: relative; }
   #play-btn { grid-column: 3; }
   .playbar > .auto-chip { grid-column: 5; justify-self: end; margin-right: 46px; }
-  .playbar > #bar-more { grid-column: 5; justify-self: end; }
+  .playbar > #caret { grid-column: 5; justify-self: end; }
+  .playbar { touch-action: none; }   /* on phones a swipe up opens the panel */
+  .bar-scene { cursor: pointer; }
+  /* The caret turns over while the panel is open. At the side panel it points to the panel's side. */
+  #caret svg { width: 26px; height: 26px; stroke-width: 2.2; transform: rotate(180deg); transition: transform 0.26s ease; }
+  body.panel-open #caret svg { transform: none; }
+  @media (min-width: 900px) { #caret svg { transform: rotate(90deg); } body.panel-open #caret svg { transform: rotate(-90deg); } }
+  @media (prefers-reduced-motion: reduce) { #caret svg { transition: none; } }
   #scene-meta { font: 500 15px/1.25 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .chords { color: var(--dim); font: 12px var(--mono); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #scene-key:empty, #scene-chords:empty { display: none; }
   .chords span:not(:empty, [hidden]) + span::before { content: "·"; margin: 0 0.5em; opacity: 0.5; }
-  .auto-chip { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; height: 44px; min-width: 52px; padding: 0 4px; border-radius: 12px;
+  .auto-chip { border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px; height: 44px; min-width: 52px; padding: 0 4px; border-radius: 12px;
                color: var(--ink); font: 500 10.5px/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; flex: none; }
   .auto-chip:hover { background: var(--card-hover); }
   .auto-chip.on svg { color: var(--accent); }
-  .auto-chip select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; font-size: 16px; }
-  .auto-chip:has(select:disabled) { opacity: 0.45; }
   .together-label { display: none; font: 500 10.5px/1.2 var(--body); }
   body.together .together-label { display: inline; }
-  body.together #auto-regen { display: none; }
-  body.together .auto-chip { pointer-events: none; }
   .notes { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(max(8px, env(safe-area-inset-bottom)) + 66px);
            width: min(600px, calc(100% - 24px)); display: grid; gap: 6px; justify-items: center; pointer-events: none; }
   .notes p { margin: 0; padding: 7px 14px; border-radius: 12px; background: var(--bar-bg); border: 1px solid var(--line); font-size: 13px;
@@ -155,49 +158,60 @@
     .playbar > * { grid-row: 2; }
     .playbar > .bar-scene { grid-row: 1; grid-column: 1 / -1; text-align: center; }
     .playbar > .auto-chip { grid-column: 1; justify-self: center; margin: 0; }
-    .playbar > #bar-more { justify-self: center; }
+    .playbar > #caret { justify-self: center; }
+    body.panel-open .bar-scene { display: none; }
+    body.panel-open .playbar { padding-top: 8px; }
     .play-btn { width: 56px; height: 56px; }
     .icon-btn { width: 44px; height: 44px; }
     #strip { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 120px); }
     .notes { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 120px); }
   }
 
-  /* On phones the sheet covers the place over the bar: notes show at the top. */
+  /* Phones: the bar stays under the sheet. Notes show at the top. */
+  :root { --bar-h: calc(max(8px, env(safe-area-inset-bottom)) + 56px); }
+  @media (max-width: 640px) { :root { --bar-h: calc(max(8px, env(safe-area-inset-bottom)) + 64px); } }
   @media (max-width: 899px) {
+    .playbar { z-index: 6; }
     body.panel-open .notes { bottom: auto; top: max(12px, env(safe-area-inset-top)); z-index: 6; }
   }
 
   /* ---- the panel ---- */
   .panel {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 80%; overflow-y: auto; z-index: 5; align-content: start;
+    position: fixed; left: 0; right: 0; bottom: var(--bar-h); height: calc(80% - var(--bar-h)); overflow-y: auto; z-index: 5; align-content: start;
     background: var(--panel); backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%);
     border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
-    padding: 6px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left));
-    transform: translateY(105%); transition: transform 260ms ease; display: grid; gap: 14px; grid-auto-rows: max-content;
+    padding: 6px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+    transform: translateY(calc(100% + 140px)); transition: transform 260ms ease; display: grid; gap: 14px; grid-auto-rows: max-content;
     font-size: 14px;
   }
   .panel.open { transform: none; }
+  @media (max-width: 899px) and (max-height: 500px) { .panel { height: calc(100% - var(--bar-h)); border-radius: 0; } }   /* a phone on its side */
   @media (min-width: 900px) {
-    .panel { left: auto; top: 0; width: var(--panel-w); height: auto; border-radius: 0; border-top: 0;
-             border-left: 1px solid var(--line); transform: translateX(105%); padding-top: max(12px, env(safe-area-inset-top)); }
+    .panel { left: auto; top: 0; bottom: 0; width: var(--panel-w); height: auto; border-radius: 0; border-top: 0;
+             border-left: 1px solid var(--line); transform: translateX(105%); padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
   }
   @media (prefers-reduced-motion: reduce) { .panel, .chrome { transition: none; } }
   /* The grabber stays at the top of the sheet; content scrolls under it and fades out. */
   .grip { position: sticky; top: -6px; z-index: 2; justify-self: stretch; height: 22px; border: 0; cursor: pointer;
           margin: -6px calc(-1 * max(16px, env(safe-area-inset-right))) -14px calc(-1 * max(16px, env(safe-area-inset-left)));
-          padding-top: 8px; display: grid; place-items: start center; background: none; }
+          padding-top: 8px; display: grid; place-items: start center; background: none; touch-action: none; }
   .grip::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
   @media (min-width: 900px) { .grip { display: none; } }
-  .panel-head { position: sticky; top: -6px; z-index: 1; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 4px;
-                margin: 0 calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
-                padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+  /* The places: Library, Customize, share, settings. They are always there. */
+  .panel-head { position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; gap: 2px; touch-action: none;
+                margin: -22px calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
+                padding: 24px max(8px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
                 background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-  .panel-head h2 { margin: 0; text-align: center; font: 600 16px var(--body); }
-  .panel-head #panel-back[hidden] { display: block !important; visibility: hidden; }
-  .panel-head > :is(#panel-back, #library-edit) { grid-area: 1 / 1; }   /* Edit takes the place of Back in the Library */
-  .panel-head > h2 { grid-column: 2; }
-  #library-edit { justify-self: start; min-height: 44px; }
-  @media (min-width: 900px) { .panel-head { top: calc(-1 * max(12px, env(safe-area-inset-top))); } }
+  .panel-head .icon-btn { width: 44px; height: 44px; }
+  .places { flex: 1; display: grid; grid-template-columns: 1fr 1fr; margin-right: 6px; border-radius: 12px; background: var(--card-hover); }
+  .places button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 6px; border: 0; border-radius: 12px; background: none;
+                   color: var(--dim); font: 500 15px var(--body); cursor: pointer; }
+  .places button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+  /* The title of a section, with a way back. */
+  .view-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: -6px -10px -4px; min-height: 44px; }
+  .view-head h2 { margin: 0; text-align: center; font: 600 16px var(--body); grid-column: 2; grid-row: 1; }
+  .view-head .icon-btn { width: 44px; height: 44px; }
+  @media (min-width: 900px) { .panel-head { top: calc(-1 * max(12px, env(safe-area-inset-top))); margin-top: calc(-1 * max(12px, env(safe-area-inset-top))); padding-top: max(12px, env(safe-area-inset-top)); } }
 
   /* The Customize list: groups of rows (icon, name, a check at the open section, a chevron). */
   .index { display: grid; gap: 18px; }
@@ -226,6 +240,14 @@
   .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--card-hover); outline: none; }
   .menu button:disabled { opacity: 0.4; cursor: default; }
   .menu button[aria-checked="true"] { color: var(--accent); }
+  .menu.timers { width: 272px; padding: 12px; gap: 8px; }
+  .timers h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 13px var(--body); color: var(--dim); }
+  .timers h3:not(:first-child) { margin-top: 8px; }
+  .timers h3 svg { width: 16px; height: 16px; }
+  .timers h3 span { margin-left: auto; font: 12px var(--mono); }
+  .timers div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .menu.timers button { justify-content: center; height: 44px; padding: 0; background: var(--block); }
+  .menu.timers button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
 
   .group { display: grid; gap: 12px; }
   .stack { display: grid; gap: 8px; }
@@ -245,6 +267,13 @@
                                  transform: translateY(-2px) rotate(45deg); transition: transform 160ms ease; }
   details.grp[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   .grp-body { display: grid; gap: 8px; }
+  /* A group with buttons at the end of its heading: the mark is next to the name. */
+  .grp-box { position: relative; }
+  .grp-box > .grp > summary { min-height: 44px; }
+  .grp-box > .grp > summary::after { margin: 0; }
+  .grp-acts { position: absolute; top: 0; right: -6px; display: flex; }
+  .grp-acts .text-btn { height: 44px; color: var(--accent); }
+  .grp-acts .icon-btn { width: 44px; height: 44px; color: var(--dim); }
 
   /* The controls: a block 44 px high, with its name and its value in it. */
   .block { position: relative; display: block; width: 100%; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 8px; overflow: hidden;
@@ -459,8 +488,7 @@
   .custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   #light-color-rows .row-top { display: flex; justify-content: space-between; align-items: baseline; }
   #light-color-rows output { font: 12.5px var(--mono); color: var(--dim); }
-  /* Library: Home (what the person added) and Presets (the finished Sounds, the pictures and the
-     saved ones; + puts one on Home). */
+  /* Library: your own sounds, the Presets and the visuals. */
   .sounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .sounds li { display: flex; gap: 4px; align-items: center; }
   .sounds .play { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px 1fr; gap: 1px 12px; align-items: center; text-align: left; padding: 8px 14px 8px 8px;
@@ -479,7 +507,6 @@
   .sounds .play[aria-current="true"] .state { background: var(--accent); color: var(--surface); }
   .sounds .icon-btn, .pictures .icon-btn { flex: none; font-size: 18px; }
   .sounds .icon-btn[aria-pressed="true"], .pictures .icon-btn[aria-pressed="true"] { color: var(--accent); }
-  .home-empty { color: var(--dim); font-size: 14px; text-align: center; padding: 18px 12px 4px; margin: 0; }
   .pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .pictures > div { position: relative; display: grid; min-width: 0; }
   .pictures .icon-btn { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; background: rgb(0 0 0 / 0.55); color: #fff; }
@@ -489,10 +516,9 @@
   .pictures .tile:hover { background: var(--card-hover); }
   .pictures .tile svg { width: 100%; height: 52px; padding: 9px 0; stroke-width: 1.3; }
   .pictures .tile[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
-  /* Library, Adjust: a name, and a slider between two icons. */
+  /* Quick changes: a name, and a slider between two icons. */
   .adjust { gap: 8px; padding: 0; border: 0; background: none; }
 
-  .soft-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .soft-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px;
               background: var(--card-hover); color: var(--ink); font: 500 14px var(--body); cursor: pointer; }
   .soft-btn svg { width: 18px; height: 18px; color: var(--accent); }
@@ -500,11 +526,13 @@
   .soft-btn:disabled { opacity: 0.4; cursor: default; }
   .seg.icons button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; }
   .seg.icons svg { width: 17px; height: 17px; }
-  /* Customize: the name, Save and Share over the list. */
+  /* Customize: the name and Save over Quick changes and the list. */
   .make { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .make.one-line { grid-template-columns: 1fr auto; }
   .make input, .name-field { grid-column: 1 / -1; height: 48px; min-width: 0; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
                 color: var(--ink); font: 600 17px var(--body); padding: 0 14px; }
   .make input::placeholder { color: var(--dim); font-weight: 500; opacity: 1; }
+  .make.one-line input { grid-column: auto; }
   .name-field { height: 44px; font: 500 16px var(--body); }
   .saved .name-field { grid-column: auto; }
   #create-list { display: grid; gap: 18px; }
@@ -540,9 +568,6 @@
   #shared .play-btn svg { width: 38px; height: 38px; }
   #shared-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; }
   /* Library. */
-  .lib-top { display: flex; align-items: center; gap: 10px; }
-  .lib-top .seg { flex: 1; }
-  .lib-top .seg.icons button { flex-direction: column; gap: 3px; height: 50px; font-size: 12px; }
   .text-btn { border: 0; background: none; color: var(--ink); font: 500 13.5px var(--body); height: 34px; padding: 0 10px; border-radius: 9px; cursor: pointer; }
   .text-btn:hover { background: var(--card-hover); }
   .text-btn:disabled { opacity: 0.4; cursor: default; }
@@ -603,7 +628,6 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-width="2.2"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6.500v11l8.500-5.500zM18 6v12" stroke-width="2.2"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l.8-3.8L16 5l3 3L8.8 18.2z"/></symbol>
@@ -623,8 +647,6 @@
   <symbol id="i-noise" viewBox="0 0 24 24"><path d="M3 12h1.5l1.5-4 2 9 2-12 2 14 2-10 2 7 1.5-4H21"/></symbol>
   <symbol id="i-texture" viewBox="0 0 24 24"><circle cx="6" cy="7" r="1" fill="currentColor"/><circle cx="13" cy="5" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="16" cy="17" r="1" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/></symbol>
   <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z"/></symbol>
-  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
   <symbol id="i-slow" viewBox="0 0 24 24"><path d="M2.5 12c3.2-6 6.3-6 9.5 0s6.3 6 9.5 0"/></symbol>
@@ -680,41 +702,44 @@
     <span id="scene-meta">Loading…</span>
     <span class="chords"><span id="scene-key"></span><span id="scene-chords"></span></span>
   </div>
-  <label class="auto-chip" title="Scene timer: a new scene after this time (the countdown shows the time left)">
+  <button type="button" class="auto-chip" id="timer" aria-label="Timers" aria-haspopup="dialog" aria-expanded="false" title="Timers: a new scene after a time, and sleep">
     <svg aria-hidden="true"><use href="#i-timer"/></svg>
     <span class="together-label">Together</span>
     <span class="auto-next" id="auto-next" aria-live="off"></span>
-    <select id="auto-regen" aria-label="Scene timer">
-      <option value="0">Auto off</option>
-      <option value="0.5">Auto 30 s</option>
-      <option value="1">Auto 1 min</option>
-      <option value="3">Auto 3 min</option>
-      <option value="15">Auto 15 min</option>
-      <option value="60">Auto 1 hr</option>
-    </select>
-  </label>
+  </button>
   <button type="button" class="icon-btn" id="prev-btn" disabled aria-label="Previous" title="Previous: the state before the last change"><svg><use href="#i-prev"/></svg></button>
   <button type="button" class="play-btn" id="play-btn" disabled>
     <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
     <span id="play-text" class="sr">Play</span>
   </button>
   <button type="button" class="icon-btn" id="next-btn" disabled aria-label="New scene" title="New scene"><svg><use href="#i-plus"/></svg></button>
-  <button type="button" class="icon-btn" id="bar-more" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
+  <button type="button" class="icon-btn" id="caret" aria-label="Library and Customize" aria-controls="panel" aria-expanded="false"><svg><use href="#i-down"/></svg></button>
 </div>
 
 <aside class="panel" id="panel" aria-label="Controls">
   <button class="grip" id="grip" aria-label="Hide controls"></button>
   <div class="panel-head">
+    <div class="places" role="tablist" aria-label="Places">
+      <button type="button" role="tab" id="place-library" aria-selected="true"><svg aria-hidden="true"><use href="#i-library"/></svg>Library</button>
+      <button type="button" role="tab" id="place-customize" aria-selected="false"><svg aria-hidden="true"><use href="#i-tune"/></svg>Customize</button>
+    </div>
+    <button type="button" class="icon-btn" id="share-btn" aria-label="Share" title="Share" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-share"/></svg></button>
+    <button type="button" class="icon-btn" id="settings-btn" aria-label="Settings" title="Settings" aria-pressed="false"><svg><use href="#i-settings"/></svg></button>
+  </div>
+  <div class="view-head" id="view-head">
     <button type="button" class="icon-btn" id="panel-back" aria-label="Back to Customize"><svg><use href="#i-left"/></svg></button>
-    <button type="button" class="text-btn" id="library-edit" aria-pressed="false" hidden>Edit</button>
     <h2><span id="panel-title">Customize</span><button type="button" class="section-pick" id="section-pick" aria-haspopup="menu" aria-expanded="false" hidden><span></span><svg><use href="#i-down"/></svg></button></h2>
-    <button type="button" class="icon-btn" id="collapse" aria-label="Hide controls"><svg><use href="#i-close"/></svg></button>
   </div>
   <div class="index" id="create-index">
-    <div class="make">
+    <div class="make one-line">
       <input type="text" id="make-name" maxlength="40" autocomplete="off" aria-label="Name" enterkeyhint="done">
       <button type="button" class="soft-btn" id="make-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
-      <button type="button" class="soft-btn" id="make-share"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
+    </div>
+    <div class="grp-box" id="quick">
+      <details class="grp" data-fold="quick"><summary><span>Quick changes</span></summary>
+        <div class="card adjust" id="adjust-rows"></div>
+      </details>
+      <div class="grp-acts"><button type="button" class="text-btn" id="adjust-reset">Reset</button></div>
     </div>
     <nav id="create-list" aria-label="Sections"></nav>
   </div>
@@ -905,50 +930,38 @@
     </section>
     <section class="pane" id="pane-library" data-tab="library" data-name="Library" hidden>
       <div class="group">
-        <div class="lib-top">
-          <div class="seg icons" role="tablist" aria-label="Library">
-            <button type="button" role="tab" id="library-tab-home" aria-controls="library-home" aria-selected="true"><svg aria-hidden="true"><use href="#i-home"/></svg>Home</button>
-            <button type="button" role="tab" id="library-tab-presets" aria-controls="library-presets" aria-selected="false"><svg aria-hidden="true"><use href="#i-grid"/></svg>Presets</button>
-            <button type="button" role="tab" id="library-tab-adjust" aria-controls="library-adjust" aria-selected="false"><svg aria-hidden="true"><use href="#i-tune"/></svg>Adjust</button>
-            <button type="button" role="tab" id="library-tab-history" aria-controls="library-history" aria-selected="false"><svg aria-hidden="true"><use href="#i-history"/></svg>History</button>
+        <div class="grp-box">
+          <details class="grp" id="library-own" data-fold="library-yours"><summary><span>Your sounds</span></summary>
+            <div class="grp-body">
+              <ul class="sounds" id="library-saved" aria-label="Your sounds"></ul>
+              <ul class="saved" id="saved-sound" aria-label="Your sounds" hidden></ul>
+              <button type="button" class="soft-btn" id="image-open"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Open an image</span></button>
+            </div>
+          </details>
+          <div class="grp-acts">
+            <button type="button" class="text-btn" id="library-edit" aria-pressed="false">Edit</button>
+            <button type="button" class="icon-btn" id="history-btn" aria-label="History" title="History"><svg><use href="#i-history"/></svg></button>
           </div>
         </div>
-        <div class="group" id="library-home" role="tabpanel" aria-labelledby="library-tab-home">
-          <p class="home-empty" id="home-empty" hidden>Nothing here yet. Add a sound from Presets.</p>
-          <ul class="sounds" id="home-sound" aria-label="Sounds"></ul>
-          <div class="pictures" id="home-picture" role="group" aria-label="Visuals"></div>
-          <button type="button" class="soft-btn" id="image-open"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Open an image</span></button>
+        <div class="group" id="library-yours" hidden>
+          <p class="subhead">Your visuals</p>
+          <ul class="saved" id="saved-picture" aria-label="Your visuals"></ul>
         </div>
-        <div class="group" id="library-presets" role="tabpanel" aria-labelledby="library-tab-presets" hidden>
-          <div class="group" id="library-list">
-          <details class="grp" id="library-saved-box" data-fold="library-yours" hidden><summary><span>Your sounds</span></summary>
-            <ul class="sounds" id="library-saved" aria-label="Your sounds"></ul>
-          </details>
-          <details class="grp" data-fold="library-sounds"><summary><span>Sounds</span></summary>
-            <ul class="sounds" id="library-sounds" aria-label="Sounds"></ul>
-          </details>
+        <div class="group" id="library-list">
+          <div class="grp-box">
+            <details class="grp" data-fold="library-sounds"><summary><span>Presets</span></summary>
+              <ul class="sounds" id="library-sounds" aria-label="Presets"></ul>
+            </details>
+          </div>
           <p class="subhead"><span data-info="Changes only the visual. The sound continues.">Visuals</span></p>
           <div class="pictures" id="library-pictures" role="group" aria-label="Visuals"></div>
-          </div>
-          <div class="group" id="library-yours" hidden>
-            <p class="subhead" id="saved-sound-head">Your sounds</p>
-            <ul class="saved" id="saved-sound" aria-label="Your sounds"></ul>
-            <p class="subhead" id="saved-picture-head">Your visuals</p>
-            <ul class="saved" id="saved-picture" aria-label="Your visuals"></ul>
-          </div>
         </div>
-        <div class="group" id="library-adjust" role="tabpanel" aria-labelledby="library-tab-adjust" hidden>
-          <div class="card adjust" id="adjust-rows"></div>
-          <div class="soft-row">
-            <button type="button" class="soft-btn" id="adjust-reset"><svg aria-hidden="true"><use href="#i-undo"/></svg><span>Reset</span></button>
-            <button type="button" class="soft-btn" id="adjust-save"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save</span></button>
-            <button type="button" class="soft-btn" id="adjust-share"><svg aria-hidden="true"><use href="#i-share"/></svg><span>Share</span></button>
-          </div>
-        </div>
-        <div class="group" id="library-history" role="tabpanel" aria-labelledby="library-tab-history" hidden>
-          <ul class="saved" id="history-list"></ul>
-          <button type="button" class="text-btn" id="history-more" hidden></button>
-        </div>
+      </div>
+    </section>
+    <section class="pane" id="pane-history" data-tab="history" data-name="History" hidden>
+      <div class="group">
+        <ul class="saved" id="history-list"></ul>
+        <button type="button" class="text-btn" id="history-more" hidden></button>
       </div>
     </section>
     <section class="pane" id="pane-settings" data-tab="settings" data-name="Settings" hidden>
@@ -1161,7 +1174,7 @@
   const autoFrom = (v) => (AUTO_CHOICES.includes(v) ? v : 3);
   const HISTORY_STORE = 'in-halation.history';
   const TAB_STORE = 'in-halation.tab';          // the panel's view: 'index' (the Customize list) or a section id
-  const HOME_STORE = 'in-halation.home';        // { sound: [key], picture: [key] }; key = a preset id, or the `at` of a saved item
+
   const SAVED_STORE = 'in-halation.saved';      // [{ at, label, link, message?, image? }]; link = a fragment with a Sound or a Picture
   const STORE = 'in-halation.query', VIZ_STORE = 'in-halation.viz', DISPLAY_STORE = 'in-halation.display', TOUCH_STORE = 'in-halation.touchPlay';
   // Shape ids are their index here: 0 Ring, 2 Lat, 3 Lon, 4 Mesh, 5 None, 7 Knot, 8 Ripple, 9 Solid, 10 Orbits, 11 Plate, 12 Tunnel, 13 Moiré, 14 Hills (1 and 6 are not used).
@@ -1528,6 +1541,7 @@
     state.node.port.postMessage({ type: 'pause' });
     state.playing = false;
     state.sleepMinutes = state.sleepAt = 0;
+    syncTimer();
     updatePlayButton();
     armAutoRegen();
     clearTimeout(state.suspendTimer);
@@ -1542,8 +1556,50 @@
     if (minutes && !state.playing) return;
     state.sleepMinutes = minutes;
     state.sleepAt = minutes ? Date.now() + minutes * 60000 : 0;
+    syncTimer();
     if (state.node) state.node.port.postMessage({ type: 'sleep', seconds: minutes * 60 });
     if (minutes) say(`The sound stops in ${minutes === 60 ? '1 hr' : `${minutes} min`}.`);
+  }
+
+  // The timer button in the bar: its menu has the scene timer and the sleep timer. A moon shows while the sleep timer runs.
+  const AUTO_NAMES = { 0: 'Off', 0.5: '30 s', 1: '1 min', 3: '3 min', 15: '15 min', 60: '1 hr' };
+  const SLEEP_NAMES = [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hr']];
+  function syncTimer() {
+    $('timer').classList.toggle('on', state.autoMinutes > 0 || state.sleepAt > 0);
+    $('timer').querySelector('use').setAttribute('href', state.sleepAt ? '#i-moon' : '#i-timer');
+    showAutoCountdown();
+  }
+  function setAuto(minutes) {
+    state.autoMinutes = minutes;
+    store.set(AUTO_STORE, String(minutes));
+    armAutoRegen();
+    syncTimer();
+  }
+  function timerMenu() {
+    const el = Object.assign(document.createElement('div'), { className: 'menu timers' });
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Timers');
+    const group = (ic, name, items, now, set) => {
+      const head = Object.assign(document.createElement('h3'), { innerHTML: `${icon(ic)}${name}<span></span>` }), box = document.createElement('div');
+      box.setAttribute('role', 'radiogroup');
+      box.setAttribute('aria-label', name);
+      const sync = () => {
+        [...box.children].forEach((b, i) => b.setAttribute('aria-checked', String(items[i][0] === now())));
+        if (ic === 'moon') head.lastElementChild.textContent = sleepLeft() ? `${Math.ceil(sleepLeft() / 60)} min left` : '';
+      };
+      for (const [value, label] of items) {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+        b.setAttribute('role', 'radio');
+        b.addEventListener('click', async () => { await set(value); sync(); });
+        box.append(b);
+      }
+      sync();
+      el.append(head, box);
+    };
+    // In Together the clock sets the scenes.
+    if (!state.together) group('timer', 'New scene every', AUTO_CHOICES.map((v) => [v, AUTO_NAMES[v]]), () => state.autoMinutes, setAuto);
+    group('moon', 'Sleep timer', SLEEP_NAMES, () => state.sleepMinutes || 0, setSleep);
+    showMenu($('timer'), el);
   }
 
   function setVolume(v) {
@@ -1571,7 +1627,7 @@
   function showAutoCountdown() {
     const el = $('auto-next');
     if (!state.autoAt) {
-      const sel = $('auto-regen'), text = state.together ? '' : sel.options[sel.selectedIndex].text.replace('Auto ', '').replace('off', 'Off');
+      const text = state.together ? '' : AUTO_NAMES[state.autoMinutes];
       if (el.textContent !== text) el.textContent = text;
       return;
     }
@@ -2129,7 +2185,7 @@
       keep.setAttribute('aria-label', `Save ${step.label} to the Library`);
       keep.setAttribute('aria-haspopup', 'menu');
       keep.addEventListener('click', () => popMenu(keep, PARTS.map((part) =>
-        [`Save ${part === 'picture' ? 'visual' : part}`, () => saveHome(step.link, part)])));
+        [`Save ${part === 'picture' ? 'visual' : part}`, () => savePart(step.link, part)])));
       li.append(swatchFor(step.link), what, restore, keep);
       return li;
     }));
@@ -2168,7 +2224,8 @@
     $('panel').classList.toggle('open', open);
     document.body.classList.toggle('panel-open', open);
     if (open) setChrome(true);
-    if (!open && document.activeElement && $('panel').contains(document.activeElement)) $('bar-more').focus();
+    if (!open && document.activeElement && $('panel').contains(document.activeElement)) $('caret').focus();
+    $('caret').setAttribute('aria-expanded', String(open));
   }
   let panelView = 'index';   // set by showView
   // The bars over the picture: a tap on the picture hides or shows them. The first time they
@@ -2186,9 +2243,6 @@
   let openMenu = null;
   function closeMenu() { if (openMenu) { openMenu.btn.setAttribute('aria-expanded', 'false'); openMenu.el.remove(); openMenu = null; } }
   function popMenu(btn, items, center) {
-    const was = openMenu && openMenu.btn === btn;
-    closeMenu();
-    if (was) return;
     const el = Object.assign(document.createElement('div'), { className: 'menu' });
     el.setAttribute('role', 'menu');
     for (const [label, act, ic, off, checked] of items) {
@@ -2198,13 +2252,19 @@
       b.addEventListener('click', () => { closeMenu(); act(); });
       el.append(b);
     }
+    showMenu(btn, el, center);
+  }
+  function showMenu(btn, el, center) {
+    const was = openMenu && openMenu.btn === btn;
+    closeMenu();
+    if (was) return;
     document.body.append(el);
     const r = btn.getBoundingClientRect(), h = el.offsetHeight;
     el.style.top = `${r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`;
     el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, center ? (r.left + r.right - el.offsetWidth) / 2 : r.right - el.offsetWidth))}px`;
     btn.setAttribute('aria-expanded', 'true');
     openMenu = { btn, el };
-    (el.querySelector('button:not(:disabled)') || el).focus();
+    (el.querySelector('[role="radio"][aria-checked="true"]') || el.querySelector('button:not(:disabled)') || el).focus();
   }
   document.addEventListener('pointerdown', (e) => { if (openMenu && !openMenu.el.contains(e.target) && !openMenu.btn.contains(e.target)) closeMenu(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); openMenu.btn.focus(); closeMenu(); } }, true);
@@ -3255,15 +3315,16 @@
     $('panel').addEventListener('scroll', closeMenu, { passive: true });
     $('history-more').addEventListener('click', () => { historyAll = !historyAll; renderHistory(); });
     // The panel's views: the Customize list (the sections), a section, the Library or the
-    // Settings. In a sound section or Picture the panel's title is a menu of the others.
+    // Settings. In a sound section or Picture the title is a menu of the others.
     const SECTION_VIEWS = ['view', 'tuning', 'instruments', 'movement', 'space', 'mix'];
-    const VIEW_IDS = ['library', 'instrument', 'settings', ...SECTION_VIEWS];
+    const VIEW_IDS = ['library', 'history', 'instrument', 'settings', ...SECTION_VIEWS];
     const nameOf = (id) => $(`pane-${id}`).dataset.name;
     $('create-list').innerHTML = '<ul>' + SECTION_VIEWS.map((id) => `<li><button type="button" data-view="${id}">${icon(id)}<span>${nameOf(id)}</span><span class="sub" id="sub-${id}"></span>${icon('right')}</button></li>`).join('') +
       '</ul>';
     $('create-index').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view, true)));
     $('section-pick').addEventListener('click', () => popMenu($('section-pick'),
       SECTION_VIEWS.map((v) => [nameOf(v), () => showView(v, true), v, false, v === panelView]), true));
+    let lastCustomize = 'index';
     showView = (id, focus) => {
       if (id !== 'index' && !VIEW_IDS.includes(id)) id = 'index';
       if (id === 'instrument' && !editing) id = 'instruments';
@@ -3278,21 +3339,31 @@
       pick.hidden = !picks;
       pick.firstElementChild.textContent = name;
       pick.setAttribute('aria-label', `Section: ${name}. Choose another`);
-      const top = ['index', 'library', 'settings'].includes(id);   // opened from the ⋯ menu
-      $('panel-back').hidden = top;
-      renderHome();   // Edit is in the head, only for the Library
-      $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : 'Back to Customize');
-      if (!top) store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
+      const place = ['library', 'history'].includes(id) ? 'library' : id === 'settings' ? '' : 'customize';
+      for (const p of ['library', 'customize']) $(`place-${p}`).setAttribute('aria-selected', String(p === place));
+      $('settings-btn').setAttribute('aria-pressed', String(!place));
+      const top = ['index', 'library', 'settings'].includes(id);   // a place itself, without a title and a way back
+      $('view-head').hidden = top;
+      if (place === 'customize') lastCustomize = id;
+      if (id !== 'library') libraryEditing = false;
+      renderEdit();
+      $('panel-back').setAttribute('aria-label', id === 'instrument' ? 'Back to Instruments' : id === 'history' ? 'Back to Library' : 'Back to Customize');
+      if (!top && id !== 'history') store.set(LAST_VIEW_STORE, id === 'instrument' ? 'instruments' : id);
       const last = store.get(LAST_VIEW_STORE);
       $('create-index').querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.view === last)));
       store.set(TAB_STORE, id);
       $('panel').scrollTop = 0;
       if (panelOpen()) setPanel(true);
-      if (focus) (picks ? pick : $(id === 'index' ? 'create-list' : `pane-${id}`).querySelector('button') || $('panel-title')).focus({ preventScroll: true });
+      if (focus) (picks ? pick : !top ? $('panel-back') : $(id === 'index' ? 'create-list' : `pane-${id}`).querySelector('button')).focus({ preventScroll: true });
     };
     buildLibrary();
     showView(store.get(TAB_STORE) || 'library');
-    $('panel-back').addEventListener('click', () => showView(panelView === 'instrument' ? 'instruments' : 'index', true));
+    $('panel-back').addEventListener('click', () => showView({ instrument: 'instruments', history: 'library' }[panelView] || 'index', true));
+    // Customize opens where it was left; a second tap goes to its list.
+    $('place-library').addEventListener('click', () => showView('library'));
+    $('place-customize').addEventListener('click', () => showView($('place-customize').getAttribute('aria-selected') === 'true' ? 'index' : lastCustomize));
+    $('settings-btn').addEventListener('click', () => showView('settings'));
+    $('history-btn').addEventListener('click', () => showView('history', true));
     // Touch screens have no hover: a tap on a label shows what the setting does (a tap
     // anywhere else hides it).
     const tip = $('tip');
@@ -3338,7 +3409,7 @@
       soundChanged();
       recordStep('Reset to defaults');
     });
-    for (const id of ['make-share', 'adjust-share']) $(id).addEventListener('click', shareNow);
+    $('share-btn').addEventListener('click', () => popMenu($('share-btn'), [['Share link', shareNow, 'share'], ['Save as image', showImage, 'image']]));
     $('settings-form').addEventListener('submit', (e) => e.preventDefault());
     buildDisplayControls();
     // Screen readers: give each control its label's hover info as a description.
@@ -5664,11 +5735,9 @@
   const PARTS = ['sound', 'picture'];
   const savedPart = (item) => (partOf(item.link, 'sound') ? 'sound' : 'picture');
   const renderSaved = () => { PARTS.forEach(renderSavedPart); renderLibrary(); };
-  // Your sounds and pictures while Edit is on (Library → Presets): the name, Share and Delete.
+  // Your sounds and pictures while Edit is on (Library): the name, Share and Delete.
   function renderSavedPart(part) {
     const list = savedList().filter((item) => savedPart(item) === part);
-    $(`saved-${part}-head`).hidden = !list.length;
-    $(`saved-${part}`).hidden = !list.length;
     $(`saved-${part}`).replaceChildren(...list.map((item) => {
       const li = document.createElement('li');
       const share = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-btn', innerHTML: icon('share'), title: 'Share' });
@@ -5685,12 +5754,12 @@
   // Keeps a Sound (with its Picture) or a Picture in the Library, the newest 30 of each. Without a name,
   // a Sound is named by its scene (its home and scale), a Picture by its shape, theme and color.
   // `keep`: a message and a small image that stay with it. An item with a message is a keepsake: it does not count, and stays.
-  function savePart(fragment, part, name, note, keep = {}) {
+  function savePart(fragment, part, name = '', note = '', keep = {}) {
     const picture = partOf(fragment, 'picture');
     const link = part === 'sound' ? partOf(fragment, 'sound') + (picture ? `&${picture.replace(/^v=\d+&/, '')}` : '') : picture;
     const scene = part === 'sound' ? soundName(link) : pictureName(link), label = name || (note ? `${note} (${scene})` : scene);
     let kept = 0;
-    const at = Math.max(Date.now(), ...savedList().map((item) => item.at + 1));   // Home names a saved item by its `at`
+    const at = Math.max(Date.now(), ...savedList().map((item) => item.at + 1));   // a saved item's key is its `at`
     const list = [{ at, label, link, ...(name ? { named: true } : {}), ...(keep.message ? { message: keep.message } : {}), ...(keep.image ? { image: keep.image } : {}) }, ...savedList()]
       .filter((item) => savedPart(item) !== part || item.message || ++kept <= 30);
     const stored = () => savedList().some((item) => item.at === at);
@@ -6282,7 +6351,7 @@
   const cleanName = (text) => String(text || '').replace(/[\u0000-\u001f\u007f\ufffd]/g, ' ').replace(/\s+/g, ' ').trim().split(/(?:)/u).slice(0, 40).join('').trim();
   const linkName = (fragment) => cleanName(new URLSearchParams(fragment).get('name'));
   const withName = (url, name) => (name ? `${url}&name=${encodeURIComponent(name)}` : url);
-  const fromItem = () => (now.from === null ? null : homeItem('sound', now.from));
+  const fromItem = () => (now.from === null ? null : libraryItem('sound', now.from));
   // Its name; an item without a given name is only its scene, so it has none.
   const fromName = () => { const f = fromItem(); return f && (f.preset || f.saved.named) ? f.name : ''; };
   const isFrom = () => currentKeys('sound').includes(now.from);   // still as it was
@@ -6299,14 +6368,13 @@
   }
   function saveNow(keep = {}) {
     const same = ({ name, saved }) => (!now.name || name === now.name) && (!keep.message || saved.message === keep.message);
-    const key = currentKeys('sound').find((k) => typeof k === 'number' && same(homeItem('sound', k)));
+    const key = currentKeys('sound').find((k) => typeof k === 'number' && same(libraryItem('sound', k)));
     if (key !== undefined) {   // saved already
-      if (!homeList().sound.includes(key)) addHome('sound', key);
-      say(`Saved: ${homeItem('sound', key).name}`);
+      say(`Saved: ${libraryItem('sound', key).name}`);
       return;
     }
     const name = newName();
-    setNow(name, saveHome(fragmentNow(), 'sound', name, { image: coverNow(), ...keep }));
+    setNow(name, savePart(fragmentNow(), 'sound', name, '', { image: coverNow(), ...keep }));
   }
   // The Picture's name: the saved one's (a change renames it), else what is typed for the next Save.
   let pictureDraft = '';
@@ -6322,7 +6390,7 @@
   function savePicture() {
     const name = newPictureName();
     pictureDraft = '';
-    saveHome(fragmentNow(), 'picture', name);
+    savePart(fragmentNow(), 'picture', name);
   }
   function syncPictureName() {
     const saved = savedPicture(), field = $('picture-name');
@@ -6359,7 +6427,7 @@
     }
   }
 
-  // Adjust: the simple controls. Each slider covers only the part of its setting that sounds good.
+  // Quick changes (code name adjust): the simple controls. Each slider covers only the part of its setting that sounds good.
   // Mood also picks the scale (minor to major) of a Sound in the six modes, because the filters alone change little.
   // Pace goes the other way: a high pace is a short chord.
   const ADJUST = [
@@ -6392,7 +6460,6 @@
       specChanged(keys);
       recordStep('Reset');
     });
-    $('adjust-save').addEventListener('click', () => saveNow(keptNow()));
   }
   // The allowed values of the Library item that plays (null: none).
   function fromSpec() {
@@ -6471,17 +6538,9 @@
     li.append(b);
     return li;
   }
-  // Without a stored Home: the first three Sounds, each with its picture.
-  const HOME_START = PRESET_SOUNDS.slice(0, 3);
   let libraryEditing = false;
-  function homeList() {
-    let home = null;
-    try { home = JSON.parse(store.get(HOME_STORE) || 'null'); } catch (e) { /* the start list */ }
-    if (!home) home = { sound: HOME_START.map((x) => x.id), picture: HOME_START.map((x) => x.picture) };
-    return Object.fromEntries(PARTS.map((part) => [part, [...new Set(Array.isArray(home[part]) ? home[part] : [])].filter((key) => homeItem(part, key))]));
-  }
   // What a key names: { name, preset } or { name, saved }; null if it is gone.
-  function homeItem(part, key) {
+  function libraryItem(part, key) {
     if (typeof key === 'number') {
       const saved = savedList().find((item) => item.at === key && savedPart(item) === part);
       return saved ? { name: saved.label, saved } : null;
@@ -6489,17 +6548,10 @@
     const preset = part === 'sound' ? PRESET_SOUNDS.find((x) => x.id === key) : PRESETS.picture.find((x) => x.id === key);
     return preset ? { name: preset.name, preset } : null;
   }
-  function setHome(part, keys) {
-    store.set(HOME_STORE, JSON.stringify({ ...homeList(), [part]: keys }));
-    renderHome();
-  }
-  const addHome = (part, key) => setHome(part, [...homeList()[part], key]);
-  const saveHome = (fragment, part, name, keep) => { const at = savePart(fragment, part, name, '', keep); if (homeItem(part, at)) addHome(part, at); return at; };   // your own: saved, and on Home
-
   const savedDay = (item) => new Date(item.at).toLocaleDateString([], { month: 'short', day: 'numeric' });
   // One row or tile, without its buttons.
   function libraryRow(part, key) {
-    const { name, preset, saved } = homeItem(part, key);
+    const { name, preset, saved } = libraryItem(part, key);
     let el;
     if (part === 'sound') {
       const words = saved && saved.message;
@@ -6527,46 +6579,21 @@
     b.addEventListener('click', act);
     return b;
   }
-  function renderHome() {
-    const home = homeList();
-    for (const part of PARTS) {
-      const keys = home[part];
-      $(`home-${part}`).replaceChildren(...keys.map((key, i) => {
-        const el = libraryRow(part, key), { name, saved } = homeItem(part, key);
-        if (!libraryEditing) return el;
-        if (saved && part === 'sound') el.replaceChildren(nameField(saved));
-        const move = (d) => { const next = [...keys]; [next[i], next[i + d]] = [next[i + d], next[i]]; setHome(part, next); };
-        if (part === 'sound') el.append(rowButton('↑', `Move ${name} up`, () => move(-1), i === 0), rowButton('↓', `Move ${name} down`, () => move(1), i === keys.length - 1));
-        el.append(rowButton('×', `Remove ${name} from Home`, () => setHome(part, keys.filter((k) => k !== key))));
-        return el;
-      }));
-    }
-    $('home-empty').hidden = !!home.sound.length;
-    // Edit: on Home, the order and what is there; in Presets, your own sounds and pictures.
-    const inHome = !$('library-home').hidden, none = inHome ? !home.sound.length && !home.picture.length : !savedList().length;
-    if (none && libraryEditing) { libraryEditing = false; renderHome(); return; }
-    $('library-edit').hidden = panelView !== 'library' || !$('library-adjust').hidden || !$('library-history').hidden || (!inHome && none);
+  // Edit: the names of your own sounds and visuals, with Share and Delete.
+  function renderEdit() {
+    const none = !savedList().length;
+    if (none) libraryEditing = false;
+    $('library-edit').hidden = none;
     $('library-edit').textContent = libraryEditing ? 'Done' : 'Edit';
     $('library-edit').setAttribute('aria-pressed', String(libraryEditing));
-    $('library-edit').disabled = none;
-    $('library-list').hidden = libraryEditing;
-    $('library-yours').hidden = !libraryEditing;
-    syncLibrary();
-  }
-  const LIBRARY_TABS = ['home', 'presets', 'adjust', 'history'];
-  function libraryTab(id) {
-    for (const tab of LIBRARY_TABS) {
-      $(`library-tab-${tab}`).setAttribute('aria-selected', String(tab === id));
-      $(`library-${tab}`).hidden = tab !== id;
-    }
-    libraryEditing = false;
-    renderHome();
+    $('library-saved').hidden = $('library-list').hidden = $('image-open').hidden = libraryEditing;
+    $('saved-sound').hidden = !libraryEditing;
+    $('library-yours').hidden = !libraryEditing || !$('saved-picture').children.length;
   }
   function buildLibrary() {
-    for (const tab of LIBRARY_TABS) $(`library-tab-${tab}`).addEventListener('click', () => libraryTab(tab));
     buildAdjust();
     buildPictureName();
-    // Customize: the name, Save and Share.
+    // Customize: the name and Save.
     $('make-name').addEventListener('input', (e) => { now.name = cleanName(e.target.value); store.set(NOW_STORE, JSON.stringify(now)); syncNow(); });
     $('make-name').addEventListener('change', (e) => { e.target.value = now.name; });
     $('make-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
@@ -6580,27 +6607,17 @@
       $('shared-save').disabled = true;
       $('shared-save').lastElementChild.textContent = 'Saved';
     });
-    $('library-edit').addEventListener('click', () => { libraryEditing = !libraryEditing; renderHome(); });
+    $('library-edit').addEventListener('click', () => { libraryEditing = !libraryEditing; if (libraryEditing) $('library-own').open = true; renderEdit(); });
     renderLibrary();
   }
-  // Presets, with a + (or a check) for Home, and Home.
   function renderLibrary() {
     const saved = savedList(), mine = (part) => saved.filter((item) => savedPart(item) === part).map((item) => item.at);
-    const row = (part) => (key) => {
-      const el = libraryRow(part, key), { name } = homeItem(part, key);
-      const b = rowButton('', '', () => {
-        const keys = homeList()[part];
-        setHome(part, keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]);
-      });
-      b.dataset.add = name;
-      el.append(b);
-      return el;
-    };
-    $('library-sounds').replaceChildren(...PRESET_SOUNDS.map((x) => x.id).map(row('sound')));
-    $('library-saved-box').hidden = !mine('sound').length;
-    $('library-saved').replaceChildren(...mine('sound').map(row('sound')));
-    $('library-pictures').replaceChildren(...mine('picture').map(row('picture')), ...PRESETS.picture.map((x) => x.id).map(row('picture')));
-    renderHome();
+    const rows = (part, keys) => keys.map((key) => libraryRow(part, key));
+    $('library-sounds').replaceChildren(...rows('sound', PRESET_SOUNDS.map((x) => x.id)));
+    $('library-saved').replaceChildren(...rows('sound', mine('sound')));
+    $('library-pictures').replaceChildren(...rows('picture', [...mine('picture'), ...PRESETS.picture.map((x) => x.id)]));
+    renderEdit();
+    syncLibrary();
   }
   // The keys of the preset or the saved items that the settings still are.
   function currentKeys(part) {
@@ -6611,20 +6628,12 @@
   }
   function syncLibrary() {
     if (!$('library-sounds').children.length || !state.spec) return;
-    const home = homeList();
     for (const part of PARTS) {
-      const playing = currentKeys(part).map(String), here = home[part].map(String);
+      const playing = currentKeys(part).map(String);
       document.querySelectorAll(`#pane-library [data-part="${part}"]`).forEach((el) => {
-        if (el.firstElementChild.matches('input')) return;   // Edit: its name
-        const on = playing.includes(el.dataset.key), b = el.firstElementChild, add = el.querySelector('[data-add]');
+        const on = playing.includes(el.dataset.key), b = el.firstElementChild;
         b.setAttribute(part === 'sound' ? 'aria-current' : 'aria-pressed', String(on));
         if (part === 'sound') b.querySelector('.state path').setAttribute('d', on && state.playing ? 'M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z' : 'M8 5.5v13l11-6.5z');
-        if (!add) return;
-        const kept = here.includes(el.dataset.key);
-        add.textContent = kept ? '✓' : '+';
-        add.setAttribute('aria-pressed', String(kept));
-        add.title = kept ? 'Remove from Home' : 'Add to Home';
-        add.setAttribute('aria-label', kept ? `Remove ${add.dataset.add} from Home` : `Add ${add.dataset.add} to Home`);
       });
     }
     syncNow();
@@ -6676,31 +6685,30 @@
     if (sharedFragment()) openShared(sharedFragment());
     else if (fresh) { showView('library'); setPanel(true); }   // a first visit starts at the Sounds
     addEventListener('hashchange', () => { if (sharedFragment()) openShared(sharedFragment()); });
-    $('auto-regen').value = String(state.autoMinutes);
-    if ($('auto-regen').value !== String(state.autoMinutes)) { state.autoMinutes = 0; $('auto-regen').value = '0'; }
-    const autoChip = () => { $('auto-regen').closest('.auto-chip').classList.toggle('on', state.autoMinutes > 0); showAutoCountdown(); };
-    autoChip();
-    $('auto-regen').addEventListener('change', (e) => {
-      state.autoMinutes = Number(e.target.value);
-      autoChip();
-      store.set(AUTO_STORE, String(state.autoMinutes));
-      armAutoRegen();
-    });
+    syncTimer();
+    $('timer').addEventListener('click', timerMenu);
     syncTogether();
     $('together').addEventListener('change', (e) => (e.target.checked ? startTogether() : setTogether(null, '')));
     $('together-share').addEventListener('click', () => { if (state.together) shareUrl(withName(togetherLink(), nowName()), nowName()); });
     setInterval(showAutoCountdown, 500);
-    $('collapse').addEventListener('click', () => setPanel(false));
+    $('caret').addEventListener('click', () => setPanel(!panelOpen()));
+    document.querySelector('.bar-scene').addEventListener('click', () => setPanel(!panelOpen()));
     $('grip').addEventListener('click', () => setPanel(false));
-    $('bar-more').addEventListener('click', () => popMenu($('bar-more'), [
-      ['Library', () => { showView('library'); setPanel(true); }, 'library'],
-      ['Customize', () => { showView('index'); setPanel(true); }, 'tune'],
-      ['Share', shareNow, 'share'],
-      ['Save as image', showImage, 'image'],
-      [sleepLeft() ? `Sleep in ${Math.ceil(sleepLeft() / 60)} min` : 'Sleep timer', () => popMenu($('bar-more'), [[0, 'Off'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 hr']]
-        .map(([min, label]) => [label, () => setSleep(min), '', false, min === state.sleepMinutes])), 'moon'],
-      ['Settings', () => { showView('settings'); setPanel(true); }, 'settings'],
-    ]));
+    // Phones: a swipe up on the bar opens the panel, a swipe down on the bar or on the panel's head closes it.
+    for (const el of [$('bar'), $('grip'), document.querySelector('.panel-head')]) {
+      let y = null, swiped = false;
+      el.addEventListener('pointerdown', (e) => { y = e.clientY; swiped = false; });
+      addEventListener('pointerup', (e) => {
+        const d = y === null ? 0 : e.clientY - y;
+        y = null;
+        if (Math.abs(d) < 30 || innerWidth >= 900 || (el !== $('bar') && d < 0)) return;
+        swiped = true;
+        setTimeout(() => { swiped = false; }, 50);
+        setPanel(d < 0);
+      });
+      addEventListener('pointercancel', () => { y = null; });
+      el.addEventListener('click', (e) => { if (swiped) { swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe is not a tap
+    }
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerUp);
